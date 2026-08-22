@@ -14,11 +14,13 @@ const DOMAINS: Domain[] = [
   'APARTMENT',
 ]
 
-// Seul le domaine Sport a une page dédiée pour l'instant (pilote CRUD complet,
-// cf. next steps). Les autres restent volontairement non-cliquables tant
-// qu'ils ne sont pas livrés — mieux vaut ça qu'un lien mort vers une 404.
+// Seuls les domaines livrés ont une page dédiée. Les autres restent
+// volontairement non-cliquables tant qu'ils ne sont pas livrés — mieux vaut
+// ça qu'un lien mort vers une 404.
 const DOMAINS_WITH_PAGE: Partial<Record<Domain, string>> = {
   SPORT: '/sport',
+  HEALTH: '/health',
+  NUTRITION: '/nutrition',
 }
 
 function startOfWeekIso(): string {

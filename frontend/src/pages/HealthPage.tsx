@@ -1,0 +1,74 @@
+// frontend/src/pages/HealthPage.tsx
+import { HealthEntryForm, type HealthMetrics } from '@/components/domain/HealthEntryForm'
+import { EntryList } from '@/components/domain/EntryList'
+import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+
+const ENERGY_LABELS: Record<number, string> = {
+  1: 'Très faible',
+  2: 'Faible',
+  3: 'Correcte',
+  4: 'Bonne',
+  5: 'Excellente',
+}
+
+const ENERGY_BADGE: Record<number, string> = {
+  1: 'bg-red-100 text-red-700',
+  2: 'bg-amber-100 text-amber-700',
+  3: 'bg-gray-100 text-gray-600',
+  4: 'bg-lime-100 text-lime-700',
+  5: 'bg-emerald-100 text-emerald-700',
+}
+
+function asHealthMetrics(metrics: Entry['metrics']): HealthMetrics | null {
+  if (typeof metrics.sleepHours === 'number' && typeof metrics.energyLevel === 'number') {
+    return metrics as unknown as HealthMetrics
+  }
+  return null
+}
+
+export function HealthPage() {
+  const { data, isLoading, isError } = useEntries({ domain: 'HEALTH', limit: 50 })
+  const deleteEntry = useDeleteEntry()
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">❤️ Santé</h1>
+        <p className="mt-1 text-sm text-gray-500">Suivi du sommeil, de l'énergie et du bien-être</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
+        <HealthEntryForm />
+
+        <EntryList
+          title="Entrées récentes"
+          entries={data?.data}
+          isLoading={isLoading}
+          isError={isError}
+          onDelete={(id) => void deleteEntry.mutateAsync(id)}
+          isDeleting={deleteEntry.isPending}
+          emptyLabel="Aucune entrée enregistrée"
+          renderPrimary={(entry) => {
+            const metrics = asHealthMetrics(entry.metrics)
+            return metrics ? `${metrics.sleepHours} h de sommeil` : '—'
+          }}
+          renderSecondary={(entry) => new Date(entry.date).toLocaleDateString('fr-FR')}
+          renderBadge={(entry) => {
+            const metrics = asHealthMetrics(entry.metrics)
+            if (!metrics) return null
+            return (
+              <span
+                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                  ENERGY_BADGE[metrics.energyLevel] ?? 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {ENERGY_LABELS[metrics.energyLevel] ?? metrics.energyLevel}
+              </span>
+            )
+          }}
+        />
+      </div>
+    </div>
+  )
+}

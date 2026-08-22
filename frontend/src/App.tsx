@@ -5,6 +5,8 @@ import { useAuthStore } from '@/store/authStore'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { SportPage } from '@/pages/SportPage'
+import { HealthPage } from '@/pages/HealthPage'
+import { NutritionPage } from '@/pages/NutritionPage'
 import { AppLayout } from '@/components/ui/AppLayout'
 import { ProtectedRoute } from '@/components/ui/ProtectedRoute'
 
@@ -34,6 +36,8 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="sport" element={<SportPage />} />
+          <Route path="health" element={<HealthPage />} />
+          <Route path="nutrition" element={<NutritionPage />} />
           {/* Les autres domaines seront ajoutés sprint par sprint, sur ce même pattern */}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
