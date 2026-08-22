@@ -1,0 +1,79 @@
+// frontend/src/types/index.ts
+
+export type Domain =
+  | 'SPORT'
+  | 'HEALTH'
+  | 'NUTRITION'
+  | 'PERSONAL_DEVELOPMENT'
+  | 'READING'
+  | 'LEISURE'
+  | 'FINANCE'
+  | 'APARTMENT'
+
+export const DOMAIN_LABELS: Record<Domain, string> = {
+  SPORT: 'Sport',
+  HEALTH: 'Santé',
+  NUTRITION: 'Nutrition',
+  PERSONAL_DEVELOPMENT: 'Développement',
+  READING: 'Lecture',
+  LEISURE: 'Loisirs',
+  FINANCE: 'Finance',
+  APARTMENT: 'Appartement',
+}
+
+export const DOMAIN_ICONS: Record<Domain, string> = {
+  SPORT: '🏃',
+  HEALTH: '❤️',
+  NUTRITION: '🥗',
+  PERSONAL_DEVELOPMENT: '🧠',
+  READING: '📚',
+  LEISURE: '🎮',
+  FINANCE: '💶',
+  APARTMENT: '🏠',
+}
+
+export interface Entry {
+  id: string
+  userId: string
+  domain: Domain
+  date: string // ISO date string
+  metrics: Record<string, unknown>
+  notes?: string
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Goal {
+  id: string
+  userId: string
+  domain: Domain
+  title: string
+  description?: string
+  targetValue?: number
+  currentValue?: number
+  unit?: string
+  deadline?: string
+  isCompleted: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ApiResponse<T> {
+  data: T
+  total?: number
+}
+
+// Payload de création d'une entrée. `metrics` reste un Record générique côté
+// frontend/backend pour le MVP — aucune validation Zod par domaine n'existe
+// encore côté API (dette technique volontaire, cf. ADR 001 : "Zod est la
+// source de vérité pour la validation des métriques par domaine" reste à
+// implémenter). Chaque formulaire de domaine (ex: SportEntryForm) est
+// responsable de construire un `metrics` cohérent avec ce que sa page affiche.
+export interface CreateEntryInput {
+  domain: Domain
+  date: string // "YYYY-MM-DD"
+  metrics: Record<string, unknown>
+  notes?: string
+}
+
+export type UpdateEntryInput = Partial<Omit<CreateEntryInput, 'domain'>>

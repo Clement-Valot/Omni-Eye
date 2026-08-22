@@ -1,0 +1,64 @@
+// backend/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ── Domain enum ─────────────────────────────────────────────────────────────
+// Extensible : ajouter une valeur ici + une migration = nouveau domaine prêt
+enum Domain {
+  SPORT
+  HEALTH
+  NUTRITION
+  PERSONAL_DEVELOPMENT
+  READING
+  LEISURE
+  FINANCE
+  APARTMENT
+}
+
+// ── Entries ──────────────────────────────────────────────────────────────────
+// Table principale : une entrée = une session d'activité dans un domaine.
+// metrics est un Json non-structuré côté BDD — Zod valide la forme côté app.
+// Avantage : aucune migration pour ajouter des métriques à un domaine.
+// Contre-partie : pas de contraintes BDD, pas de JOIN possible sur les métriques.
+model Entry {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id") // Supabase Auth UID (UUID)
+  domain    Domain
+  date      DateTime @db.Date // Date de l'activité (pas du créé)
+  metrics   Json     // Structure variable selon le domaine
+  notes     String?  // Champ libre optionnel
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([userId, domain])
+  @@index([userId, date])
+  @@map("entries")
+}
+
+// ── Goals ───────────────────────────────────────────────────────────────────
+// Objectifs par domaine avec suivi de progression.
+model Goal {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  domain      Domain
+  title       String
+  description String?
+  targetValue Float?    @map("target_value")
+  currentValue Float?   @map("current_value")
+  unit        String?
+  deadline    DateTime? @db.Date
+  isCompleted Boolean   @default(false) @map("is_completed")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([userId, domain])
+  @@map("goals")
+}
