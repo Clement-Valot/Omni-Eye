@@ -1,4 +1,5 @@
 // backend/src/services/entries.service.ts
+import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
 import type { CreateEntryDto, UpdateEntryDto, EntryQuery } from '../types/entry'
 
@@ -43,7 +44,10 @@ export const entriesService = {
         userId,
         domain: dto.domain,
         date: new Date(dto.date),
-        metrics: dto.metrics,
+        // Zod garantit déjà un objet JSON-safe (CreateEntrySchema) — Prisma exige
+        // le type InputJsonValue plutôt que Record<string, unknown>, plus strict
+        // structurellement (il exclut fonctions, Date, undefined imbriqués...).
+        metrics: dto.metrics as Prisma.InputJsonValue,
         notes: dto.notes,
       },
     })
@@ -57,7 +61,7 @@ export const entriesService = {
       where: { id },
       data: {
         ...(dto.date && { date: new Date(dto.date) }),
-        ...(dto.metrics && { metrics: dto.metrics }),
+        ...(dto.metrics && { metrics: dto.metrics as Prisma.InputJsonValue }),
         ...(dto.notes !== undefined && { notes: dto.notes }),
       },
     })
