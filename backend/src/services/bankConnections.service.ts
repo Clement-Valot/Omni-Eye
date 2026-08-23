@@ -134,26 +134,16 @@ export const bankConnectionsService = {
       const date = todayAsDate()
       const createdEntries = []
 
-      // Diagnostic temporaire (2026-08-23) : la forme exacte des réponses
-      // Enable Banking (/sessions/{id}, /accounts/{id}/balances) n'a jamais
-      // été observée en conditions réelles avant ce sprint (voir avertissement
-      // en tête de enableBanking.ts) — un premier sync silencieux à 0 compte
-      // pour Clément a révélé qu'on ne peut pas diagnostiquer sans voir la
-      // forme brute. À retirer une fois accountIdOf/getAccountBalances
-      // confirmés fiables sur plusieurs banques.
+      // Diagnostic temporaire (2026-08-23) : confirmé live que session.accounts
+      // est un tableau de strings (uid), pas d'objets — voir avertissement en
+      // tête de enableBanking.ts. Log conservé pour valider getAccountDetails
+      // (forme encore non confirmée) sur Revolut et SG. À retirer une fois les
+      // deux stabilisées.
       console.log(
         `[enable-banking][sync] connection=${connection.id} aspsp=${connection.aspspName} accounts=${session.accounts.length} raw=${JSON.stringify(session.accounts)}`,
       )
 
-      for (const account of session.accounts) {
-        const accountId = enableBanking.accountIdOf(account)
-        if (!accountId) {
-          console.warn(
-            `[enable-banking][sync] connection=${connection.id} compte ignoré : aucun identifiant trouvé (uid/id/account_id absents) — raw=${JSON.stringify(account)}`,
-          )
-          continue
-        }
-
+      for (const accountId of session.accounts) {
         const balances = await enableBanking.getAccountBalances(accountId)
         console.log(
           `[enable-banking][sync] connection=${connection.id} account=${accountId} balances=${JSON.stringify(balances)}`,
@@ -168,7 +158,23 @@ export const bankConnectionsService = {
 
         const balance = Number(primary.balance_amount.amount)
         const currency = primary.balance_amount.currency
-        const accountLabel = `${connection.aspspName} · ${account.name ?? account.product ?? accountId.slice(0, 8)}`
+
+        // Le libellé est un confort d'affichage, pas une donnée critique —
+        // un échec ici ne doit jamais faire échouer la synchro du solde.
+        const details = await enableBanking.getAccountDetails(accountId).catch((err) => {
+          console.warn(
+            `[enable-banking][sync] connection=${connection.id} account=${accountId} getAccountDetails a échoué (repli sur l'id tronqué) : ${err instanceof Error ? err.message : String(err)}`,
+          )
+          return null
+        })
+        if (details) {
+          console.log(
+            `[enable-banking][sync] connection=${connection.id} account=${accountId} details=${JSON.stringify(details)}`,
+          )
+        }
+        const accountLabel = `${connection.aspspName} · ${
+          details?.name ?? details?.product ?? details?.account_id?.iban ?? accountId.slice(0, 8)
+        }`
 
         // Dédoublonnage applicatif : une connexion peut être synchronisée
         // plusieurs fois le même jour (bouton manuel + futur job planifié) —

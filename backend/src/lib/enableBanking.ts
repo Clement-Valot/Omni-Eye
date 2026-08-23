@@ -13,14 +13,20 @@
 //
 // IMPORTANT — fiabilité de ce fichier : les endpoints et le format des
 // requêtes (POST /auth, POST /sessions) sont documentés et vérifiés contre
-// la doc officielle (https://enablebanking.com/docs/api/quick-start/). En
-// revanche, la forme EXACTE des réponses de /auth, /sessions, /accounts et
-// /accounts/{id}/balances (noms de champs précis) n'a pas pu être testée en
-// conditions réelles ici (pas de compte Enable Banking enregistré). Le
-// parsing ci-dessous est un best-effort basé sur la documentation et les
-// conventions usuelles du secteur (Nordigen/GoCardless, Tink...) — à valider
-// avec Clément lors du premier appel réel (voir logs bruts en dev) avant de
-// considérer listAccounts/getAccountBalances comme fiables.
+// la doc officielle (https://enablebanking.com/docs/api/quick-start/).
+//
+// Confirmé en conditions réelles le 2026-08-23 (premier sync Revolut,
+// logs Railway) : `GET/POST /sessions` renvoie `accounts` comme un tableau
+// de STRINGS (les uid de compte directement), pas un tableau d'objets —
+// ex. `"accounts": ["0c19ccb6-8c94-4ac6-a9b3-e703619edaa3"]`. L'ancien code
+// traitait chaque élément comme un objet `{uid, id, account_id, name...}`
+// et ne trouvait donc jamais d'identifiant (accountIdOf sur une string
+// renvoie toujours null) — 0 compte synchronisé sans erreur. Corrigé :
+// `accounts` est maintenant typé `string[]`, et le libellé du compte
+// (nom/produit) est récupéré séparément via `getAccountDetails()`
+// (GET /accounts/{id}) — forme de cette réponse-là encore non confirmée en
+// conditions réelles, logs diagnostic conservés dans bankConnections.service
+// jusqu'à validation sur au moins Revolut et Société Générale.
 import { SignJWT, importPKCS8 } from 'jose'
 import { env } from './env'
 import type { AppError } from '../middleware/errorHandler'
@@ -147,21 +153,12 @@ export async function startAuthorization(
   })
 }
 
-export interface EnableBankingAccount {
-  // Champs incertains (à confirmer live) : uid est l'identifiant le plus
-  // probable d'après les intégrations Enable Banking observées publiquement,
-  // mais accountId/id sont gérés en repli par accountIdOf() ci-dessous.
-  uid?: string
-  account_id?: unknown
-  id?: string
-  name?: string
-  product?: string
-  currency?: string
-}
-
+// `accounts` = tableau d'uid (string), confirmé live le 2026-08-23 — voir
+// avertissement en tête de fichier. Un uid s'utilise tel quel comme
+// accountId pour /accounts/{id}, /accounts/{id}/balances, etc.
 export interface ExchangeCodeResult {
   session_id: string
-  accounts: EnableBankingAccount[]
+  accounts: string[]
 }
 
 export async function exchangeCodeForSession(code: string): Promise<ExchangeCodeResult> {
@@ -169,10 +166,6 @@ export async function exchangeCodeForSession(code: string): Promise<ExchangeCode
     method: 'POST',
     body: JSON.stringify({ code }),
   })
-}
-
-export function accountIdOf(account: EnableBankingAccount): string | null {
-  return account.uid ?? account.id ?? (typeof account.account_id === 'string' ? account.account_id : null)
 }
 
 export interface AccountBalance {
@@ -185,10 +178,27 @@ export async function getAccountBalances(accountId: string): Promise<AccountBala
   return data.balances
 }
 
+// Détails d'un compte (nom, produit, IBAN...) — utilisé uniquement pour
+// construire un libellé lisible, jamais pour l'identifiant (l'uid vient de
+// session.accounts). Forme de réponse NON confirmée en conditions réelles —
+// tous les champs sont optionnels et le service applique un repli sur
+// accountId tronqué si rien n'est exploitable (voir logs diagnostic dans
+// bankConnections.service.ts).
+export interface EnableBankingAccountDetails {
+  uid?: string
+  name?: string
+  product?: string
+  currency?: string
+  account_id?: { iban?: string }
+}
+
+export async function getAccountDetails(accountId: string): Promise<EnableBankingAccountDetails> {
+  return request<EnableBankingAccountDetails>(`/accounts/${accountId}`)
+}
+
 // Re-récupère la liste des comptes autorisés pour une session déjà établie
 // (sync périodique, sans repasser par un nouveau consentement PSD2). Forme
-// de réponse supposée identique à celle de /sessions (POST) — à confirmer
-// live, cf. avertissement en tête de fichier.
+// de réponse confirmée identique à celle de /sessions (POST) le 2026-08-23.
 export async function getSession(sessionId: string): Promise<ExchangeCodeResult> {
   return request<ExchangeCodeResult>(`/sessions/${sessionId}`)
 }
