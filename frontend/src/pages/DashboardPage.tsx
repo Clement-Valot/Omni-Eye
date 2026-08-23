@@ -21,6 +21,7 @@ const DOMAINS_WITH_PAGE: Partial<Record<Domain, string>> = {
   SPORT: '/sport',
   HEALTH: '/health',
   NUTRITION: '/nutrition',
+  FINANCE: '/finance',
 }
 
 function startOfWeekIso(): string {
@@ -46,6 +47,9 @@ function displayName(user: ReturnType<typeof useAuthStore.getState>['user']): st
 function entrySummary(entry: Entry): string {
   const metrics = entry.metrics
   if (typeof metrics.activity === 'string') return metrics.activity
+  if (typeof metrics.account === 'string' && typeof metrics.balance === 'number') {
+    return `${metrics.account} : ${metrics.balance} ${metrics.currency ?? ''}`.trim()
+  }
   const keys = Object.keys(metrics)
   return keys.length > 0 ? `${keys[0]}: ${String(metrics[keys[0]])}` : 'Entrée'
 }

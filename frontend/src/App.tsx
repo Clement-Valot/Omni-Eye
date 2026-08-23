@@ -7,6 +7,9 @@ import { DashboardPage } from '@/pages/DashboardPage'
 import { SportPage } from '@/pages/SportPage'
 import { HealthPage } from '@/pages/HealthPage'
 import { NutritionPage } from '@/pages/NutritionPage'
+import { FinancePage } from '@/pages/FinancePage'
+import { PrivacyPage } from '@/pages/PrivacyPage'
+import { TermsPage } from '@/pages/TermsPage'
 import { AppLayout } from '@/components/ui/AppLayout'
 import { ProtectedRoute } from '@/components/ui/ProtectedRoute'
 
@@ -25,6 +28,11 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        {/* Publiques, hors auth : requises par le formulaire d'application
+            Production d'Enable Banking (description, privacy policy URL, ToS
+            URL) — cf. décision agrégation Finance. */}
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route
           path="/"
           element={
@@ -38,6 +46,7 @@ export default function App() {
           <Route path="sport" element={<SportPage />} />
           <Route path="health" element={<HealthPage />} />
           <Route path="nutrition" element={<NutritionPage />} />
+          <Route path="finance" element={<FinancePage />} />
           {/* Les autres domaines seront ajoutés sprint par sprint, sur ce même pattern */}
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

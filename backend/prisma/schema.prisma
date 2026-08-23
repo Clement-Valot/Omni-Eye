@@ -62,3 +62,37 @@ model Goal {
   @@index([userId, domain])
   @@map("goals")
 }
+
+// ── Bank connections (Enable Banking / PSD2) ─────────────────────────────────
+// Une connexion = un consentement PSD2 vers une banque via Enable Banking
+// (AISP régulé, https://enablebanking.com). Contrairement à Entry, ce modèle
+// est structuré (pas de JSON libre) : les champs sont des identifiants
+// techniques manipulés uniquement par le service enableBanking, jamais par
+// l'utilisateur directement. authState sert de jeton anti-CSRF/anti-replay
+// à usage unique entre l'appel /authorize et le callback PSD2 (voir
+// bankConnections.service.ts) — jamais de mot de passe bancaire stocké ici,
+// uniquement des tokens de session émis par Enable Banking.
+enum BankConnectionStatus {
+  PENDING // authState émis, en attente du retour du parcours PSD2 chez la banque
+  ACTIVE // session_id valide, sync possible
+  EXPIRED // valid_until dépassé — ré-authentification PSD2 requise
+  ERROR // le dernier callback ou sync a échoué (voir lastError)
+}
+
+model BankConnection {
+  id           String               @id @default(cuid())
+  userId       String               @map("user_id")
+  aspspName    String               @map("aspsp_name") // ex: "Société Générale", "Revolut"
+  aspspCountry String               @map("aspsp_country") // code ISO 3166 à 2 lettres, ex: "FR"
+  authState    String?              @unique @map("auth_state") // jeton à usage unique, nul une fois consommé
+  sessionId    String?              @map("session_id") // session_id Enable Banking une fois le consentement validé
+  validUntil   DateTime?            @map("valid_until") // expiration du consentement PSD2
+  status       BankConnectionStatus @default(PENDING)
+  lastSyncedAt DateTime?            @map("last_synced_at")
+  lastError    String?              @map("last_error")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@map("bank_connections")
+}

@@ -1,0 +1,54 @@
+// frontend/src/hooks/useBankConnections.ts
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  bankConnectionsApi,
+  type StartAuthorizationInput,
+} from '@/services/bankConnections'
+
+const bankConnectionsKey = ['bank-connections'] as const
+
+export function useAspsps(country: string) {
+  return useQuery({
+    queryKey: ['aspsps', country] as const,
+    queryFn: () => bankConnectionsApi.listAspsps(country),
+    // La liste des banques ne bouge pas d'une session à l'autre — inutile de
+    // la refetch à chaque focus de fenêtre comme les entries.
+    staleTime: 60 * 60 * 1000,
+  })
+}
+
+export function useBankConnections() {
+  return useQuery({
+    queryKey: bankConnectionsKey,
+    queryFn: () => bankConnectionsApi.list(),
+  })
+}
+
+export function useAuthorizeBankConnection() {
+  return useMutation({
+    mutationFn: (input: StartAuthorizationInput) => bankConnectionsApi.authorize(input),
+  })
+}
+
+export function useSyncBankConnection() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => bankConnectionsApi.sync(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: bankConnectionsKey })
+      // La sync crée des Entry FINANCE — invalider aussi la liste des entries
+      // pour que FinancePage reflète immédiatement les nouveaux soldes.
+      void queryClient.invalidateQueries({ queryKey: ['entries'] })
+    },
+  })
+}
+
+export function useRemoveBankConnection() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => bankConnectionsApi.remove(id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: bankConnectionsKey })
+    },
+  })
+}

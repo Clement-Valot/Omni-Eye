@@ -5,6 +5,7 @@ import { env } from './lib/env'
 import { errorHandler, notFound } from './middleware/errorHandler'
 import healthRouter from './routes/health'
 import entriesRouter from './routes/entries'
+import bankConnectionsRouter from './routes/bankConnections'
 
 const app = express()
 
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ extended: true }))
 // ── Routes ──────────────────────────────────────────────────────────────────
 app.use('/api/health', healthRouter)
 app.use('/api/entries', entriesRouter) // authenticate est appliqué dans le router lui-même
+app.use('/api/bank-connections', bankConnectionsRouter) // /callback public, le reste authentifié (cf. routes/bankConnections.ts)
 
 // ── Error handling ──────────────────────────────────────────────────────────
 app.use(notFound)

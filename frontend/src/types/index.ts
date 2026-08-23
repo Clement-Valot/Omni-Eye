@@ -77,3 +77,26 @@ export interface CreateEntryInput {
 }
 
 export type UpdateEntryInput = Partial<Omit<CreateEntryInput, 'domain'>>
+
+// ── Bank connections (Enable Banking / PSD2) ─────────────────────────────────
+export type BankConnectionStatus = 'PENDING' | 'ACTIVE' | 'EXPIRED' | 'ERROR'
+
+export interface BankConnection {
+  id: string
+  userId: string
+  aspspName: string
+  aspspCountry: string
+  sessionId: string | null
+  validUntil: string | null
+  status: BankConnectionStatus
+  lastSyncedAt: string | null
+  lastError: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Aspsp {
+  name: string
+  country: string
+  logo?: string
+}
