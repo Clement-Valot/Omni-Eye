@@ -100,3 +100,19 @@ export interface Aspsp {
   country: string
   logo?: string
 }
+
+// ── Transactions (historique de paiements, tiré par sync() côté BankConnection) ──
+export interface Transaction {
+  id: string
+  userId: string
+  bankConnectionId: string
+  externalAccountId: string
+  externalTransactionId: string
+  account: string
+  date: string // ISO date string
+  amount: number // signé : négatif = dépense, positif = revenu/entrée
+  currency: string
+  description: string | null
+  category: string | null
+  createdAt: string
+}

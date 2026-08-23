@@ -56,12 +56,16 @@ export function BankConnections() {
       return next
     })
     try {
-      const entries = await sync.mutateAsync(id)
+      const result = await sync.mutateAsync(id)
+      const balanceCount = result.balances.length
       setSyncFeedback((prev) => ({
         ...prev,
         [id]:
-          entries.length > 0
-            ? { type: 'success', message: `${entries.length} compte(s) synchronisé(s).` }
+          balanceCount > 0
+            ? {
+                type: 'success',
+                message: `${balanceCount} compte(s) synchronisé(s), ${result.transactionsUpserted} transaction(s).`,
+              }
             : {
                 type: 'error',
                 message:

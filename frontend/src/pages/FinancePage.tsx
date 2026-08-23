@@ -7,7 +7,9 @@ import {
 } from '@/components/domain/FinanceEntryForm'
 import { EntryList } from '@/components/domain/EntryList'
 import { BankConnections } from '@/components/domain/BankConnections'
+import { TransactionList } from '@/components/domain/TransactionList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
+import { useTransactions } from '@/hooks/useTransactions'
 import { useEffect, useState } from 'react'
 import type { Entry } from '@/types'
 
@@ -91,6 +93,14 @@ export function FinancePage() {
   const { data, isLoading, isError } = useEntries({ domain: 'FINANCE', limit: 500 })
   const deleteEntry = useDeleteEntry()
   const bankConnectionBanner = useBankConnectionCallbackBanner()
+  // limit 50 : "derniers paiements", pas un historique complet — la vue
+  // d'ensemble (graphiques, courbe de dépenses) viendra dans un second temps
+  // avec sa propre requête agrégée, pas via cette liste.
+  const {
+    data: transactionsData,
+    isLoading: isLoadingTransactions,
+    isError: isErrorTransactions,
+  } = useTransactions({ limit: 50 })
 
   const entries = data?.data ?? []
   const netWorthByCurrency = computeNetWorthByCurrency(entries)
@@ -171,6 +181,14 @@ export function FinancePage() {
           }}
         />
       </div>
+
+      <TransactionList
+        title="Derniers paiements"
+        transactions={transactionsData?.data}
+        isLoading={isLoadingTransactions}
+        isError={isErrorTransactions}
+        emptyLabel="Aucune transaction — synchronise un compte bancaire pour les récupérer"
+      />
     </div>
   )
 }

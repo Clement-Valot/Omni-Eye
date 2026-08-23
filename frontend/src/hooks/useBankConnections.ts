@@ -36,9 +36,11 @@ export function useSyncBankConnection() {
     mutationFn: (id: string) => bankConnectionsApi.sync(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: bankConnectionsKey })
-      // La sync crée des Entry FINANCE — invalider aussi la liste des entries
-      // pour que FinancePage reflète immédiatement les nouveaux soldes.
+      // La sync crée des Entry FINANCE (soldes) et des Transaction (paiements)
+      // — invalider les deux pour que FinancePage reflète immédiatement les
+      // nouvelles données.
       void queryClient.invalidateQueries({ queryKey: ['entries'] })
+      void queryClient.invalidateQueries({ queryKey: ['transactions'] })
     },
     // Bug corrigé le 2026-08-23 : sans ce onError, une synchro qui échoue
     // (le backend passe la connexion en status ERROR + lastError) ne

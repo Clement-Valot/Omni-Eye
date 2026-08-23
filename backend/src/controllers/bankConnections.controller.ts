@@ -84,12 +84,14 @@ export async function syncBankConnection(
 ): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const entries = await bankConnectionsService.sync(user.id, req.params.id)
-    if (entries === null) {
+    const result = await bankConnectionsService.sync(user.id, req.params.id)
+    if (result === null) {
       next(notFoundError('Bank connection not found'))
       return
     }
-    res.json({ data: entries })
+    // { balances: Entry[], transactionsUpserted: number } — le front affiche
+    // les deux compteurs séparément (cf. BankConnections.tsx).
+    res.json({ data: result })
   } catch (err) {
     next(err)
   }

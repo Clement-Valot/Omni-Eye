@@ -202,3 +202,83 @@ export async function getAccountDetails(accountId: string): Promise<EnableBankin
 export async function getSession(sessionId: string): Promise<ExchangeCodeResult> {
   return request<ExchangeCodeResult>(`/sessions/${sessionId}`)
 }
+
+// ── Transactions ────────────────────────────────────────────────────────────
+// Forme de réponse NON confirmée en conditions réelles à l'écriture de ce
+// code (2026-08-23) — deux bugs de parsing précédents sur ce même client
+// (session.accounts, forme de getAccountDetails) imposent la prudence : tous
+// les champs sont optionnels, normalizeTransaction() ci-dessous ne lève
+// jamais d'exception et signale (au lieu de planter) une transaction dont le
+// montant ou la date manquent — voir le log correspondant dans
+// bankConnections.service.ts.
+export interface EnableBankingTransactionRaw {
+  transaction_amount?: { amount?: string; currency?: string }
+  credit_debit_indicator?: 'DBIT' | 'CRDT'
+  booking_date?: string
+  value_date?: string
+  remittance_information_unstructured?: string | string[]
+  entry_reference?: string
+  transaction_id?: string
+}
+
+export interface AccountTransactionsPage {
+  transactions: EnableBankingTransactionRaw[]
+  continuation_key?: string | null
+}
+
+export async function getAccountTransactions(
+  accountId: string,
+  params: { dateFrom?: string; dateTo?: string; continuationKey?: string } = {},
+): Promise<AccountTransactionsPage> {
+  const query = new URLSearchParams()
+  if (params.dateFrom) query.set('date_from', params.dateFrom)
+  if (params.dateTo) query.set('date_to', params.dateTo)
+  if (params.continuationKey) query.set('continuation_key', params.continuationKey)
+  const qs = query.toString()
+  return request<AccountTransactionsPage>(`/accounts/${accountId}/transactions${qs ? `?${qs}` : ''}`)
+}
+
+export interface NormalizedTransaction {
+  externalId: string
+  date: string // "YYYY-MM-DD"
+  amount: number // signé : négatif = dépense, positif = revenu/entrée
+  currency: string
+  description: string | null
+}
+
+// `index` : position de la transaction dans sa page de résultats — sert
+// uniquement à fabriquer un id de repli stable si la banque n'en fournit
+// aucun exploitable (voir externalId ci-dessous). `accountId` désambiguïse ce
+// repli entre comptes d'une même connexion.
+export function normalizeTransaction(
+  raw: EnableBankingTransactionRaw,
+  index: number,
+  accountId: string,
+): NormalizedTransaction | null {
+  const amountRaw = raw.transaction_amount?.amount
+  const currency = raw.transaction_amount?.currency
+  const date = raw.booking_date ?? raw.value_date
+  if (amountRaw === undefined || !currency || !date) return null
+
+  const magnitude = Math.abs(Number(amountRaw))
+  let amount: number
+  if (raw.credit_debit_indicator === 'DBIT') amount = -magnitude
+  else if (raw.credit_debit_indicator === 'CRDT') amount = magnitude
+  else amount = Number(amountRaw) // pas d'indicateur fourni : on fait confiance au signe déjà présent
+
+  const description = Array.isArray(raw.remittance_information_unstructured)
+    ? raw.remittance_information_unstructured.join(' ')
+    : (raw.remittance_information_unstructured ?? null)
+
+  const externalId =
+    raw.entry_reference ??
+    raw.transaction_id ??
+    // Repli déterministe si la banque ne fournit aucun identifiant unique —
+    // leçon du bug accountIdOf : mieux vaut une transaction dédoublonnée de
+    // façon imparfaite qu'une transaction perdue silencieusement. Le
+    // dédoublonnage reste correct tant qu'une resynchro renvoie un contenu
+    // identique pour la même transaction (même date/montant/description/rang).
+    `synth:${accountId}:${date}:${amountRaw}:${(description ?? '').slice(0, 40)}:${index}`
+
+  return { externalId, date, amount, currency, description }
+}

@@ -7,6 +7,11 @@ export interface StartAuthorizationInput {
   aspspCountry: string
 }
 
+export interface SyncResult {
+  balances: Entry[]
+  transactionsUpserted: number
+}
+
 export const bankConnectionsApi = {
   listAspsps: async (country: string): Promise<Aspsp[]> => {
     const { data } = await api.get<{ data: Aspsp[] }>('/api/bank-connections/aspsps', {
@@ -30,8 +35,8 @@ export const bankConnectionsApi = {
     return data.data.redirectUrl
   },
 
-  sync: async (id: string): Promise<Entry[]> => {
-    const { data } = await api.post<{ data: Entry[] }>(`/api/bank-connections/${id}/sync`)
+  sync: async (id: string): Promise<SyncResult> => {
+    const { data } = await api.post<{ data: SyncResult }>(`/api/bank-connections/${id}/sync`)
     return data.data
   },
 
