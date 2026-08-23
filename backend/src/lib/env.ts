@@ -6,7 +6,13 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3000),
   SUPABASE_URL: z.string().url(),
-  SUPABASE_JWT_SECRET: z.string().min(1),
+  // Plus utilisée par middleware/auth.ts depuis le passage à la vérification
+  // JWKS (Supabase a migré vers des clés de signature asymétriques — un
+  // secret HS256 statique ne vérifie plus les tokens des projets migrés,
+  // cf. https://supabase.com/docs/guides/auth/signing-keys). Gardée
+  // optionnelle pour ne pas casser une config Railway existante qui la
+  // définirait encore ; à supprimer de Railway quand Clément voudra nettoyer.
+  SUPABASE_JWT_SECRET: z.string().min(1).optional(),
   DATABASE_URL: z.string().min(1),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
   BACKEND_URL: z.string().url().default('http://localhost:3000'),
