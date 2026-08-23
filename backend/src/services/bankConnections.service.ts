@@ -134,13 +134,37 @@ export const bankConnectionsService = {
       const date = todayAsDate()
       const createdEntries = []
 
+      // Diagnostic temporaire (2026-08-23) : la forme exacte des réponses
+      // Enable Banking (/sessions/{id}, /accounts/{id}/balances) n'a jamais
+      // été observée en conditions réelles avant ce sprint (voir avertissement
+      // en tête de enableBanking.ts) — un premier sync silencieux à 0 compte
+      // pour Clément a révélé qu'on ne peut pas diagnostiquer sans voir la
+      // forme brute. À retirer une fois accountIdOf/getAccountBalances
+      // confirmés fiables sur plusieurs banques.
+      console.log(
+        `[enable-banking][sync] connection=${connection.id} aspsp=${connection.aspspName} accounts=${session.accounts.length} raw=${JSON.stringify(session.accounts)}`,
+      )
+
       for (const account of session.accounts) {
         const accountId = enableBanking.accountIdOf(account)
-        if (!accountId) continue
+        if (!accountId) {
+          console.warn(
+            `[enable-banking][sync] connection=${connection.id} compte ignoré : aucun identifiant trouvé (uid/id/account_id absents) — raw=${JSON.stringify(account)}`,
+          )
+          continue
+        }
 
         const balances = await enableBanking.getAccountBalances(accountId)
+        console.log(
+          `[enable-banking][sync] connection=${connection.id} account=${accountId} balances=${JSON.stringify(balances)}`,
+        )
         const primary = balances[0]
-        if (!primary) continue
+        if (!primary) {
+          console.warn(
+            `[enable-banking][sync] connection=${connection.id} account=${accountId} ignoré : réponse balances vide`,
+          )
+          continue
+        }
 
         const balance = Number(primary.balance_amount.amount)
         const currency = primary.balance_amount.currency

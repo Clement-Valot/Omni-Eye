@@ -16,6 +16,8 @@ import {
 } from '@/hooks/useBankConnections'
 import type { BankConnectionStatus } from '@/types'
 
+type SyncFeedback = { type: 'success' | 'error'; message: string }
+
 const STATUS_LABELS: Record<BankConnectionStatus, string> = {
   PENDING: 'En attente de consentement',
   ACTIVE: 'Actif',
@@ -34,12 +36,48 @@ export function BankConnections() {
   const [country, setCountry] = useState('FR')
   const [aspspName, setAspspName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  // Feedback de synchro par connexion — avant ce correctif, un échec ou un
+  // succès "vide" (0 solde retourné) étaient totalement silencieux côté UI :
+  // `void sync.mutateAsync(...)` avalait l'erreur, et aucune ligne
+  // n'indiquait qu'un compte synchronisé n'avait renvoyé aucun solde
+  // (corrigé le 2026-08-23, suite à "je ne vois aucune données").
+  const [syncFeedback, setSyncFeedback] = useState<Record<string, SyncFeedback>>({})
 
   const { data: aspsps, isLoading: isLoadingAspsps } = useAspsps(country)
   const { data: connections, isLoading, isError } = useBankConnections()
   const authorize = useAuthorizeBankConnection()
   const sync = useSyncBankConnection()
   const remove = useRemoveBankConnection()
+
+  const handleSync = async (id: string) => {
+    setSyncFeedback((prev) => {
+      const next = { ...prev }
+      delete next[id]
+      return next
+    })
+    try {
+      const entries = await sync.mutateAsync(id)
+      setSyncFeedback((prev) => ({
+        ...prev,
+        [id]:
+          entries.length > 0
+            ? { type: 'success', message: `${entries.length} compte(s) synchronisé(s).` }
+            : {
+                type: 'error',
+                message:
+                  "Connexion active mais aucun solde retourné par la banque (0 compte). Vérifie les logs serveur — probable souci de format de réponse Enable Banking.",
+              },
+      }))
+    } catch (err) {
+      setSyncFeedback((prev) => ({
+        ...prev,
+        [id]: {
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Échec de la synchronisation',
+        },
+      }))
+    }
+  }
 
   const handleConnect = async (e: FormEvent) => {
     e.preventDefault()
@@ -148,6 +186,15 @@ export function BankConnections() {
                     <span className="text-red-600"> · {connection.lastError}</span>
                   )}
                 </p>
+                {syncFeedback[connection.id] && (
+                  <p
+                    className={`mt-1 text-xs ${
+                      syncFeedback[connection.id].type === 'success' ? 'text-emerald-600' : 'text-red-600'
+                    }`}
+                  >
+                    {syncFeedback[connection.id].message}
+                  </p>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -157,7 +204,7 @@ export function BankConnections() {
                   {STATUS_LABELS[connection.status]}
                 </span>
                 <button
-                  onClick={() => void sync.mutateAsync(connection.id)}
+                  onClick={() => void handleSync(connection.id)}
                   disabled={connection.status !== 'ACTIVE' || sync.isPending}
                   className="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >

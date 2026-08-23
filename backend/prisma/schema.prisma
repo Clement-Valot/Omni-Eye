@@ -96,3 +96,30 @@ model BankConnection {
   @@index([userId])
   @@map("bank_connections")
 }
+
+// ── Transactions ───────────────────────────────────────────────────────────
+// Contrairement à Entry (JSON libre), les transactions sont structurées : la
+// vue d'ensemble Finance (graphiques, courbe de dépenses, budgets) a besoin
+// d'agréger par catégorie/mois en SQL, ce que du JSON rendrait pénible et
+// lent dès que le volume grandit (décision prise avec Clément le 2026-08-23).
+// externalTransactionId + bankConnectionId forment la clé de dédoublonnage :
+// une synchro répétée ne doit jamais créer de doublon pour la même
+// transaction bancaire.
+model Transaction {
+  id                     String   @id @default(cuid())
+  userId                 String   @map("user_id")
+  bankConnectionId       String   @map("bank_connection_id") // FK logique vers BankConnection.id, pas de relation Prisma déclarée (cohérent avec Entry.userId qui ne référence pas non plus un modèle User géré par Supabase)
+  externalAccountId       String   @map("external_account_id") // identifiant du compte chez Enable Banking
+  externalTransactionId  String   @map("external_transaction_id") // identifiant de la transaction chez Enable Banking
+  account                String   // libellé lisible, ex: "Société Générale · Compte courant"
+  date                   DateTime @db.Date // date de comptabilisation (booking date)
+  amount                 Float    // signé : négatif = dépense, positif = revenu/entrée
+  currency               String
+  description            String?  // libellé brut fourni par la banque
+  category               String?  // catégorisation — nulle pour le MVP, manuelle ou auto plus tard
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  @@unique([bankConnectionId, externalTransactionId])
+  @@index([userId, date])
+  @@map("transactions")
+}

@@ -40,6 +40,14 @@ export function useSyncBankConnection() {
       // pour que FinancePage reflète immédiatement les nouveaux soldes.
       void queryClient.invalidateQueries({ queryKey: ['entries'] })
     },
+    // Bug corrigé le 2026-08-23 : sans ce onError, une synchro qui échoue
+    // (le backend passe la connexion en status ERROR + lastError) ne
+    // rafraîchissait jamais la liste des connexions côté front — le badge
+    // restait "Actif" et lastError ne s'affichait jamais, donnant
+    // l'impression trompeuse que rien ne s'était passé.
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: bankConnectionsKey })
+    },
   })
 }
 
