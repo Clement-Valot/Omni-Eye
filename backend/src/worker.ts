@@ -1,0 +1,13 @@
+// backend/src/worker.ts
+//
+// Point d'entrée Cloudflare Workers. httpServerHandler branche le serveur
+// node:http d'Express sur le modèle requête/réponse de Workers ; le port n'est
+// qu'une clé de routage interne, rien n'écoute réellement sur le réseau.
+import { httpServerHandler } from 'cloudflare:node'
+import app from './app'
+
+const PORT = 3000
+
+app.listen(PORT)
+
+export default httpServerHandler({ port: PORT })

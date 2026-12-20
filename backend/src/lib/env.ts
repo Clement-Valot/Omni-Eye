@@ -1,31 +1,25 @@
 // backend/src/lib/env.ts
+//
+// Sur Workers (nodejs_compat, compatibility_date >= 2025-04-01), process.env
+// est peuplé avec les `vars` de wrangler.jsonc et les secrets (`wrangler
+// secret put`). La connexion BDD n'est PAS ici : c'est le binding HYPERDRIVE,
+// lu directement dans lib/prisma.ts.
 import { z } from 'zod'
-import 'dotenv/config'
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.coerce.number().default(3000),
   SUPABASE_URL: z.string().url(),
-  // Plus utilisée par middleware/auth.ts depuis le passage à la vérification
-  // JWKS (Supabase a migré vers des clés de signature asymétriques — un
-  // secret HS256 statique ne vérifie plus les tokens des projets migrés,
-  // cf. https://supabase.com/docs/guides/auth/signing-keys). Gardée
-  // optionnelle pour ne pas casser une config Railway existante qui la
-  // définirait encore ; à supprimer de Railway quand Clément voudra nettoyer.
-  SUPABASE_JWT_SECRET: z.string().min(1).optional(),
-  DATABASE_URL: z.string().min(1),
-  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
-  BACKEND_URL: z.string().url().default('http://localhost:3000'),
+  // URL publique de l'application (front + API servis par le même Worker).
+  // Sert à construire le redirect_url PSD2 Enable Banking, qui doit être
+  // absolu et whitelisté dans https://enablebanking.com/cp.
+  APP_URL: z.string().url().default('http://localhost:8787'),
 
-  // Enable Banking (agrégation bancaire PSD2, cf. backend/src/lib/enableBanking.ts)
-  // — optionnelles : absentes tant que Clément n'a pas enregistré l'application
-  // dans le Control Panel Enable Banking. Le service lève une erreur explicite
-  // à l'usage plutôt qu'au démarrage, pour ne pas bloquer le reste de l'app
-  // tant que cette intégration n'est pas activée.
+  // Enable Banking (agrégation bancaire PSD2, cf. lib/enableBanking.ts) —
+  // optionnelles : le service lève une erreur explicite à l'usage plutôt
+  // qu'au démarrage, pour ne pas bloquer le reste de l'app.
   ENABLE_BANKING_APPLICATION_ID: z.string().min(1).optional(),
-  // Clé privée RSA (PEM) encodée en base64 — évite les soucis de saut de
-  // ligne quand une clé PEM multi-lignes est collée dans une variable
-  // d'environnement (Railway, .env Windows...).
+  // Clé privée RSA (PEM PKCS8) encodée en base64 — évite les soucis de saut
+  // de ligne dans un secret multi-lignes.
   ENABLE_BANKING_PRIVATE_KEY_BASE64: z.string().min(1).optional(),
   ENABLE_BANKING_API_BASE_URL: z.string().url().default('https://api.enablebanking.com'),
 })
@@ -33,8 +27,11 @@ const envSchema = z.object({
 const parsed = envSchema.safeParse(process.env)
 
 if (!parsed.success) {
-  console.error('❌ Invalid environment variables:', parsed.error.flatten().fieldErrors)
-  process.exit(1)
+  // Pas de process.exit sur Workers : une exception au chargement du module
+  // fait échouer le déploiement / chaque requête avec ce message dans les logs.
+  throw new Error(
+    `Invalid environment variables: ${JSON.stringify(parsed.error.flatten().fieldErrors)}`,
+  )
 }
 
 export const env = parsed.data

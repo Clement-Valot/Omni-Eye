@@ -1,7 +1,7 @@
 // backend/src/services/bankConnections.service.ts
 import { randomUUID } from 'node:crypto'
-import { Prisma } from '@prisma/client'
-import { prisma } from '../lib/prisma'
+import { Prisma } from '../generated/prisma/client'
+import { db } from '../lib/prisma'
 import { env } from '../lib/env'
 import * as enableBanking from '../lib/enableBanking'
 import type { StartAuthorizationDto } from '../types/bankConnection'
@@ -14,7 +14,7 @@ function apiError(message: string, statusCode: number): AppError {
 }
 
 function callbackUrl(): string {
-  return `${env.BACKEND_URL}/api/bank-connections/callback`
+  return `${env.APP_URL}/api/bank-connections/callback`
 }
 
 function todayAsDate(): Date {
@@ -88,7 +88,7 @@ async function syncAccountTransactions(
         continue
       }
 
-      await prisma.transaction.upsert({
+      await db().transaction.upsert({
         where: {
           bankConnectionId_externalTransactionId: {
             bankConnectionId: connection.id,
@@ -132,7 +132,7 @@ async function syncAccountTransactions(
 
 export const bankConnectionsService = {
   async list(userId: string) {
-    return prisma.bankConnection.findMany({
+    return db().bankConnection.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
     })
@@ -145,7 +145,7 @@ export const bankConnectionsService = {
     const authState = randomUUID()
     const validUntil = new Date(Date.now() + REQUESTED_CONSENT_DAYS * 24 * 60 * 60 * 1000)
 
-    const connection = await prisma.bankConnection.create({
+    const connection = await db().bankConnection.create({
       data: {
         userId,
         aspspName: dto.aspspName,
@@ -168,7 +168,7 @@ export const bankConnectionsService = {
     } catch (err) {
       // Le PENDING orphelin est inoffensif (jamais retourné comme actif) mais
       // autant le marquer explicitement plutôt que de laisser un état ambigu.
-      await prisma.bankConnection.update({
+      await db().bankConnection.update({
         where: { id: connection.id },
         data: { status: 'ERROR', lastError: err instanceof Error ? err.message : String(err) },
       })
@@ -182,14 +182,14 @@ export const bankConnectionsService = {
   // ici — à usage unique, on le consomme (met à null) dès qu'on le trouve,
   // que l'échange réussisse ou non, pour empêcher le replay.
   async handleCallback(code: string, state: string): Promise<{ success: boolean }> {
-    const connection = await prisma.bankConnection.findUnique({ where: { authState: state } })
+    const connection = await db().bankConnection.findUnique({ where: { authState: state } })
     if (!connection || connection.status !== 'PENDING') {
       return { success: false }
     }
 
     try {
       const result = await enableBanking.exchangeCodeForSession(code)
-      await prisma.bankConnection.update({
+      await db().bankConnection.update({
         where: { id: connection.id },
         data: {
           authState: null,
@@ -200,7 +200,7 @@ export const bankConnectionsService = {
       })
       return { success: true }
     } catch (err) {
-      await prisma.bankConnection.update({
+      await db().bankConnection.update({
         where: { id: connection.id },
         data: {
           authState: null,
@@ -213,9 +213,9 @@ export const bankConnectionsService = {
   },
 
   async remove(userId: string, id: string): Promise<boolean> {
-    const existing = await prisma.bankConnection.findFirst({ where: { id, userId } })
+    const existing = await db().bankConnection.findFirst({ where: { id, userId } })
     if (!existing) return false
-    await prisma.bankConnection.delete({ where: { id } })
+    await db().bankConnection.delete({ where: { id } })
     return true
   },
 
@@ -229,7 +229,7 @@ export const bankConnectionsService = {
   // distinguent ces données des saisies manuelles et permettent le
   // dédoublonnage.
   async sync(userId: string, id: string) {
-    const connection = await prisma.bankConnection.findFirst({ where: { id, userId } })
+    const connection = await db().bankConnection.findFirst({ where: { id, userId } })
     if (!connection) return null
 
     if (connection.status !== 'ACTIVE' || !connection.sessionId) {
@@ -284,7 +284,7 @@ export const bankConnectionsService = {
           // Dédoublonnage applicatif : une connexion peut être synchronisée
           // plusieurs fois le même jour (bouton manuel + futur job planifié)
           // — on remplace le snapshot du jour plutôt que d'empiler des doublons.
-          await prisma.entry.deleteMany({
+          await db().entry.deleteMany({
             where: {
               userId,
               domain: 'FINANCE',
@@ -293,7 +293,7 @@ export const bankConnectionsService = {
             },
           })
 
-          const entry = await prisma.entry.create({
+          const entry = await db().entry.create({
             data: {
               userId,
               domain: 'FINANCE',
@@ -323,14 +323,14 @@ export const bankConnectionsService = {
         }
       }
 
-      await prisma.bankConnection.update({
+      await db().bankConnection.update({
         where: { id: connection.id },
         data: { lastSyncedAt: new Date(), lastError: null },
       })
 
       return { balances: createdEntries, transactionsUpserted }
     } catch (err) {
-      await prisma.bankConnection.update({
+      await db().bankConnection.update({
         where: { id: connection.id },
         data: { status: 'ERROR', lastError: err instanceof Error ? err.message : String(err) },
       })

@@ -2,8 +2,9 @@
 import axios from 'axios'
 import { supabase } from '@/lib/supabase'
 
+// Front et API servis par le même Worker Cloudflare : chemins relatifs
+// (/api/...). En dev, Vite proxifie /api vers `wrangler dev` (vite.config.ts).
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
   headers: { 'Content-Type': 'application/json' },
 })
 

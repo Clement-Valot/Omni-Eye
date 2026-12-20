@@ -1,6 +1,6 @@
 // backend/src/services/entries.service.ts
-import { Prisma } from '@prisma/client'
-import { prisma } from '../lib/prisma'
+import { Prisma } from '../generated/prisma/client'
+import { db } from '../lib/prisma'
 import type { CreateEntryDto, UpdateEntryDto, EntryQuery } from '../types/entry'
 
 // Toute requête est systématiquement scopée par userId : c'est la seule barrière
@@ -22,24 +22,24 @@ export const entriesService = {
     }
 
     const [data, total] = await Promise.all([
-      prisma.entry.findMany({
+      db().entry.findMany({
         where,
         orderBy: { date: 'desc' },
         take: query.limit,
         skip: query.offset,
       }),
-      prisma.entry.count({ where }),
+      db().entry.count({ where }),
     ])
 
     return { data, total }
   },
 
   async getById(userId: string, id: string) {
-    return prisma.entry.findFirst({ where: { id, userId } })
+    return db().entry.findFirst({ where: { id, userId } })
   },
 
   async create(userId: string, dto: CreateEntryDto) {
-    return prisma.entry.create({
+    return db().entry.create({
       data: {
         userId,
         domain: dto.domain,
@@ -54,10 +54,10 @@ export const entriesService = {
   },
 
   async update(userId: string, id: string, dto: UpdateEntryDto) {
-    const existing = await prisma.entry.findFirst({ where: { id, userId } })
+    const existing = await db().entry.findFirst({ where: { id, userId } })
     if (!existing) return null
 
-    return prisma.entry.update({
+    return db().entry.update({
       where: { id },
       data: {
         ...(dto.date && { date: new Date(dto.date) }),
@@ -68,10 +68,10 @@ export const entriesService = {
   },
 
   async remove(userId: string, id: string): Promise<boolean> {
-    const existing = await prisma.entry.findFirst({ where: { id, userId } })
+    const existing = await db().entry.findFirst({ where: { id, userId } })
     if (!existing) return false
 
-    await prisma.entry.delete({ where: { id } })
+    await db().entry.delete({ where: { id } })
     return true
   },
 }

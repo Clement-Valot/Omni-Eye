@@ -1,0 +1,10 @@
+# backend/.dev.vars.example — copier en .dev.vars (gitignoré) pour `npm run dev`.
+# Surcharge les vars de wrangler.jsonc en local.
+NODE_ENV=development
+APP_URL=http://localhost:5173
+
+# La connexion BDD locale ne se met PAS ici : wrangler la lit dans backend/.env
+# (CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE, cf. .env.example).
+
+# ENABLE_BANKING_APPLICATION_ID=<kid renvoyé après enregistrement>
+# ENABLE_BANKING_PRIVATE_KEY_BASE64=<base64 -w0 ta-cle.pem>

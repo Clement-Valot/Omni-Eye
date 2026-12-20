@@ -1,0 +1,38 @@
+// backend/wrangler.jsonc
+//
+// Un seul Worker sert l'application entière :
+// - les assets statiques du front (frontend/dist), en mode SPA ;
+// - l'API Express sous /api/* (run_worker_first), même origine → pas de CORS.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "omni-eye",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+
+  "assets": {
+    "directory": "../frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Domaine principal. Nécessite que la zone omnieye.com soit active sur
+  // Cloudflare (nameservers basculés chez le registrar).
+  "routes": [{ "pattern": "omnieye.com", "custom_domain": true }],
+  "workers_dev": true,
+
+  // Pool de connexions vers Supabase Postgres (connexion directe, port 5432).
+  // En local, wrangler dev lit la chaîne de connexion dans la variable
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (cf. .dev.vars.example).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID_PENDING" }],
+
+  // Valeurs non sensibles. Les secrets (ENABLE_BANKING_*) se posent avec
+  // `npx wrangler secret put <NOM>`.
+  "vars": {
+    "NODE_ENV": "production",
+    "SUPABASE_URL": "https://spznijatbfhynvfdazng.supabase.co",
+    "APP_URL": "https://omnieye.com"
+  }
+}

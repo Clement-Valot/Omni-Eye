@@ -9,9 +9,9 @@ Outil web personnel de suivi et de visualisation de mes activités quotidiennes 
 - **ORM** : Prisma
 - **Base de données** : PostgreSQL 15 (Supabase)
 - **Auth** : Supabase Auth (JWT)
-- **Hébergement (prévu)** : Netlify (frontend) + Railway (backend)
+- **Hébergement** : un Worker Cloudflare sert le front (assets statiques) et l'API Express (`/api/*`), BDD via Hyperdrive
 
-Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/ADR/001-stack-technique.md)
+Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/ADR/001-stack-technique.md), hébergement : [`docs/ADR/002-hebergement-cloudflare-workers.md`](docs/ADR/002-hebergement-cloudflare-workers.md)
 
 ## État d'avancement
 
@@ -21,7 +21,8 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Dashboard branché sur les vraies données (entrées du jour/semaine, activité récente)
 - [ ] Domaines restants : Santé, Nutrition, Développement personnel, Lecture, Loisirs, Finance, Appartement
 - [ ] API Goals (objectifs par domaine)
-- [ ] Déploiement (Netlify + Railway)
+- [x] Domaine Finance (saisie manuelle + agrégation Enable Banking)
+- [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis
 
@@ -35,14 +36,15 @@ git clone https://github.com/Clement-Valot/Omni-Eye.git
 cd Omni-Eye
 ```
 
-### Backend
+### Backend (API + Worker)
 
 ```bash
 cd backend
 npm install
-cp .env.example .env   # renseigner les valeurs Supabase (voir commentaires dans le fichier)
-npx prisma migrate dev
-npm run dev
+cp .env.example .env            # DIRECT_URL + connexion locale Hyperdrive
+cp .dev.vars.example .dev.vars  # vars du Worker en local
+npx prisma migrate deploy
+npm run dev                     # wrangler dev sur http://localhost:8787
 ```
 
 ### Frontend
@@ -51,10 +53,19 @@ npm run dev
 cd frontend
 npm install
 cp .env.example .env   # renseigner les valeurs Supabase
-npm run dev
+npm run dev            # http://localhost:5173, /api proxifié vers wrangler dev
 ```
 
-L'app est accessible sur `http://localhost:5173`, l'API sur `http://localhost:3000`.
+### Déploiement
+
+```bash
+cd frontend && npm run build          # VITE_SUPABASE_* requis au build
+cd ../backend && npm run deploy       # wrangler deploy : front + API
+```
+
+Secrets du Worker (une fois) : `npx wrangler secret put ENABLE_BANKING_APPLICATION_ID`
+et `ENABLE_BANKING_PRIVATE_KEY_BASE64`. Les migrations restent manuelles
+(`npx prisma migrate deploy` depuis `backend/`).
 
 Comme c'est une app mono-utilisateur, il n'y a pas d'inscription : le compte se crée depuis le dashboard Supabase (Authentication → Users → Add user, avec "Auto Confirm User" coché).
 
@@ -62,7 +73,7 @@ Comme c'est une app mono-utilisateur, il n'y a pas d'inscription : le compte se 
 
 ```
 .
-├── backend/     # API Express + Prisma
+├── backend/     # API Express + Prisma, point d'entrée du Worker (wrangler.jsonc)
 ├── frontend/    # App React + Vite
 └── docs/
     └── ADR/     # Décisions d'architecture

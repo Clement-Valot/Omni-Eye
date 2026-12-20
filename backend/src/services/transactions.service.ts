@@ -1,5 +1,5 @@
 // backend/src/services/transactions.service.ts
-import { prisma } from '../lib/prisma'
+import { db } from '../lib/prisma'
 import type { TransactionQuery } from '../types/transaction'
 
 // Même barrière d'isolation applicative que entries.service.ts : toute
@@ -21,13 +21,13 @@ export const transactionsService = {
     }
 
     const [data, total] = await Promise.all([
-      prisma.transaction.findMany({
+      db().transaction.findMany({
         where,
         orderBy: { date: 'desc' },
         take: query.limit,
         skip: query.offset,
       }),
-      prisma.transaction.count({ where }),
+      db().transaction.count({ where }),
     ])
 
     return { data, total }

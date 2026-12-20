@@ -14,7 +14,19 @@ export function validate(schema: ZodSchema, target: Target = 'body') {
       })
       return
     }
-    req[target] = result.data
+    if (target === 'query') {
+      // Express 5 : req.query est un getter recalculé à chaque accès (pas
+      // d'assignation possible). On le remplace par une propriété propre à la
+      // requête pour que les controllers lisent la version coercée par Zod.
+      Object.defineProperty(req, 'query', {
+        value: result.data,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      })
+    } else {
+      req[target] = result.data
+    }
     next()
   }
 }
