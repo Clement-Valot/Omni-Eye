@@ -18,21 +18,24 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // Domaine principal. Nécessite que la zone omnieye.com soit active sur
-  // Cloudflare (nameservers basculés chez le registrar).
-  "routes": [{ "pattern": "omnieye.com", "custom_domain": true }],
+  // Servi sur https://omni-eye.omni-eye-app.workers.dev tant que la zone
+  // omnieye.com est en attente (nameservers GoDaddy pas encore basculés vers
+  // Cloudflare). Une fois la zone active, ajouter :
+  //   "routes": [{ "pattern": "omnieye.com", "custom_domain": true }]
+  // et passer APP_URL à https://omnieye.com.
   "workers_dev": true,
 
-  // Pool de connexions vers Supabase Postgres (connexion directe, port 5432).
+  // Pool de connexions vers Supabase Postgres (connexion directe, port 5432), rôle
+  // Postgres dédié `omni_eye_api` (DML sur public, BYPASSRLS comme l'ancien backend).
   // En local, wrangler dev lit la chaîne de connexion dans la variable
-  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (cf. .dev.vars.example).
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "HYPERDRIVE_ID_PENDING" }],
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (cf. .env.example).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "caacacac6dcc48f9b8de5f7fc43af000" }],
 
   // Valeurs non sensibles. Les secrets (ENABLE_BANKING_*) se posent avec
   // `npx wrangler secret put <NOM>`.
   "vars": {
     "NODE_ENV": "production",
     "SUPABASE_URL": "https://spznijatbfhynvfdazng.supabase.co",
-    "APP_URL": "https://omnieye.com"
+    "APP_URL": "https://omni-eye.omni-eye-app.workers.dev"
   }
 }
