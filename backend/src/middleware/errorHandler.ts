@@ -5,6 +5,8 @@ import { env } from '../lib/env'
 export interface AppError extends Error {
   statusCode?: number
   code?: string
+  // Détail par champ, renvoyé tel quel (même forme que validate()).
+  details?: Record<string, string[]>
 }
 
 export function errorHandler(
@@ -22,6 +24,7 @@ export function errorHandler(
 
   res.status(statusCode).json({
     error: message,
+    ...(err.details && { details: err.details }),
     ...(env.NODE_ENV !== 'production' && { stack: err.stack }),
   })
 }

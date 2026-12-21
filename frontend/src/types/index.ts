@@ -115,11 +115,9 @@ export interface ApiResponse<T> {
 }
 
 // Payload de création d'une entrée. `metrics` reste un Record générique côté
-// frontend/backend pour le MVP — aucune validation Zod par domaine n'existe
-// encore côté API (dette technique volontaire, cf. ADR 001 : "Zod est la
-// source de vérité pour la validation des métriques par domaine" reste à
-// implémenter). Chaque formulaire de domaine (ex: SportEntryForm) est
-// responsable de construire un `metrics` cohérent avec ce que sa page affiche.
+// front ; l'API le valide selon le domaine (backend/src/types/metrics.ts,
+// clés inconnues refusées) et répond 422 avec le détail par champ. Chaque
+// formulaire de domaine doit rester aligné sur ce schéma.
 export interface CreateEntryInput {
   domain: Domain
   date: string // "YYYY-MM-DD"
