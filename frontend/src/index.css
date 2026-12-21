@@ -14,6 +14,18 @@
 }
 
 @layer components {
+  /* Champ de formulaire standard. text-base (16 px) sur mobile : en dessous,
+     Safari iOS zoome automatiquement la page au focus du champ. */
+  .form-field {
+    @apply rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm;
+  }
+
+  /* Bouton icône (supprimer, fermer…) : zone tactile de 40 px sur mobile
+     (recommandation ~44 px), compacte à partir de sm. */
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-gray-400 hover:bg-gray-100 disabled:opacity-50 sm:h-8 sm:w-8;
+  }
+
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: theme('colors.gray.300') transparent;

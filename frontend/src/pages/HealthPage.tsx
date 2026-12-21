@@ -38,7 +38,7 @@ export function HealthPage() {
         <p className="mt-1 text-sm text-gray-500">Suivi du sommeil, de l'énergie et du bien-être</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
         <HealthEntryForm />
 
         <EntryList

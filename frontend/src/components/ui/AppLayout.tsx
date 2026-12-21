@@ -20,7 +20,10 @@ export function AppLayout() {
   const { user, signOut } = useAuthStore()
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    // Scroll natif du document (pas de conteneur h-screen + overflow) : sur
+    // mobile, c'est ce qui permet à la barre d'adresse de se replier et au
+    // scroll inertiel / « tap pour remonter » de fonctionner.
+    <div className="min-h-dvh bg-gray-50 lg:flex">
       {/* Mobile overlay */}
       {sidebarOpen && (
         <div
@@ -31,15 +34,16 @@ export function AppLayout() {
 
       {/* Sidebar */}
       <aside
+        aria-label="Navigation principale"
         className={`
           fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-white shadow-lg
-          transition-transform duration-200 ease-in-out
-          lg:static lg:translate-x-0
+          pb-[env(safe-area-inset-bottom)] transition-transform duration-200 ease-in-out
+          lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
         `}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center gap-2 border-b px-6">
+        <div className="flex min-h-16 items-center gap-2 border-b px-6 pt-[env(safe-area-inset-top)]">
           <span className="text-2xl">👁️</span>
           <span className="text-xl font-bold text-gray-900">Omni Eye</span>
         </div>
@@ -95,8 +99,9 @@ export function AppLayout() {
             </div>
             <button
               onClick={() => void signOut()}
-              className="rounded p-1 text-gray-400 hover:text-gray-600"
+              className="icon-btn hover:text-gray-600"
               title="Se déconnecter"
+              aria-label="Se déconnecter"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -107,12 +112,14 @@ export function AppLayout() {
       </aside>
 
       {/* Main content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top bar (mobile) */}
-        <header className="flex h-16 items-center gap-4 border-b bg-white px-4 lg:hidden">
+      <div className="min-w-0 flex-1">
+        {/* Top bar (mobile) — collante pour garder le menu accessible en scrollant */}
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b bg-white/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="rounded-md p-2 text-gray-500 hover:bg-gray-100"
+            className="icon-btn text-gray-500"
+            aria-label="Ouvrir le menu"
+            aria-expanded={sidebarOpen}
           >
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
@@ -122,7 +129,7 @@ export function AppLayout() {
         </header>
 
         {/* Page outlet */}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main className="mx-auto max-w-6xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
