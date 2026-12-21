@@ -2,6 +2,15 @@
 import { Prisma } from '../generated/prisma/client'
 import { db } from '../lib/prisma'
 import type { CreateEntryDto, UpdateEntryDto, EntryQuery } from '../types/entry'
+import { METRICS_SCHEMAS, metricsIssues } from '../types/metrics'
+import type { AppError } from '../middleware/errorHandler'
+
+function validationError(details: Record<string, string[]>): AppError {
+  const err = new Error('Validation error') as AppError
+  err.statusCode = 422
+  err.details = details
+  return err
+}
 
 // Toute requête est systématiquement scopée par userId : c'est la seule barrière
 // d'isolation tant que les policies RLS ne sont pas actives côté Postgres
@@ -58,11 +67,18 @@ export const entriesService = {
     const existing = await db().entry.findFirst({ where: { id, userId } })
     if (!existing) return null
 
+    let metrics: Record<string, unknown> | undefined
+    if (dto.metrics) {
+      const result = METRICS_SCHEMAS[existing.domain].safeParse(dto.metrics)
+      if (!result.success) throw validationError(metricsIssues(result.error))
+      metrics = result.data
+    }
+
     return db().entry.update({
       where: { id },
       data: {
         ...(dto.date && { date: new Date(dto.date) }),
-        ...(dto.metrics && { metrics: dto.metrics as Prisma.InputJsonValue }),
+        ...(metrics && { metrics: metrics as Prisma.InputJsonValue }),
         ...(dto.notes !== undefined && { notes: dto.notes }),
       },
     })
