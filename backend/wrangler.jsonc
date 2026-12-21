@@ -18,11 +18,11 @@
     "run_worker_first": ["/api/*"]
   },
 
-  // Servi sur https://omni-eye.omni-eye-app.workers.dev tant que la zone
-  // omnieye.com est en attente (nameservers GoDaddy pas encore basculés vers
-  // Cloudflare). Une fois la zone active, ajouter :
-  //   "routes": [{ "pattern": "omnieye.com", "custom_domain": true }]
-  // et passer APP_URL à https://omnieye.com.
+  // Servi sur https://omni-eye.omni-eye-app.workers.dev (pas de domaine
+  // personnalisé). Pour en ajouter un plus tard, le domaine doit être une zone
+  // active du compte Cloudflare :
+  //   "routes": [{ "pattern": "<domaine>", "custom_domain": true }]
+  // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
   "workers_dev": true,
 
   // Pool de connexions vers Supabase Postgres (connexion directe, port 5432), rôle
