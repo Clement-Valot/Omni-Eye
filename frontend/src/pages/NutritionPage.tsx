@@ -3,6 +3,7 @@ import { NutritionEntryForm, type NutritionMetrics } from '@/components/domain/N
 import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
+import { formatDay } from '@/utils/date'
 
 function asNutritionMetrics(metrics: Entry['metrics']): NutritionMetrics | null {
   if (typeof metrics.meal === 'string') {
@@ -36,7 +37,7 @@ export function NutritionPage() {
           renderPrimary={(entry) => asNutritionMetrics(entry.metrics)?.meal ?? '—'}
           renderSecondary={(entry) => {
             const metrics = asNutritionMetrics(entry.metrics)
-            const parts = [new Date(entry.date).toLocaleDateString('fr-FR')]
+            const parts = [formatDay(entry.date)]
             if (metrics?.calories !== undefined) parts.push(`${metrics.calories} kcal`)
             if (metrics?.waterGlasses !== undefined) parts.push(`${metrics.waterGlasses} verre(s) d'eau`)
             return parts.join(' · ')

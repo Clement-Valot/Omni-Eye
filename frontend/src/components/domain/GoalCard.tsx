@@ -1,7 +1,7 @@
 // frontend/src/components/domain/GoalCard.tsx
 import { FormEvent, useState } from 'react'
 import { useDeleteGoal, useUpdateGoal } from '@/hooks/useGoals'
-import { daysUntil } from '@/utils/date'
+import { daysUntil, formatDay } from '@/utils/date'
 import { DOMAIN_ICONS, DOMAIN_LABELS, type Goal } from '@/types'
 
 const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
@@ -14,7 +14,7 @@ export function goalProgress(goal: Goal): number | null {
 function DeadlineBadge({ goal }: { goal: Goal }) {
   if (!goal.deadline || goal.isCompleted) return null
   const days = daysUntil(goal.deadline)
-  const date = new Date(goal.deadline).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const date = formatDay(goal.deadline, { day: 'numeric', month: 'short' })
   const [label, tone] =
     days < 0
       ? [`En retard · ${date}`, 'bg-red-100 text-red-700']

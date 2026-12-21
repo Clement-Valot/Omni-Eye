@@ -7,6 +7,7 @@
 // prochaine synchro) et affichent un montant signé coloré, ce qui aurait
 // demandé de complexifier EntryList pour un seul consommateur.
 import type { Transaction } from '@/types'
+import { formatDay } from '@/utils/date'
 
 export interface TransactionListProps {
   title: string
@@ -61,7 +62,7 @@ export function TransactionList({ title, transactions, isLoading, isError, empty
                   {tx.description || tx.account}
                 </p>
                 <p className="truncate text-xs text-gray-500">
-                  {new Date(tx.date).toLocaleDateString('fr-FR')} · {tx.account}
+                  {formatDay(tx.date)} · {tx.account}
                 </p>
               </div>
 
