@@ -93,6 +93,7 @@ function useBankConnectionCallbackBanner(): 'success' | 'error' | null {
 
 export function FinancePage() {
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Entry | null>(null)
   // limit large : nécessaire pour retrouver le dernier solde de chaque compte,
   // pas seulement les entrées les plus récentes tous comptes confondus.
   const { data, isLoading, isError } = useEntries({ domain: 'FINANCE', limit: 500 })
@@ -163,6 +164,9 @@ export function FinancePage() {
         isError={isError}
         onDelete={(id) => void deleteEntry.mutateAsync(id)}
         isDeleting={deleteEntry.isPending}
+        onEdit={setEditing}
+        // Soldes synchronisés : la banque fait foi, pas de modification manuelle.
+        canEdit={(entry) => entry.metrics.source !== 'enable_banking'}
         emptyLabel="Aucun solde enregistré"
         renderPrimary={(entry) => {
           const metrics = asFinanceMetrics(entry.metrics)
@@ -195,6 +199,12 @@ export function FinancePage() {
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouveau solde">
         <FinanceEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier le solde">
+        {editing && (
+          <FinanceEntryForm key={editing.id} entry={editing} onSuccess={() => setEditing(null)} />
+        )}
       </Modal>
     </div>
   )

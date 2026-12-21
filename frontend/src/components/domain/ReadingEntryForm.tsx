@@ -1,6 +1,8 @@
 // frontend/src/components/domain/ReadingEntryForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateEntry } from '@/hooks/useEntries'
+import { useSaveEntry } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+import { metricBoolean, metricInput, metricString } from '@/utils/metrics'
 import { localIsoDate } from '@/utils/date'
 
 // Une entrée = une session de lecture. `finished` marque la session où le
@@ -20,16 +22,24 @@ function optionalPositive(raw: string): number | undefined | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-export function ReadingEntryForm({ onSuccess }: { onSuccess?: () => void }) {
-  const createEntry = useCreateEntry()
+export function ReadingEntryForm({
+  onSuccess,
+  entry,
+}: {
+  onSuccess?: () => void
+  // Entrée à modifier ; absente = création.
+  entry?: Entry
+}) {
+  const saveEntry = useSaveEntry(entry)
+  const m = entry?.metrics
 
-  const [date, setDate] = useState(localIsoDate())
-  const [book, setBook] = useState('')
-  const [author, setAuthor] = useState('')
-  const [pages, setPages] = useState('')
-  const [durationMin, setDurationMin] = useState('')
-  const [finished, setFinished] = useState(false)
-  const [notes, setNotes] = useState('')
+  const [date, setDate] = useState(entry?.date.slice(0, 10) ?? localIsoDate())
+  const [book, setBook] = useState(metricString(m, 'book'))
+  const [author, setAuthor] = useState(metricString(m, 'author'))
+  const [pages, setPages] = useState(metricInput(m, 'pages'))
+  const [durationMin, setDurationMin] = useState(metricInput(m, 'durationMin'))
+  const [finished, setFinished] = useState(metricBoolean(m, 'finished'))
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -60,7 +70,7 @@ export function ReadingEntryForm({ onSuccess }: { onSuccess?: () => void }) {
     }
 
     try {
-      await createEntry.mutateAsync({ domain: 'READING', date, metrics, notes: notes.trim() || undefined })
+      await saveEntry.save({ domain: 'READING', date, metrics, notes: notes.trim() || undefined })
       setPages('')
       setDurationMin('')
       setFinished(false)
@@ -177,8 +187,12 @@ export function ReadingEntryForm({ onSuccess }: { onSuccess?: () => void }) {
 
       {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-      <button type="submit" disabled={createEntry.isPending} className="w-full btn-primary px-4 py-2.5">
-        {createEntry.isPending ? 'Enregistrement…' : 'Enregistrer la session'}
+      <button type="submit" disabled={saveEntry.isPending} className="w-full btn-primary px-4 py-2.5">
+        {saveEntry.isPending
+          ? 'Enregistrement…'
+          : saveEntry.isEditing
+            ? 'Enregistrer les modifications'
+            : 'Enregistrer la session'}
       </button>
     </form>
   )

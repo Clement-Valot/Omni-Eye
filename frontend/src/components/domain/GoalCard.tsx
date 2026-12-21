@@ -25,7 +25,16 @@ function DeadlineBadge({ goal }: { goal: Goal }) {
 }
 
 // Compact : version lecture seule pour le dashboard (pas de saisie).
-export function GoalCard({ goal, compact = false }: { goal: Goal; compact?: boolean }) {
+export function GoalCard({
+  goal,
+  compact = false,
+  onEdit,
+}: {
+  goal: Goal
+  compact?: boolean
+  // Sans callback, pas de bouton Modifier (dashboard).
+  onEdit?: (goal: Goal) => void
+}) {
   const updateGoal = useUpdateGoal()
   const deleteGoal = useDeleteGoal()
   const [value, setValue] = useState('')
@@ -84,6 +93,19 @@ export function GoalCard({ goal, compact = false }: { goal: Goal; compact?: bool
         <div className={compact ? '' : 'hidden sm:block'}>
           <DeadlineBadge goal={goal} />
         </div>
+        {!compact && onEdit && (
+          <button
+            type="button"
+            onClick={() => onEdit(goal)}
+            className="icon-btn -my-1 hover:text-brand-600"
+            title="Modifier"
+            aria-label="Modifier"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l10.414-10.414a2 2 0 000-2.828l-1.172-1.172a2 2 0 00-2.828 0L5.293 15.707A1 1 0 005 16.414V20z" />
+            </svg>
+          </button>
+        )}
         {!compact && (
           <button
             type="button"

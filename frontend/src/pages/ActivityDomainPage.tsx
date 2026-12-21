@@ -6,6 +6,7 @@ import { asActivityMetrics, type ActivityDomainConfig } from '@/components/domai
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCurrency, formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
@@ -62,39 +63,53 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
 export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
   const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50 })
   const deleteEntry = useDeleteEntry()
+  const [editing, setEditing] = useState<Entry | null>(null)
 
   return (
-    <EntryList
-      title={config.listTitle}
-      entries={data?.data}
-      isLoading={isLoading}
-      isError={isError}
-      onDelete={(id) => void deleteEntry.mutateAsync(id)}
-      isDeleting={deleteEntry.isPending}
-      emptyLabel={config.emptyLabel}
-      renderPrimary={(entry) => asActivityMetrics(entry.metrics)?.activity ?? '—'}
-      renderSecondary={(entry) => {
-        const m = asActivityMetrics(entry.metrics)
-        const parts = [formatDay(entry.date)]
-        if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
-        if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
-        if (m?.cost !== undefined) parts.push(euro.format(m.cost))
-        return parts.join(' · ')
-      }}
-      renderBadge={(entry) => {
-        const m = asActivityMetrics(entry.metrics)
-        if (!m) return null
-        return (
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-              config.categoryBadges[m.category] ?? 'bg-gray-100 text-gray-600'
-            }`}
-          >
-            {config.categories[m.category] ?? m.category}
-          </span>
-        )
-      }}
-    />
+    <>
+      <EntryList
+        title={config.listTitle}
+        entries={data?.data}
+        isLoading={isLoading}
+        isError={isError}
+        onDelete={(id) => void deleteEntry.mutateAsync(id)}
+        isDeleting={deleteEntry.isPending}
+        onEdit={setEditing}
+        emptyLabel={config.emptyLabel}
+        renderPrimary={(entry) => asActivityMetrics(entry.metrics)?.activity ?? '—'}
+        renderSecondary={(entry) => {
+          const m = asActivityMetrics(entry.metrics)
+          const parts = [formatDay(entry.date)]
+          if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
+          if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
+          if (m?.cost !== undefined) parts.push(euro.format(m.cost))
+          return parts.join(' · ')
+        }}
+        renderBadge={(entry) => {
+          const m = asActivityMetrics(entry.metrics)
+          if (!m) return null
+          return (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                config.categoryBadges[m.category] ?? 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {config.categories[m.category] ?? m.category}
+            </span>
+          )
+        }}
+      />
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier l'entrée">
+        {editing && (
+          <ActivityEntryForm
+            key={editing.id}
+            config={config}
+            entry={editing}
+            onSuccess={() => setEditing(null)}
+          />
+        )}
+      </Modal>
+    </>
   )
 }
 

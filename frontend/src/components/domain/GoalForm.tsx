@@ -1,17 +1,28 @@
 // frontend/src/components/domain/GoalForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateGoal } from '@/hooks/useGoals'
-import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain } from '@/types'
+import { useCreateGoal, useUpdateGoal } from '@/hooks/useGoals'
+import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain, type Goal } from '@/types'
 
-export function GoalForm({ onSuccess }: { onSuccess?: () => void }) {
+export function GoalForm({
+  onSuccess,
+  goal,
+}: {
+  onSuccess?: () => void
+  // Objectif à modifier ; absent = création.
+  goal?: Goal
+}) {
   const createGoal = useCreateGoal()
+  const updateGoal = useUpdateGoal()
+  const isPending = createGoal.isPending || updateGoal.isPending
 
-  const [domain, setDomain] = useState<Domain>('SPORT')
-  const [title, setTitle] = useState('')
-  const [targetValue, setTargetValue] = useState('')
-  const [unit, setUnit] = useState('')
-  const [deadline, setDeadline] = useState('')
-  const [description, setDescription] = useState('')
+  const [domain, setDomain] = useState<Domain>(goal?.domain ?? 'SPORT')
+  const [title, setTitle] = useState(goal?.title ?? '')
+  const [targetValue, setTargetValue] = useState(
+    goal?.targetValue != null ? String(goal.targetValue) : '',
+  )
+  const [unit, setUnit] = useState(goal?.unit ?? '')
+  const [deadline, setDeadline] = useState(goal?.deadline?.slice(0, 10) ?? '')
+  const [description, setDescription] = useState(goal?.description ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -28,15 +39,27 @@ export function GoalForm({ onSuccess }: { onSuccess?: () => void }) {
       return
     }
 
+    const input = {
+      domain,
+      title: title.trim(),
+      targetValue: target,
+      unit: target !== null ? unit.trim() || null : null,
+      deadline: deadline || null,
+      description: description.trim() || null,
+    }
+
     try {
-      await createGoal.mutateAsync({
-        domain,
-        title: title.trim(),
-        targetValue: target,
-        unit: target !== null ? unit.trim() || null : null,
-        deadline: deadline || null,
-        description: description.trim() || null,
-      })
+      if (goal) {
+        // La progression est conservée ; elle repart de 0 si l'objectif
+        // devient chiffré, et disparaît s'il devient binaire.
+        await updateGoal.mutateAsync({
+          id: goal.id,
+          input: { ...input, currentValue: target === null ? null : (goal.currentValue ?? 0) },
+        })
+        onSuccess?.()
+        return
+      }
+      await createGoal.mutateAsync(input)
       setTitle('')
       setTargetValue('')
       setUnit('')
@@ -44,7 +67,7 @@ export function GoalForm({ onSuccess }: { onSuccess?: () => void }) {
       setDescription('')
       onSuccess?.()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erreur lors de la création')
+      setError(err instanceof Error ? err.message : "Erreur lors de l'enregistrement")
     }
   }
 
@@ -156,8 +179,8 @@ export function GoalForm({ onSuccess }: { onSuccess?: () => void }) {
         <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
       )}
 
-      <button type="submit" disabled={createGoal.isPending} className="btn-primary w-full px-4 py-2.5">
-        {createGoal.isPending ? 'Enregistrement…' : "Créer l'objectif"}
+      <button type="submit" disabled={isPending} className="btn-primary w-full px-4 py-2.5">
+        {isPending ? 'Enregistrement…' : goal ? 'Enregistrer les modifications' : "Créer l'objectif"}
       </button>
     </form>
   )

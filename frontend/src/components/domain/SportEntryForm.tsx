@@ -1,6 +1,8 @@
 // frontend/src/components/domain/SportEntryForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateEntry } from '@/hooks/useEntries'
+import { useSaveEntry } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+import { metricInput, metricString } from '@/utils/metrics'
 import { localIsoDate } from '@/utils/date'
 
 export type SportIntensity = 'low' | 'medium' | 'high'
@@ -18,14 +20,24 @@ const INTENSITY_LABELS: Record<SportIntensity, string> = {
   high: 'Élevée',
 }
 
-export function SportEntryForm({ onSuccess }: { onSuccess?: () => void }) {
-  const createEntry = useCreateEntry()
+export function SportEntryForm({
+  onSuccess,
+  entry,
+}: {
+  onSuccess?: () => void
+  // Entrée à modifier ; absente = création.
+  entry?: Entry
+}) {
+  const saveEntry = useSaveEntry(entry)
+  const m = entry?.metrics
 
-  const [date, setDate] = useState(localIsoDate())
-  const [activity, setActivity] = useState('')
-  const [durationMin, setDurationMin] = useState('')
-  const [intensity, setIntensity] = useState<SportIntensity>('medium')
-  const [notes, setNotes] = useState('')
+  const [date, setDate] = useState(entry?.date.slice(0, 10) ?? localIsoDate())
+  const [activity, setActivity] = useState(metricString(m, 'activity'))
+  const [durationMin, setDurationMin] = useState(metricInput(m, 'durationMin'))
+  const [intensity, setIntensity] = useState<SportIntensity>(
+    metricString(m, 'intensity', 'medium') as SportIntensity,
+  )
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -49,7 +61,7 @@ export function SportEntryForm({ onSuccess }: { onSuccess?: () => void }) {
     }
 
     try {
-      await createEntry.mutateAsync({
+      await saveEntry.save({
         domain: 'SPORT',
         date,
         metrics,
@@ -155,10 +167,14 @@ export function SportEntryForm({ onSuccess }: { onSuccess?: () => void }) {
 
       <button
         type="submit"
-        disabled={createEntry.isPending}
+        disabled={saveEntry.isPending}
         className="w-full rounded-lg btn-primary px-4 py-2.5"
       >
-        {createEntry.isPending ? 'Enregistrement…' : 'Enregistrer la séance'}
+        {saveEntry.isPending
+          ? 'Enregistrement…'
+          : saveEntry.isEditing
+            ? 'Enregistrer les modifications'
+            : 'Enregistrer la séance'}
       </button>
     </form>
   )

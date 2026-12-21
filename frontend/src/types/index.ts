@@ -125,7 +125,10 @@ export interface CreateEntryInput {
   notes?: string
 }
 
-export type UpdateEntryInput = Partial<Omit<CreateEntryInput, 'domain'>>
+// notes: null efface la note existante (absent = inchangée).
+export type UpdateEntryInput = Partial<Omit<CreateEntryInput, 'domain' | 'notes'>> & {
+  notes?: string | null
+}
 
 // ── Bank connections (Enable Banking / PSD2) ─────────────────────────────────
 export type BankConnectionStatus = 'PENDING' | 'ACTIVE' | 'EXPIRED' | 'ERROR'

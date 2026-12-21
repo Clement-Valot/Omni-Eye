@@ -5,11 +5,13 @@ import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { GoalCard } from '@/components/domain/GoalCard'
 import { useGoals } from '@/hooks/useGoals'
+import type { Goal } from '@/types'
 
 export function GoalsPage() {
   const { data, isLoading, isError } = useGoals()
   const [showCompleted, setShowCompleted] = useState(false)
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Goal | null>(null)
 
   const goals = data?.data ?? []
   const active = goals.filter((g) => !g.isCompleted)
@@ -51,7 +53,7 @@ export function GoalsPage() {
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {active.map((goal) => (
-            <GoalCard key={goal.id} goal={goal} />
+            <GoalCard key={goal.id} goal={goal} onEdit={setEditing} />
           ))}
         </div>
 
@@ -68,7 +70,7 @@ export function GoalsPage() {
             {showCompleted && (
               <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {completed.map((goal) => (
-                  <GoalCard key={goal.id} goal={goal} />
+                  <GoalCard key={goal.id} goal={goal} onEdit={setEditing} />
                 ))}
               </div>
             )}
@@ -78,6 +80,10 @@ export function GoalsPage() {
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvel objectif">
         <GoalForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier l'objectif">
+        {editing && <GoalForm key={editing.id} goal={editing} onSuccess={() => setEditing(null)} />}
       </Modal>
     </div>
   )

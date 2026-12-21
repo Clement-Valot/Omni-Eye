@@ -1,26 +1,32 @@
 // frontend/src/components/domain/ActivityEntryForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateEntry } from '@/hooks/useEntries'
+import { useSaveEntry } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+import { metricInput, metricNumber, metricString } from '@/utils/metrics'
 import { localIsoDate } from '@/utils/date'
 import type { ActivityDomainConfig, ActivityMetrics } from './activityDomains'
 
 export function ActivityEntryForm({
   config,
   onSuccess,
+  entry,
 }: {
   config: ActivityDomainConfig
   onSuccess?: () => void
+  // Entrée à modifier ; absente = création.
+  entry?: Entry
 }) {
-  const createEntry = useCreateEntry()
+  const saveEntry = useSaveEntry(entry)
+  const m = entry?.metrics
   const id = (field: string) => `${config.domain.toLowerCase()}-${field}`
 
-  const [date, setDate] = useState(localIsoDate())
-  const [activity, setActivity] = useState('')
-  const [category, setCategory] = useState(config.defaultCategory)
-  const [durationMin, setDurationMin] = useState('')
-  const [rating, setRating] = useState(4)
-  const [cost, setCost] = useState('')
-  const [notes, setNotes] = useState('')
+  const [date, setDate] = useState(entry?.date.slice(0, 10) ?? localIsoDate())
+  const [activity, setActivity] = useState(metricString(m, 'activity'))
+  const [category, setCategory] = useState(metricString(m, 'category', config.defaultCategory))
+  const [durationMin, setDurationMin] = useState(metricInput(m, 'durationMin'))
+  const [rating, setRating] = useState(metricNumber(m, 'rating', 4))
+  const [cost, setCost] = useState(metricInput(m, 'cost').replace('.', ','))
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -51,7 +57,7 @@ export function ActivityEntryForm({
     }
 
     try {
-      await createEntry.mutateAsync({
+      await saveEntry.save({
         domain: config.domain,
         date,
         metrics,
@@ -190,8 +196,12 @@ export function ActivityEntryForm({
 
       {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
-      <button type="submit" disabled={createEntry.isPending} className="w-full btn-primary px-4 py-2.5">
-        {createEntry.isPending ? 'Enregistrement…' : config.submitLabel}
+      <button type="submit" disabled={saveEntry.isPending} className="w-full btn-primary px-4 py-2.5">
+        {saveEntry.isPending
+          ? 'Enregistrement…'
+          : saveEntry.isEditing
+            ? 'Enregistrer les modifications'
+            : config.submitLabel}
       </button>
     </form>
   )

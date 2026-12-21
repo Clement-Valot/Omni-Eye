@@ -1,6 +1,8 @@
 // frontend/src/components/domain/HealthEntryForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateEntry } from '@/hooks/useEntries'
+import { useSaveEntry } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+import { metricInput, metricNumber } from '@/utils/metrics'
 import { localIsoDate } from '@/utils/date'
 
 export interface HealthMetrics {
@@ -9,13 +11,21 @@ export interface HealthMetrics {
   energyLevel: number // 1 (très faible) à 5 (excellent)
 }
 
-export function HealthEntryForm({ onSuccess }: { onSuccess?: () => void }) {
-  const createEntry = useCreateEntry()
+export function HealthEntryForm({
+  onSuccess,
+  entry,
+}: {
+  onSuccess?: () => void
+  // Entrée à modifier ; absente = création.
+  entry?: Entry
+}) {
+  const saveEntry = useSaveEntry(entry)
+  const m = entry?.metrics
 
-  const [date, setDate] = useState(localIsoDate())
-  const [sleepHours, setSleepHours] = useState('')
-  const [energyLevel, setEnergyLevel] = useState(3)
-  const [notes, setNotes] = useState('')
+  const [date, setDate] = useState(entry?.date.slice(0, 10) ?? localIsoDate())
+  const [sleepHours, setSleepHours] = useState(metricInput(m, 'sleepHours'))
+  const [energyLevel, setEnergyLevel] = useState(metricNumber(m, 'energyLevel', 3))
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -31,7 +41,7 @@ export function HealthEntryForm({ onSuccess }: { onSuccess?: () => void }) {
     const metrics: HealthMetrics = { sleepHours: hours, energyLevel }
 
     try {
-      await createEntry.mutateAsync({
+      await saveEntry.save({
         domain: 'HEALTH',
         date,
         metrics,
@@ -123,10 +133,14 @@ export function HealthEntryForm({ onSuccess }: { onSuccess?: () => void }) {
 
       <button
         type="submit"
-        disabled={createEntry.isPending}
+        disabled={saveEntry.isPending}
         className="w-full rounded-lg btn-primary px-4 py-2.5"
       >
-        {createEntry.isPending ? 'Enregistrement…' : 'Enregistrer'}
+        {saveEntry.isPending
+          ? 'Enregistrement…'
+          : saveEntry.isEditing
+            ? 'Enregistrer les modifications'
+            : 'Enregistrer'}
       </button>
     </form>
   )
