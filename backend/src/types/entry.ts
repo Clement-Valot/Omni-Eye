@@ -43,7 +43,10 @@ export const CreateEntrySchema = EntryBaseSchema.transform((entry, ctx) => {
 
 // PATCH : le domaine n'est pas modifiable et n'est pas envoyé — les metrics
 // sont validées dans le service, contre le domaine de l'entrée existante.
-export const UpdateEntrySchema = EntryBaseSchema.partial().omit({ domain: true })
+// `notes: null` efface la note (absent = inchangé).
+export const UpdateEntrySchema = EntryBaseSchema.partial()
+  .omit({ domain: true })
+  .extend({ notes: z.string().max(2000).nullable().optional() })
 
 export const EntryQuerySchema = z.object({
   domain: DomainSchema.optional(),

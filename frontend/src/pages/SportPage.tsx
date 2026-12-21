@@ -57,6 +57,7 @@ const SPORT_TRENDS: TrendDefinition[] = [
 
 export function SportPage() {
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Entry | null>(null)
   const { data, isLoading, isError } = useEntries({ domain: 'SPORT', limit: 50 })
   const deleteEntry = useDeleteEntry()
 
@@ -78,6 +79,7 @@ export function SportPage() {
         isError={isError}
         onDelete={(id) => void deleteEntry.mutateAsync(id)}
         isDeleting={deleteEntry.isPending}
+        onEdit={setEditing}
         emptyLabel="Aucune séance enregistrée"
         renderPrimary={(entry) => asSportMetrics(entry.metrics)?.activity ?? '—'}
         renderSecondary={(entry) => {
@@ -106,6 +108,12 @@ export function SportPage() {
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvelle séance">
         <SportEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier la séance">
+        {editing && (
+          <SportEntryForm key={editing.id} entry={editing} onSuccess={() => setEditing(null)} />
+        )}
       </Modal>
     </div>
   )

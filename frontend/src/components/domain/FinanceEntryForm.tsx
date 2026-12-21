@@ -1,6 +1,8 @@
 // frontend/src/components/domain/FinanceEntryForm.tsx
 import { FormEvent, useState } from 'react'
-import { useCreateEntry } from '@/hooks/useEntries'
+import { useSaveEntry } from '@/hooks/useEntries'
+import type { Entry } from '@/types'
+import { metricInput, metricString } from '@/utils/metrics'
 import { localIsoDate } from '@/utils/date'
 
 export type AccountType =
@@ -49,15 +51,25 @@ const ACCOUNT_SUGGESTIONS = [
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF']
 
-export function FinanceEntryForm({ onSuccess }: { onSuccess?: () => void }) {
-  const createEntry = useCreateEntry()
+export function FinanceEntryForm({
+  onSuccess,
+  entry,
+}: {
+  onSuccess?: () => void
+  // Entrée à modifier ; absente = création.
+  entry?: Entry
+}) {
+  const saveEntry = useSaveEntry(entry)
+  const m = entry?.metrics
 
-  const [date, setDate] = useState(localIsoDate())
-  const [account, setAccount] = useState('')
-  const [accountType, setAccountType] = useState<AccountType>('bank')
-  const [balance, setBalance] = useState('')
-  const [currency, setCurrency] = useState('EUR')
-  const [notes, setNotes] = useState('')
+  const [date, setDate] = useState(entry?.date.slice(0, 10) ?? localIsoDate())
+  const [account, setAccount] = useState(metricString(m, 'account'))
+  const [accountType, setAccountType] = useState<AccountType>(
+    metricString(m, 'accountType', 'bank') as AccountType,
+  )
+  const [balance, setBalance] = useState(metricInput(m, 'balance'))
+  const [currency, setCurrency] = useState(metricString(m, 'currency', 'EUR'))
+  const [notes, setNotes] = useState(entry?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
 
   const handleSubmit = async (e: FormEvent) => {
@@ -87,7 +99,7 @@ export function FinanceEntryForm({ onSuccess }: { onSuccess?: () => void }) {
     }
 
     try {
-      await createEntry.mutateAsync({
+      await saveEntry.save({
         domain: 'FINANCE',
         date,
         metrics,
@@ -215,10 +227,14 @@ export function FinanceEntryForm({ onSuccess }: { onSuccess?: () => void }) {
 
       <button
         type="submit"
-        disabled={createEntry.isPending}
+        disabled={saveEntry.isPending}
         className="w-full rounded-lg btn-primary px-4 py-2.5"
       >
-        {createEntry.isPending ? 'Enregistrement…' : 'Enregistrer'}
+        {saveEntry.isPending
+          ? 'Enregistrement…'
+          : saveEntry.isEditing
+            ? 'Enregistrer les modifications'
+            : 'Enregistrer'}
       </button>
     </form>
   )

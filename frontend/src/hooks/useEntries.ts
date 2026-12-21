@@ -1,7 +1,7 @@
 // frontend/src/hooks/useEntries.ts
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { entriesApi, type EntriesQuery } from '@/services/entries'
-import type { CreateEntryInput, UpdateEntryInput } from '@/types'
+import type { CreateEntryInput, Entry, UpdateEntryInput } from '@/types'
 
 const entriesKey = (query: EntriesQuery) => ['entries', query] as const
 
@@ -43,4 +43,27 @@ export function useDeleteEntry() {
       void queryClient.invalidateQueries({ queryKey: ['entries'] })
     },
   })
+}
+
+// Un formulaire de domaine sert à la fois à la création et à l'édition :
+// avec `entry`, l'enregistrement remplace date, metrics et notes de l'entrée
+// (le domaine n'est jamais modifiable).
+export function useSaveEntry(entry?: Entry) {
+  const create = useCreateEntry()
+  const update = useUpdateEntry()
+
+  return {
+    isEditing: entry !== undefined,
+    isPending: create.isPending || update.isPending,
+    save: async (input: CreateEntryInput): Promise<void> => {
+      if (entry) {
+        await update.mutateAsync({
+          id: entry.id,
+          input: { date: input.date, metrics: input.metrics, notes: input.notes ?? null },
+        })
+      } else {
+        await create.mutateAsync(input)
+      }
+    },
+  }
 }

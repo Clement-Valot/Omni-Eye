@@ -38,6 +38,7 @@ const NUTRITION_TRENDS: TrendDefinition[] = [
 
 export function NutritionPage() {
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Entry | null>(null)
   const { data, isLoading, isError } = useEntries({ domain: 'NUTRITION', limit: 50 })
   const deleteEntry = useDeleteEntry()
 
@@ -59,6 +60,7 @@ export function NutritionPage() {
         isError={isError}
         onDelete={(id) => void deleteEntry.mutateAsync(id)}
         isDeleting={deleteEntry.isPending}
+        onEdit={setEditing}
         emptyLabel="Aucune prise enregistrée"
         renderPrimary={(entry) => asNutritionMetrics(entry.metrics)?.meal ?? '—'}
         renderSecondary={(entry) => {
@@ -72,6 +74,12 @@ export function NutritionPage() {
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouveau repas">
         <NutritionEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier le repas">
+        {editing && (
+          <NutritionEntryForm key={editing.id} entry={editing} onSuccess={() => setEditing(null)} />
+        )}
       </Modal>
     </div>
   )

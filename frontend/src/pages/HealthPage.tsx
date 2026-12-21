@@ -55,6 +55,7 @@ const HEALTH_TRENDS: TrendDefinition[] = [
 
 export function HealthPage() {
   const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Entry | null>(null)
   const { data, isLoading, isError } = useEntries({ domain: 'HEALTH', limit: 50 })
   const deleteEntry = useDeleteEntry()
 
@@ -76,6 +77,7 @@ export function HealthPage() {
         isError={isError}
         onDelete={(id) => void deleteEntry.mutateAsync(id)}
         isDeleting={deleteEntry.isPending}
+        onEdit={setEditing}
         emptyLabel="Aucune entrée enregistrée"
         renderPrimary={(entry) => {
           const metrics = asHealthMetrics(entry.metrics)
@@ -99,6 +101,12 @@ export function HealthPage() {
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvelle entrée santé">
         <HealthEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
+
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Modifier l'entrée santé">
+        {editing && (
+          <HealthEntryForm key={editing.id} entry={editing} onSuccess={() => setEditing(null)} />
+        )}
       </Modal>
     </div>
   )

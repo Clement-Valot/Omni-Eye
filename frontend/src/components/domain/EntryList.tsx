@@ -24,6 +24,10 @@ export interface EntryListProps {
   renderSecondary: (entry: Entry) => ReactNode
   // Badge optionnel à droite, avant le bouton supprimer (ex: intensité)
   renderBadge?: (entry: Entry) => ReactNode
+  // Ouvre le formulaire d'édition ; sans callback, pas de bouton Modifier.
+  onEdit?: (entry: Entry) => void
+  // Restreint l'édition (ex. soldes synchronisés par la banque).
+  canEdit?: (entry: Entry) => boolean
 }
 
 export function EntryList({
@@ -37,6 +41,8 @@ export function EntryList({
   renderPrimary,
   renderSecondary,
   renderBadge,
+  onEdit,
+  canEdit,
 }: EntryListProps) {
   return (
     <div className="rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100">
@@ -79,7 +85,26 @@ export function EntryList({
 
               <div className="flex shrink-0 items-center gap-2">
                 {renderBadge && <div className="hidden sm:block">{renderBadge(entry)}</div>}
+                {onEdit && (canEdit?.(entry) ?? true) && (
+                  <button
+                    type="button"
+                    onClick={() => onEdit(entry)}
+                    className="icon-btn hover:text-brand-600"
+                    title="Modifier"
+                    aria-label="Modifier"
+                  >
+                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l10.414-10.414a2 2 0 000-2.828l-1.172-1.172a2 2 0 00-2.828 0L5.293 15.707A1 1 0 005 16.414V20z"
+                      />
+                    </svg>
+                  </button>
+                )}
                 <button
+                  type="button"
                   onClick={() => onDelete(entry.id)}
                   disabled={isDeleting}
                   className="icon-btn hover:text-red-600"
