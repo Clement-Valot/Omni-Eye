@@ -33,6 +33,18 @@ export const DOMAINS: Domain[] = [
   'APARTMENT',
 ]
 
+// Route de la page de chaque domaine (tous livrés depuis le sprint 8).
+export const DOMAIN_PATHS: Record<Domain, string> = {
+  SPORT: '/sport',
+  HEALTH: '/health',
+  NUTRITION: '/nutrition',
+  PERSONAL_DEVELOPMENT: '/personal-development',
+  READING: '/reading',
+  LEISURE: '/leisure',
+  FINANCE: '/finance',
+  APARTMENT: '/apartment',
+}
+
 export const DOMAIN_ICONS: Record<Domain, string> = {
   SPORT: '🏃',
   HEALTH: '❤️',
