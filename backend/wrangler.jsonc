@@ -25,6 +25,11 @@
   // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
   "workers_dev": true,
 
+  // Previews Workers Builds : chaque branche poussée (PR) obtient une URL de
+  // preview. Attention : elles partagent les bindings de prod (Hyperdrive →
+  // même base Supabase), donc une saisie faite en preview est réelle.
+  "previews": {},
+
   // Pool de connexions vers Supabase Postgres (connexion directe, port 5432), rôle
   // Postgres dédié `omni_eye_api` (DML sur public, BYPASSRLS comme l'ancien backend).
   // En local, wrangler dev lit la chaîne de connexion dans la variable
