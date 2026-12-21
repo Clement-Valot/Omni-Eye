@@ -25,6 +25,21 @@
   // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
   "workers_dev": true,
 
+  // Previews Workers Builds : chaque branche poussée (PR) obtient sa propre
+  // URL. Les previews n'héritent d'aucune var ni binding : tout est redéclaré
+  // ici. Choix assumé (app mono-utilisateur, pas de base de staging) : même
+  // Hyperdrive que la prod, donc une saisie faite en preview est RÉELLE.
+  // APP_URL reste celle de la prod : le callback Enable Banking n'est
+  // whitelisté que pour elle, la connexion bancaire ne se teste qu'en prod.
+  "previews": {
+    "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "caacacac6dcc48f9b8de5f7fc43af000" }],
+    "vars": {
+      "NODE_ENV": "production",
+      "SUPABASE_URL": "https://spznijatbfhynvfdazng.supabase.co",
+      "APP_URL": "https://omni-eye.omni-eye-app.workers.dev"
+    }
+  },
+
   // Pool de connexions vers Supabase Postgres (connexion directe, port 5432), rôle
   // Postgres dédié `omni_eye_api` (DML sur public, BYPASSRLS comme l'ancien backend).
   // En local, wrangler dev lit la chaîne de connexion dans la variable

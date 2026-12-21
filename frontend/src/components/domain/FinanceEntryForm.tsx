@@ -124,7 +124,7 @@ export function FinanceEntryForm() {
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 
@@ -140,7 +140,7 @@ export function FinanceEntryForm() {
           value={account}
           onChange={(e) => setAccount(e.target.value)}
           placeholder="Revolut, Société Générale, BUX…"
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
         <datalist id="finance-account-suggestions">
           {ACCOUNT_SUGGESTIONS.map((name) => (
@@ -157,7 +157,7 @@ export function FinanceEntryForm() {
           id="finance-account-type"
           value={accountType}
           onChange={(e) => setAccountType(e.target.value as AccountType)}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         >
           {(Object.entries(ACCOUNT_TYPE_LABELS) as [AccountType, string][]).map(([value, label]) => (
             <option key={value} value={value}>
@@ -180,7 +180,7 @@ export function FinanceEntryForm() {
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
             placeholder="1250.50"
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
         </div>
 
@@ -192,7 +192,7 @@ export function FinanceEntryForm() {
             id="finance-currency"
             value={currency}
             onChange={(e) => setCurrency(e.target.value)}
-            className="mt-1 block rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block form-field"
           >
             {CURRENCIES.map((c) => (
               <option key={c} value={c}>
@@ -212,7 +212,7 @@ export function FinanceEntryForm() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 

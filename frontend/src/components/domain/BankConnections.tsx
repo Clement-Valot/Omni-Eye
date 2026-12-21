@@ -127,7 +127,7 @@ export function BankConnections() {
               setCountry(e.target.value)
               setAspspName('')
             }}
-            className="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 form-field"
           >
             <option value="FR">France</option>
           </select>
@@ -144,7 +144,7 @@ export function BankConnections() {
             value={aspspName}
             onChange={(e) => setAspspName(e.target.value)}
             placeholder={isLoadingAspsps ? 'Chargement des banques…' : 'Société Générale, Revolut…'}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
           <datalist id="aspsp-suggestions">
             {aspsps?.map((aspsp) => (
@@ -217,8 +217,9 @@ export function BankConnections() {
                 <button
                   onClick={() => void remove.mutateAsync(connection.id)}
                   disabled={remove.isPending}
-                  className="rounded p-1 text-gray-400 hover:text-red-600 disabled:opacity-50"
+                  className="icon-btn hover:text-red-600"
                   title="Déconnecter"
+                  aria-label="Déconnecter"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path

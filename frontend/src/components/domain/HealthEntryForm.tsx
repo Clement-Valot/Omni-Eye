@@ -68,7 +68,7 @@ export function HealthEntryForm() {
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
         </div>
 
@@ -86,7 +86,7 @@ export function HealthEntryForm() {
             value={sleepHours}
             onChange={(e) => setSleepHours(e.target.value)}
             placeholder="7.5"
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
         </div>
       </div>
@@ -120,7 +120,7 @@ export function HealthEntryForm() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 

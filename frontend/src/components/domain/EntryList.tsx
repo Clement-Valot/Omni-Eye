@@ -67,20 +67,24 @@ export function EntryList({
         <ul className="divide-y divide-gray-100">
           {entries.map((entry) => (
             <li key={entry.id} className="flex items-center justify-between gap-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium text-gray-800">
+              <div className="min-w-0 flex-1">
+                <p className="line-clamp-2 break-words text-sm font-medium text-gray-800 sm:line-clamp-1">
                   {renderPrimary(entry)}
                 </p>
                 <p className="text-xs text-gray-500">{renderSecondary(entry)}</p>
+                {/* Mobile : le badge passe sous le texte pour laisser toute la
+                    largeur au libellé (qui porte souvent la valeur clé, ex. un solde). */}
+                {renderBadge && <div className="mt-1 sm:hidden">{renderBadge(entry)}</div>}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
-                {renderBadge?.(entry)}
+                {renderBadge && <div className="hidden sm:block">{renderBadge(entry)}</div>}
                 <button
                   onClick={() => onDelete(entry.id)}
                   disabled={isDeleting}
-                  className="rounded p-1 text-gray-400 hover:text-red-600 disabled:opacity-50"
+                  className="icon-btn hover:text-red-600"
                   title="Supprimer"
+                  aria-label="Supprimer"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path

@@ -85,7 +85,7 @@ export function NutritionEntryForm() {
           required
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 
@@ -100,7 +100,7 @@ export function NutritionEntryForm() {
           value={meal}
           onChange={(e) => setMeal(e.target.value)}
           placeholder="Déjeuner, collation, verre d'eau…"
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 
@@ -116,7 +116,7 @@ export function NutritionEntryForm() {
             value={calories}
             onChange={(e) => setCalories(e.target.value)}
             placeholder="650"
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
         </div>
 
@@ -131,7 +131,7 @@ export function NutritionEntryForm() {
             value={waterGlasses}
             onChange={(e) => setWaterGlasses(e.target.value)}
             placeholder="2"
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            className="mt-1 block w-full form-field"
           />
         </div>
       </div>
@@ -145,7 +145,7 @@ export function NutritionEntryForm() {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2 text-sm shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          className="mt-1 block w-full form-field"
         />
       </div>
 
