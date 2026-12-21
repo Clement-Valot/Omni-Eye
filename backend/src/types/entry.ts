@@ -1,5 +1,6 @@
 // backend/src/types/entry.ts
 import { z } from 'zod'
+import { METRICS_SCHEMAS } from './metrics'
 
 export const DomainSchema = z.enum([
   'SPORT',
@@ -14,18 +15,35 @@ export const DomainSchema = z.enum([
 
 export type Domain = z.infer<typeof DomainSchema>
 
-// Schéma de base pour une entrée. Les metrics sont validées par domaine
-// dans les controllers spécifiques (ouvert/fermé : base commune + extension).
-export const CreateEntrySchema = z.object({
+// Les metrics sont validées selon le domaine (types/metrics.ts) et remplacées
+// par leur version normalisée (chaînes trimées). Les messages sont préfixés
+// par le chemin du champ, car validate() n'expose que le premier niveau.
+const EntryBaseSchema = z.object({
   domain: DomainSchema,
   date: z.string().date(), // ISO 8601 date string "YYYY-MM-DD"
-  metrics: z.record(z.unknown()).refine((v) => Object.keys(v).length > 0, {
-    message: 'metrics cannot be empty',
-  }),
+  metrics: z.record(z.unknown()),
   notes: z.string().max(2000).optional(),
 })
 
-export const UpdateEntrySchema = CreateEntrySchema.partial().omit({ domain: true })
+export const CreateEntrySchema = EntryBaseSchema.transform((entry, ctx) => {
+  const result = METRICS_SCHEMAS[entry.domain].safeParse(entry.metrics)
+  if (!result.success) {
+    for (const issue of result.error.issues) {
+      const field = issue.path.join('.')
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['metrics', ...issue.path],
+        message: field ? `${field}: ${issue.message}` : issue.message,
+      })
+    }
+    return z.NEVER
+  }
+  return { ...entry, metrics: result.data }
+})
+
+// PATCH : le domaine n'est pas modifiable et n'est pas envoyé — les metrics
+// sont validées dans le service, contre le domaine de l'entrée existante.
+export const UpdateEntrySchema = EntryBaseSchema.partial().omit({ domain: true })
 
 export const EntryQuerySchema = z.object({
   domain: DomainSchema.optional(),
