@@ -2,6 +2,7 @@
 import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { watchSystemTheme } from '@/store/themeStore'
 import { LoginPage } from '@/pages/LoginPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { SportPage } from '@/pages/SportPage'
@@ -10,6 +11,7 @@ import { NutritionPage } from '@/pages/NutritionPage'
 import { FinancePage } from '@/pages/FinancePage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { TermsPage } from '@/pages/TermsPage'
+import { GoalsPage } from '@/pages/GoalsPage'
 import { AppLayout } from '@/components/ui/AppLayout'
 import { ProtectedRoute } from '@/components/ui/ProtectedRoute'
 
@@ -23,6 +25,8 @@ export default function App() {
     })
     return () => cleanup?.()
   }, [initialize])
+
+  useEffect(() => watchSystemTheme(), [])
 
   return (
     <BrowserRouter>
@@ -43,6 +47,7 @@ export default function App() {
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="goals" element={<GoalsPage />} />
           <Route path="sport" element={<SportPage />} />
           <Route path="health" element={<HealthPage />} />
           <Route path="nutrition" element={<NutritionPage />} />

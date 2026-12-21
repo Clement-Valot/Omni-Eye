@@ -30,7 +30,7 @@ function formatMoney(amount: number, currency: string): string {
 
 export function TransactionList({ title, transactions, isLoading, isError, emptyLabel }: TransactionListProps) {
   return (
-    <div className="rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100">
+    <div className="rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100">
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">{title}</h2>
 
       {isLoading && (

@@ -133,14 +133,14 @@ export function FinancePage() {
       {!isLoading && !isError && trackedAccounts > 0 && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[...netWorthByCurrency.entries()].map(([currency, total]) => (
-            <div key={currency} className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+            <div key={currency} className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
                 Total {currency}
               </p>
               <p className="mt-2 text-2xl font-bold text-gray-900">{formatMoney(total, currency)}</p>
             </div>
           ))}
-          <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+          <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
             <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
               Comptes suivis
             </p>

@@ -6,6 +6,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <title>Omni Eye</title>
+    <!-- Applique le thème avant le premier rendu (évite un flash clair en mode
+         sombre). Même clé/format que src/store/themeStore.ts (zustand persist). -->
+    <script>
+      ;(function () {
+        try {
+          var raw = localStorage.getItem('omni-eye-theme')
+          var pref = (raw && JSON.parse(raw).state.preference) || 'system'
+          var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+          if (dark) {
+            document.documentElement.classList.add('dark')
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#111827')
+          }
+        } catch (e) {}
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
