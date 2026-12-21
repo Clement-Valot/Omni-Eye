@@ -7,6 +7,7 @@
 // (woob, en local) et le reste (BUX, Linxea, Placement Direct, Iroko Zen,
 // saisie manuelle) ne passent pas par ce composant.
 import { FormEvent, useState } from 'react'
+import { Modal } from '@/components/ui/Modal'
 import {
   useAspsps,
   useAuthorizeBankConnection,
@@ -36,6 +37,7 @@ export function BankConnections() {
   const [country, setCountry] = useState('FR')
   const [aspspName, setAspspName] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [connectOpen, setConnectOpen] = useState(false)
   // Feedback de synchro par connexion — avant ce correctif, un échec ou un
   // succès "vide" (0 solde retourné) étaient totalement silencieux côté UI :
   // `void sync.mutateAsync(...)` avalait l'erreur, et aucune ligne
@@ -105,64 +107,24 @@ export function BankConnections() {
 
   return (
     <div className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100">
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-          Comptes bancaires liés
-        </h2>
-        <p className="mt-1 text-xs text-gray-400">
-          Synchronisation automatique via Enable Banking (PSD2) — couvre les comptes de
-          paiement (ex: Société Générale, Revolut), pas les courtiers ni l'épargne.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
+            Comptes bancaires liés
+          </h2>
+          <p className="mt-1 text-xs text-gray-400">
+            Synchronisation automatique via Enable Banking (PSD2) — comptes de paiement uniquement.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setConnectOpen(true)}
+          className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+        >
+          Connecter une banque
+        </button>
       </div>
 
-      <form onSubmit={(e) => void handleConnect(e)} className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="bank-country" className="block text-xs font-medium text-gray-700">
-            Pays
-          </label>
-          <select
-            id="bank-country"
-            value={country}
-            onChange={(e) => {
-              setCountry(e.target.value)
-              setAspspName('')
-            }}
-            className="mt-1 form-field"
-          >
-            <option value="FR">France</option>
-          </select>
-        </div>
-
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="bank-name" className="block text-xs font-medium text-gray-700">
-            Banque
-          </label>
-          <input
-            id="bank-name"
-            type="text"
-            list="aspsp-suggestions"
-            value={aspspName}
-            onChange={(e) => setAspspName(e.target.value)}
-            placeholder={isLoadingAspsps ? 'Chargement des banques…' : 'Société Générale, Revolut…'}
-            className="mt-1 block w-full form-field"
-          />
-          <datalist id="aspsp-suggestions">
-            {aspsps?.map((aspsp) => (
-              <option key={aspsp.name} value={aspsp.name} />
-            ))}
-          </datalist>
-        </div>
-
-        <button
-          type="submit"
-          disabled={authorize.isPending}
-          className="rounded-lg btn-primary px-4 py-2"
-        >
-          {authorize.isPending ? 'Redirection…' : 'Connecter'}
-        </button>
-      </form>
-
-      {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
       {isLoading && (
         <div className="space-y-2">
@@ -239,6 +201,60 @@ export function BankConnections() {
       {!isLoading && !isError && connections && connections.length === 0 && (
         <p className="py-2 text-sm text-gray-400">Aucun compte bancaire lié pour le moment.</p>
       )}
+
+      <Modal open={connectOpen} onClose={() => setConnectOpen(false)} title="Connecter une banque">
+        <p className="mb-4 text-sm text-gray-500">
+          Tu vas être redirigé vers ta banque pour donner ton consentement (PSD2), puis ramené ici.
+        </p>
+        <form onSubmit={(e) => void handleConnect(e)} className="space-y-4">
+          <div>
+            <label htmlFor="bank-country" className="block text-xs font-medium text-gray-700">
+              Pays
+            </label>
+            <select
+              id="bank-country"
+              value={country}
+              onChange={(e) => {
+                setCountry(e.target.value)
+                setAspspName('')
+              }}
+              className="mt-1 block w-full form-field"
+            >
+              <option value="FR">France</option>
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="bank-name" className="block text-xs font-medium text-gray-700">
+              Banque
+            </label>
+            <input
+              id="bank-name"
+              type="text"
+              list="aspsp-suggestions"
+              value={aspspName}
+              onChange={(e) => setAspspName(e.target.value)}
+              placeholder={isLoadingAspsps ? 'Chargement des banques…' : 'Société Générale, Revolut…'}
+              className="mt-1 block w-full form-field"
+            />
+            <datalist id="aspsp-suggestions">
+              {aspsps?.map((aspsp) => (
+                <option key={aspsp.name} value={aspsp.name} />
+              ))}
+            </datalist>
+          </div>
+
+          {error && <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+
+          <button
+            type="submit"
+            disabled={authorize.isPending}
+            className="w-full btn-primary px-4 py-2.5"
+          >
+            {authorize.isPending ? 'Redirection vers la banque…' : 'Connecter'}
+          </button>
+        </form>
+      </Modal>
     </div>
   )
 }

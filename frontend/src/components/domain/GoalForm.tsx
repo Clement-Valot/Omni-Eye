@@ -3,7 +3,7 @@ import { FormEvent, useState } from 'react'
 import { useCreateGoal } from '@/hooks/useGoals'
 import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain } from '@/types'
 
-export function GoalForm() {
+export function GoalForm({ onSuccess }: { onSuccess?: () => void }) {
   const createGoal = useCreateGoal()
 
   const [domain, setDomain] = useState<Domain>('SPORT')
@@ -42,6 +42,7 @@ export function GoalForm() {
       setUnit('')
       setDeadline('')
       setDescription('')
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -50,11 +51,8 @@ export function GoalForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        Nouvel objectif
-      </h2>
 
       <div>
         <label htmlFor="goal-title" className="block text-sm font-medium text-gray-700">

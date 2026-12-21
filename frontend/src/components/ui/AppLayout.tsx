@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
-import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS } from '@/types'
+import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
@@ -59,10 +59,10 @@ export function AppLayout() {
             Domaines
           </div>
 
-          {DOMAINS.map((domain) => (
+          {NAV_DOMAINS.map((domain) => (
             <NavLink
               key={domain}
-              to={`/${domain.toLowerCase().replace('_', '-')}`}
+              to={DOMAIN_PATHS[domain]}
               onClick={() => setSidebarOpen(false)}
               className={navLinkClass}
             >

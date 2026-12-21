@@ -24,7 +24,8 @@ export const entriesService = {
     const [data, total] = await Promise.all([
       db().entry.findMany({
         where,
-        orderBy: { date: 'desc' },
+        // createdAt en second : ordre stable (dernière saisie en tête) pour un même jour.
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
         take: query.limit,
         skip: query.offset,
       }),

@@ -49,7 +49,7 @@ const ACCOUNT_SUGGESTIONS = [
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF']
 
-export function FinanceEntryForm() {
+export function FinanceEntryForm({ onSuccess }: { onSuccess?: () => void }) {
   const createEntry = useCreateEntry()
 
   const [date, setDate] = useState(localIsoDate())
@@ -97,6 +97,7 @@ export function FinanceEntryForm() {
       setNotes('')
       // account/accountType/currency conservés : on re-saisit souvent le même
       // compte à la suite (relevé multi-comptes le même jour).
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -105,11 +106,8 @@ export function FinanceEntryForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        Nouveau solde
-      </h2>
 
       <div>
         <label htmlFor="finance-date" className="block text-sm font-medium text-gray-700">

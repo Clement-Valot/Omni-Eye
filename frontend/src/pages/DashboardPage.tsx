@@ -6,17 +6,7 @@ import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
 import { GoalCard } from '@/components/domain/GoalCard'
 import { formatDay, localIsoDate } from '@/utils/date'
-import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain, type Entry } from '@/types'
-
-// Seuls les domaines livrés ont une page dédiée. Les autres restent
-// volontairement non-cliquables tant qu'ils ne sont pas livrés — mieux vaut
-// ça qu'un lien mort vers une 404.
-const DOMAINS_WITH_PAGE: Partial<Record<Domain, string>> = {
-  SPORT: '/sport',
-  HEALTH: '/health',
-  NUTRITION: '/nutrition',
-  FINANCE: '/finance',
-}
+import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, type Domain, type Entry } from '@/types'
 
 function startOfWeekIso(): string {
   const now = new Date()
@@ -40,6 +30,11 @@ function displayName(user: ReturnType<typeof useAuthStore.getState>['user']): st
 function entrySummary(entry: Entry): string {
   const metrics = entry.metrics
   if (typeof metrics.activity === 'string') return metrics.activity
+  if (typeof metrics.book === 'string') {
+    return metrics.finished === true ? `${metrics.book} (terminé)` : metrics.book
+  }
+  if (typeof metrics.meal === 'string') return metrics.meal
+  if (typeof metrics.sleepHours === 'number') return `Sommeil : ${metrics.sleepHours} h`
   if (typeof metrics.account === 'string' && typeof metrics.balance === 'number') {
     return `${metrics.account} : ${metrics.balance} ${metrics.currency ?? ''}`.trim()
   }
@@ -64,6 +59,10 @@ export function DashboardPage() {
 
   const todayCount = entries.filter((e) => e.date.slice(0, 10) === todayIso).length
   const weekCount = entries.length
+  const weekByDomain = entries.reduce<Partial<Record<Domain, number>>>((acc, e) => {
+    acc[e.domain] = (acc[e.domain] ?? 0) + 1
+    return acc
+  }, {})
   const goalsQuery = useGoals({ status: 'active' })
   const activeGoals = goalsQuery.data?.data ?? []
   const streakQuery = useStreak()
@@ -169,39 +168,31 @@ export function DashboardPage() {
           Domaines
         </h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {DOMAINS.map((domain) => {
-            const href = DOMAINS_WITH_PAGE[domain]
-            const content = (
-              <>
+          {NAV_DOMAINS.map((domain) => {
+            // La carte Développement agrège aussi la lecture (page commune).
+            const count =
+              (weekByDomain[domain] ?? 0) +
+              (domain === 'PERSONAL_DEVELOPMENT' ? (weekByDomain.READING ?? 0) : 0)
+            return (
+              <Link
+                key={domain}
+                to={DOMAIN_PATHS[domain]}
+                className="group flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100 transition-all hover:shadow-md hover:ring-brand-200"
+              >
                 <span className="text-3xl">{DOMAIN_ICONS[domain]}</span>
                 <div>
                   <p className="text-sm font-semibold text-gray-800 group-hover:text-brand-700">
                     {DOMAIN_LABELS[domain]}
                   </p>
-                  {href ? (
-                    <p className="mt-1 text-xs text-gray-400">Disponible</p>
-                  ) : (
-                    <p className="mt-1 text-xs text-gray-300">Bientôt</p>
-                  )}
+                  <p className={`mt-1 text-xs ${count > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+                    {isLoading
+                      ? '…'
+                      : count > 0
+                        ? `${count} entrée${count > 1 ? 's' : ''} cette semaine`
+                        : 'Rien cette semaine'}
+                  </p>
                 </div>
-              </>
-            )
-
-            return href ? (
-              <a
-                key={domain}
-                href={href}
-                className="group flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100 transition-all hover:shadow-md hover:ring-brand-200"
-              >
-                {content}
-              </a>
-            ) : (
-              <div
-                key={domain}
-                className="flex cursor-not-allowed flex-col gap-3 rounded-xl bg-surface p-5 opacity-60 shadow-sm ring-1 ring-gray-100"
-              >
-                {content}
-              </div>
+              </Link>
             )
           })}
         </div>

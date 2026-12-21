@@ -1,4 +1,6 @@
 // frontend/src/pages/FinancePage.tsx
+import { Modal } from '@/components/ui/Modal'
+import { PageHeader } from '@/components/ui/PageHeader'
 import {
   ACCOUNT_TYPE_LABELS,
   FinanceEntryForm,
@@ -89,6 +91,7 @@ function useBankConnectionCallbackBanner(): 'success' | 'error' | null {
 }
 
 export function FinancePage() {
+  const [formOpen, setFormOpen] = useState(false)
   // limit large : nécessaire pour retrouver le dernier solde de chaque compte,
   // pas seulement les entrées les plus récentes tous comptes confondus.
   const { data, isLoading, isError } = useEntries({ domain: 'FINANCE', limit: 500 })
@@ -111,12 +114,12 @@ export function FinancePage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">💶 Finance</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Suivi des soldes par compte (banque, épargne, titres…)
-        </p>
-      </div>
+      <PageHeader
+        title="💶 Finance"
+        subtitle="Suivi des soldes par compte (banque, épargne, titres…)"
+        actionLabel="Nouvelle entrée"
+        onAction={() => setFormOpen(true)}
+      />
 
       {bankConnectionBanner === 'success' && (
         <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
@@ -150,38 +153,34 @@ export function FinancePage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <FinanceEntryForm />
-
-        <EntryList
-          title="Soldes enregistrés"
-          entries={data?.data}
-          isLoading={isLoading}
-          isError={isError}
-          onDelete={(id) => void deleteEntry.mutateAsync(id)}
-          isDeleting={deleteEntry.isPending}
-          emptyLabel="Aucun solde enregistré"
-          renderPrimary={(entry) => {
-            const metrics = asFinanceMetrics(entry.metrics)
-            if (!metrics) return '—'
-            return `${metrics.account} · ${formatMoney(metrics.balance, metrics.currency)}`
-          }}
-          renderSecondary={(entry) => formatDay(entry.date)}
-          renderBadge={(entry) => {
-            const metrics = asFinanceMetrics(entry.metrics)
-            if (!metrics) return null
-            return (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                  ACCOUNT_TYPE_BADGE[metrics.accountType] ?? 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {ACCOUNT_TYPE_LABELS[metrics.accountType] ?? metrics.accountType}
-              </span>
-            )
-          }}
-        />
-      </div>
+      <EntryList
+        title="Soldes enregistrés"
+        entries={data?.data}
+        isLoading={isLoading}
+        isError={isError}
+        onDelete={(id) => void deleteEntry.mutateAsync(id)}
+        isDeleting={deleteEntry.isPending}
+        emptyLabel="Aucun solde enregistré"
+        renderPrimary={(entry) => {
+          const metrics = asFinanceMetrics(entry.metrics)
+          if (!metrics) return '—'
+          return `${metrics.account} · ${formatMoney(metrics.balance, metrics.currency)}`
+        }}
+        renderSecondary={(entry) => formatDay(entry.date)}
+        renderBadge={(entry) => {
+          const metrics = asFinanceMetrics(entry.metrics)
+          if (!metrics) return null
+          return (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                ACCOUNT_TYPE_BADGE[metrics.accountType] ?? 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {ACCOUNT_TYPE_LABELS[metrics.accountType] ?? metrics.accountType}
+            </span>
+          )
+        }}
+      />
 
       <TransactionList
         title="Derniers paiements"
@@ -190,6 +189,10 @@ export function FinancePage() {
         isError={isErrorTransactions}
         emptyLabel="Aucune transaction — synchronise un compte bancaire pour les récupérer"
       />
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouveau solde">
+        <FinanceEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
     </div>
   )
 }
