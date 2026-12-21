@@ -7,6 +7,8 @@ import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
+import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
+import { formatNumber } from '@/utils/format'
 
 const ENERGY_LABELS: Record<number, string> = {
   1: 'Très faible',
@@ -31,6 +33,26 @@ function asHealthMetrics(metrics: Entry['metrics']): HealthMetrics | null {
   return null
 }
 
+const HEALTH_TRENDS: TrendDefinition[] = [
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Sommeil moyen par ${unit}`,
+    spec: { kind: 'avg', metric: 'sleepHours' },
+    kind: 'line',
+    seriesLabel: 'Sommeil',
+    formatValue: (v) => `${formatNumber(v)} h`,
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Énergie moyenne par ${unit}`,
+    spec: { kind: 'avg', metric: 'energyLevel' },
+    kind: 'line',
+    seriesLabel: 'Énergie',
+    formatValue: (v) => `${formatNumber(v)} / 5`,
+    yDomain: [1, 5],
+  },
+]
+
 export function HealthPage() {
   const [formOpen, setFormOpen] = useState(false)
   const { data, isLoading, isError } = useEntries({ domain: 'HEALTH', limit: 50 })
@@ -44,6 +66,8 @@ export function HealthPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTrends definitions={HEALTH_TRENDS} defaultRange="30d" />
 
       <EntryList
         title="Entrées récentes"

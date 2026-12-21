@@ -165,3 +165,23 @@ export interface Transaction {
   category: string | null
   createdAt: string
 }
+
+// ── Tendances (GET /api/stats/trends, /api/stats/balances) ────────────────
+export type TrendBucket = 'day' | 'week' | 'month'
+
+export interface MetricAggregate {
+  sum: number
+  avg: number
+  n: number // entrées de la période où la métrique est renseignée
+}
+
+export interface TrendPoint {
+  period: string // YYYY-MM-DD, début de période (lundi pour les semaines)
+  count: number
+  metrics: Record<string, MetricAggregate>
+}
+
+export interface BalancePoint {
+  period: string
+  totals: Record<string, number> // dernier solde connu par compte, sommé par devise
+}

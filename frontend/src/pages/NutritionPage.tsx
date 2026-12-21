@@ -7,6 +7,8 @@ import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
+import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
+import { formatNumber } from '@/utils/format'
 
 function asNutritionMetrics(metrics: Entry['metrics']): NutritionMetrics | null {
   if (typeof metrics.meal === 'string') {
@@ -14,6 +16,25 @@ function asNutritionMetrics(metrics: Entry['metrics']): NutritionMetrics | null 
   }
   return null
 }
+
+const NUTRITION_TRENDS: TrendDefinition[] = [
+  {
+    domain: 'NUTRITION',
+    title: (unit) => `Calories par ${unit}`,
+    spec: { kind: 'sum', metric: 'calories' },
+    kind: 'bar',
+    seriesLabel: 'Calories',
+    formatValue: (v) => `${formatNumber(Math.round(v))} kcal`,
+  },
+  {
+    domain: 'NUTRITION',
+    title: (unit) => `Verres d'eau par ${unit}`,
+    spec: { kind: 'sum', metric: 'waterGlasses' },
+    kind: 'bar',
+    seriesLabel: "Verres d'eau",
+    formatValue: formatNumber,
+  },
+]
 
 export function NutritionPage() {
   const [formOpen, setFormOpen] = useState(false)
@@ -28,6 +49,8 @@ export function NutritionPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTrends definitions={NUTRITION_TRENDS} defaultRange="30d" />
 
       <EntryList
         title="Prises récentes"

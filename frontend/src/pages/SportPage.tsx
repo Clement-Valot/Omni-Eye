@@ -7,6 +7,8 @@ import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
+import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
+import { formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
 
 const INTENSITY_BADGE: Record<string, string> = {
   low: 'bg-gray-100 text-gray-600',
@@ -33,6 +35,26 @@ function asSportMetrics(metrics: Entry['metrics']): SportMetrics | null {
   return null
 }
 
+const SPORT_TRENDS: TrendDefinition[] = [
+  {
+    domain: 'SPORT',
+    title: (unit) => `Temps d'activité par ${unit}`,
+    spec: { kind: 'sum', metric: 'durationMin' },
+    kind: 'bar',
+    seriesLabel: "Temps d'activité",
+    formatValue: formatDuration,
+    formatTick: formatHoursTick,
+  },
+  {
+    domain: 'SPORT',
+    title: (unit) => `Séances par ${unit}`,
+    spec: { kind: 'count' },
+    kind: 'bar',
+    seriesLabel: 'Séances',
+    formatValue: formatNumber,
+  },
+]
+
 export function SportPage() {
   const [formOpen, setFormOpen] = useState(false)
   const { data, isLoading, isError } = useEntries({ domain: 'SPORT', limit: 50 })
@@ -46,6 +68,8 @@ export function SportPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTrends definitions={SPORT_TRENDS} />
 
       <EntryList
         title="Séances récentes"
