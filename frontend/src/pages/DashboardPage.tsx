@@ -5,6 +5,11 @@ import { useEntries } from '@/hooks/useEntries'
 import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
 import { GoalCard } from '@/components/domain/GoalCard'
+import { TrendCard } from '@/components/charts/TrendCard'
+import { toSeries } from '@/components/charts/series'
+import { useTrends } from '@/hooks/useTrends'
+import { formatNumber } from '@/utils/format'
+import { trendWindow } from '@/utils/trendRange'
 import { formatDay, localIsoDate } from '@/utils/date'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, type Domain, type Entry } from '@/types'
 
@@ -67,6 +72,10 @@ export function DashboardPage() {
   const activeGoals = goalsQuery.data?.data ?? []
   const streakQuery = useStreak()
   const streak = streakQuery.data
+
+  // Toutes les entrées, tous domaines : la régularité, pas le volume d'un domaine.
+  const activitySpan = trendWindow('12w')
+  const activity = useTrends(activitySpan)
 
   const recent = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
 
@@ -142,6 +151,20 @@ export function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Régularité : entrées par semaine, tous domaines */}
+      <TrendCard
+        title="Entrées par semaine"
+        summary={activity.data ? formatNumber(activity.data.points.reduce((n, p) => n + p.count, 0)) : undefined}
+        summaryCaption="sur 12 semaines"
+        isLoading={activity.isLoading}
+        isError={activity.isError}
+        data={toSeries(activity.data?.points ?? [], { kind: 'count' })}
+        kind="bar"
+        bucket={activitySpan.bucket}
+        seriesLabel="Entrées"
+        formatValue={formatNumber}
+      />
 
       {/* Objectifs en cours : les 3 plus urgents (tri API : échéance la plus proche) */}
       {activeGoals.length > 0 && (

@@ -7,14 +7,55 @@ import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import { formatDay } from '@/utils/date'
+import { formatCurrency, formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
+import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
 
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
-export function formatDuration(min: number): string {
-  if (min < 60) return `${min} min`
-  const h = Math.floor(min / 60)
-  const rest = min % 60
-  return rest === 0 ? `${h} h` : `${h} h ${rest}`
+// Temps passé pour tous les domaines « activité », plus une courbe pour le
+// champ propre au domaine (note moyenne des loisirs, dépenses appartement).
+export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] {
+  const definitions: TrendDefinition[] = [
+    {
+      domain: config.domain,
+      title: (unit) => `Temps passé par ${unit}`,
+      spec: { kind: 'sum', metric: 'durationMin' },
+      kind: 'bar',
+      seriesLabel: 'Temps passé',
+      formatValue: formatDuration,
+    formatTick: formatHoursTick,
+    },
+  ]
+  if (config.extra === 'rating') {
+    definitions.push({
+      domain: config.domain,
+      title: (unit) => `Plaisir moyen par ${unit}`,
+      spec: { kind: 'avg', metric: 'rating' },
+      kind: 'line',
+      seriesLabel: 'Plaisir',
+      formatValue: (v) => `${formatNumber(v)} / 5`,
+      yDomain: [1, 5],
+    })
+  } else if (config.extra === 'cost') {
+    definitions.push({
+      domain: config.domain,
+      title: (unit) => `Dépenses par ${unit}`,
+      spec: { kind: 'sum', metric: 'cost' },
+      kind: 'bar',
+      seriesLabel: 'Dépenses',
+      formatValue: (v) => formatCurrency(v, 'EUR'),
+    })
+  } else {
+    definitions.push({
+      domain: config.domain,
+      title: (unit) => `Sessions par ${unit}`,
+      spec: { kind: 'count' },
+      kind: 'bar',
+      seriesLabel: 'Sessions',
+      formatValue: formatNumber,
+    })
+  }
+  return definitions
 }
 
 // Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
@@ -68,6 +109,8 @@ export function ActivityDomainPage({ config }: { config: ActivityDomainConfig })
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTrends definitions={activityTrends(config)} />
 
       <ActivityEntryList config={config} />
 

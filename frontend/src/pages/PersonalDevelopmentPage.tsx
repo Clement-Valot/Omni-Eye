@@ -6,13 +6,17 @@
 // réversible sans migration.
 import { useState } from 'react'
 import { ActivityEntryForm } from '@/components/domain/ActivityEntryForm'
-import { PERSONAL_DEVELOPMENT_CONFIG, asActivityMetrics } from '@/components/domain/activityDomains'
+import { PERSONAL_DEVELOPMENT_CONFIG } from '@/components/domain/activityDomains'
 import { ReadingEntryForm } from '@/components/domain/ReadingEntryForm'
-import { ReadingEntryList, asReadingMetrics } from '@/components/domain/ReadingEntryList'
+import { ReadingEntryList } from '@/components/domain/ReadingEntryList'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
-import { ActivityEntryList, formatDuration } from '@/pages/ActivityDomainPage'
-import { useEntries } from '@/hooks/useEntries'
+import { ActivityEntryList } from '@/pages/ActivityDomainPage'
+import { formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
+import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
+import { summarize } from '@/components/charts/series'
+import { useTrends } from '@/hooks/useTrends'
+import { localIsoDate } from '@/utils/date'
 
 type EntryKind = 'learning' | 'reading'
 
@@ -20,6 +24,26 @@ const KIND_LABELS: Record<EntryKind, string> = {
   learning: '🧠 Apprentissage',
   reading: '📚 Lecture',
 }
+
+const DEVELOPMENT_TRENDS: TrendDefinition[] = [
+  {
+    domain: 'PERSONAL_DEVELOPMENT',
+    title: (unit) => `Temps d'apprentissage par ${unit}`,
+    spec: { kind: 'sum', metric: 'durationMin' },
+    kind: 'bar',
+    seriesLabel: "Temps d'apprentissage",
+    formatValue: formatDuration,
+    formatTick: formatHoursTick,
+  },
+  {
+    domain: 'READING',
+    title: (unit) => `Pages lues par ${unit}`,
+    spec: { kind: 'sum', metric: 'pages' },
+    kind: 'bar',
+    seriesLabel: 'Pages lues',
+    formatValue: formatNumber,
+  },
+]
 
 function StatCard({ label, value }: { label: string; value: string }) {
   return (
@@ -34,21 +58,19 @@ export function PersonalDevelopmentPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [kind, setKind] = useState<EntryKind>('learning')
 
-  // Compteurs annuels. Plafond de 500 entrées par domaine et par an : assumé
-  // pour un usage perso, un endpoint d'agrégation viendra avec les graphiques.
+  // Compteurs de l'année : agrégés côté serveur (12 points mensuels), plus de
+  // plafond lié au nombre d'entrées rapatriées.
   const year = new Date().getFullYear()
-  const range = { from: `${year}-01-01`, to: `${year}-12-31`, limit: 500 }
-  const readingYear = useEntries({ domain: 'READING', ...range })
-  const learningYear = useEntries({ domain: 'PERSONAL_DEVELOPMENT', ...range })
+  const yearSpan = { from: `${year}-01-01`, to: localIsoDate(), bucket: 'month' as const }
+  const readingYear = useTrends({ ...yearSpan, domain: 'READING' })
+  const learningYear = useTrends({ ...yearSpan, domain: 'PERSONAL_DEVELOPMENT' })
 
-  const reading = (readingYear.data?.data ?? []).map((e) => asReadingMetrics(e.metrics))
-  const booksFinished = reading.filter((m) => m?.finished).length
-  const pagesRead = reading.reduce((sum, m) => sum + (m?.pages ?? 0), 0)
-  const learningMinutes = (learningYear.data?.data ?? []).reduce(
-    (sum, e) => sum + (asActivityMetrics(e.metrics)?.durationMin ?? 0),
-    0,
-  )
+  const booksFinished = summarize(readingYear.data?.points ?? [], { kind: 'sum', metric: 'finished' }) ?? 0
+  const pagesRead = summarize(readingYear.data?.points ?? [], { kind: 'sum', metric: 'pages' }) ?? 0
+  const learningMinutes =
+    summarize(learningYear.data?.points ?? [], { kind: 'sum', metric: 'durationMin' }) ?? 0
   const loading = readingYear.isLoading || learningYear.isLoading
+  const failed = readingYear.isError || learningYear.isError
 
   return (
     <div className="space-y-6">
@@ -60,10 +82,12 @@ export function PersonalDevelopmentPage() {
       />
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <StatCard label={`Apprentissage ${year}`} value={loading ? '…' : formatDuration(learningMinutes)} />
-        <StatCard label={`Livres finis ${year}`} value={loading ? '…' : String(booksFinished)} />
-        <StatCard label={`Pages lues ${year}`} value={loading ? '…' : pagesRead.toLocaleString('fr-FR')} />
+        <StatCard label={`Apprentissage ${year}`} value={loading ? '…' : failed ? '—' : formatDuration(learningMinutes)} />
+        <StatCard label={`Livres finis ${year}`} value={loading ? '…' : failed ? '—' : String(booksFinished)} />
+        <StatCard label={`Pages lues ${year}`} value={loading ? '…' : failed ? '—' : pagesRead.toLocaleString('fr-FR')} />
       </div>
+
+      <DomainTrends definitions={DEVELOPMENT_TRENDS} />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ActivityEntryList config={PERSONAL_DEVELOPMENT_CONFIG} />

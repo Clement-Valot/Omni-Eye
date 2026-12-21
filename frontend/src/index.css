@@ -37,3 +37,51 @@
     scrollbar-color: theme('colors.gray.300') transparent;
   }
 }
+
+/* ── Graphiques de tendance (Recharts) ────────────────────────────────────
+   Série unique : bleu validé (contraste ≥ 3:1) sur la surface claire
+   (#257de0 sur blanc) et sombre (#338ced sur gray-900). Appliqué en CSS
+   plutôt qu'en props Recharts pour suivre le thème sans re-render. */
+.trend-chart,
+.trend-key {
+  --chart-series: #257de0;
+}
+.dark .trend-chart,
+.dark .trend-key {
+  --chart-series: #338ced;
+}
+.trend-key {
+  background-color: var(--chart-series);
+}
+.trend-chart .recharts-bar-rectangle path {
+  fill: var(--chart-series);
+}
+.trend-chart .recharts-line-curve {
+  stroke: var(--chart-series);
+}
+.trend-chart .trend-dot {
+  fill: var(--chart-series);
+  stroke: rgb(var(--c-surface));
+  stroke-width: 2px;
+}
+.trend-chart .recharts-cartesian-grid line {
+  stroke: rgb(var(--c-gray-200));
+}
+.trend-chart .recharts-cartesian-axis-line {
+  stroke: rgb(var(--c-gray-200));
+}
+.trend-chart .recharts-cartesian-axis-tick text {
+  fill: rgb(var(--c-gray-500));
+  font-size: 12px;
+}
+.trend-chart .trend-cursor {
+  fill: rgb(var(--c-gray-100));
+}
+.trend-chart .trend-crosshair {
+  stroke: rgb(var(--c-gray-300));
+  stroke-width: 1px;
+}
+.trend-chart .recharts-wrapper:focus,
+.trend-chart .recharts-surface:focus {
+  outline: none;
+}

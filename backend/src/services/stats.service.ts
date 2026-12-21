@@ -1,5 +1,13 @@
 // backend/src/services/stats.service.ts
+import { Prisma } from '../generated/prisma/client'
 import { db } from '../lib/prisma'
+import type {
+  BalancePoint,
+  BalancesQuery,
+  MetricAggregate,
+  TrendPoint,
+  TrendsQuery,
+} from '../types/stats'
 
 const DAY_MS = 86_400_000
 // Au-delà, la série est plafonnée (affichée « 365+ »). Évite de rapatrier tout
@@ -8,6 +16,32 @@ export const STREAK_WINDOW_DAYS = 366
 
 function isoDay(date: Date): string {
   return date.toISOString().slice(0, 10)
+}
+
+// Périodes [from, to] tronquées au bucket, sans trou : une période sans entrée
+// est renvoyée avec count = 0 (le front n'a pas à reconstruire l'axe).
+// date_trunc('week') = lundi (ISO), cohérent avec le dashboard.
+function periodsCte(q: { from: string; to: string; bucket: string }): Prisma.Sql {
+  return Prisma.sql`
+    periods AS (
+      SELECT generate_series(
+        date_trunc(${q.bucket}::text, ${q.from}::date),
+        date_trunc(${q.bucket}::text, ${q.to}::date),
+        ('1 ' || ${q.bucket}::text)::interval
+      )::date AS period
+    )`
+}
+
+interface TrendRow {
+  period: string
+  count: number
+  metrics: Record<string, MetricAggregate>
+}
+
+interface BalanceRow {
+  period: string
+  currency: string | null
+  total: number | null
 }
 
 export const statsService = {
@@ -33,5 +67,102 @@ export const statsService = {
       cursor -= DAY_MS
     }
     return { current, activeToday }
+  },
+
+  // Agrégats par période : nombre d'entrées + somme/moyenne de chaque métrique
+  // numérique (booléens comptés 0/1, ex. `finished` → livres terminés).
+  // Générique sur les clés du JSON : un nouveau domaine a ses courbes sans
+  // toucher au back. Agrégé en SQL pour ne pas rapatrier l'historique brut
+  // (corrige au passage le plafond de 500 entrées du compteur de lectures).
+  async trends(userId: string, q: TrendsQuery): Promise<TrendPoint[]> {
+    const domainFilter = q.domain
+      ? Prisma.sql`AND domain = ${q.domain}::"Domain"`
+      : Prisma.empty
+    // Sans domaine, seules les occurrences comptent (cf. TrendsQuerySchema).
+    const metricsFilter = q.domain ? Prisma.empty : Prisma.sql`AND false`
+
+    const rows = await db().$queryRaw<TrendRow[]>`
+      WITH ${periodsCte(q)},
+      e AS (
+        SELECT date_trunc(${q.bucket}::text, date)::date AS period, metrics
+        FROM entries
+        WHERE user_id = ${userId}
+          AND date BETWEEN ${q.from}::date AND ${q.to}::date
+          ${domainFilter}
+      ),
+      counts AS (
+        SELECT period, count(*)::int AS count FROM e GROUP BY period
+      ),
+      nums AS (
+        SELECT e.period, kv.key,
+               sum(x.num)::float8 AS sum, avg(x.num)::float8 AS avg, count(*)::int AS n
+        FROM e
+        CROSS JOIN LATERAL jsonb_each(e.metrics) AS kv
+        CROSS JOIN LATERAL (
+          SELECT CASE jsonb_typeof(kv.value)
+            WHEN 'number' THEN (kv.value #>> '{}')::float8
+            WHEN 'boolean' THEN CASE WHEN (kv.value #>> '{}') = 'true' THEN 1 ELSE 0 END
+          END AS num
+        ) AS x
+        WHERE x.num IS NOT NULL ${metricsFilter}
+        GROUP BY e.period, kv.key
+      )
+      SELECT to_char(p.period, 'YYYY-MM-DD') AS period,
+             COALESCE(c.count, 0) AS count,
+             COALESCE(
+               jsonb_object_agg(n.key, jsonb_build_object('sum', n.sum, 'avg', n.avg, 'n', n.n))
+                 FILTER (WHERE n.key IS NOT NULL),
+               '{}'::jsonb
+             ) AS metrics
+      FROM periods p
+      LEFT JOIN counts c ON c.period = p.period
+      LEFT JOIN nums n ON n.period = p.period
+      GROUP BY p.period, c.count
+      ORDER BY p.period`
+
+    return rows.map((r) => ({ period: r.period, count: r.count, metrics: r.metrics }))
+  },
+
+  // Patrimoine : à la fin de chaque période, dernier solde connu de chaque
+  // compte (report du dernier relevé, même antérieur à `from`), sommé par
+  // devise. Compte = externalAccountId (Enable Banking) sinon nom saisi.
+  async balances(userId: string, q: BalancesQuery): Promise<BalancePoint[]> {
+    const rows = await db().$queryRaw<BalanceRow[]>`
+      WITH ${periodsCte(q)},
+      bal AS (
+        SELECT date, created_at,
+               metrics->>'currency' AS currency,
+               COALESCE(metrics->>'externalAccountId', metrics->>'account') AS account,
+               (metrics->>'balance')::float8 AS balance
+        FROM entries
+        WHERE user_id = ${userId}
+          AND domain = 'FINANCE'::"Domain"
+          AND date <= ${q.to}::date
+          AND jsonb_typeof(metrics->'balance') = 'number'
+          AND jsonb_typeof(metrics->'currency') = 'string'
+      )
+      SELECT to_char(p.period, 'YYYY-MM-DD') AS period,
+             b.currency,
+             sum(b.balance)::float8 AS total
+      FROM periods p
+      LEFT JOIN LATERAL (
+        SELECT DISTINCT ON (bal.currency, bal.account) bal.currency, bal.balance
+        FROM bal
+        WHERE bal.date <= LEAST(
+          (p.period + ('1 ' || ${q.bucket}::text)::interval - interval '1 day')::date,
+          ${q.to}::date
+        )
+        ORDER BY bal.currency, bal.account, bal.date DESC, bal.created_at DESC
+      ) AS b ON true
+      GROUP BY p.period, b.currency
+      ORDER BY p.period, b.currency`
+
+    const byPeriod = new Map<string, Record<string, number>>()
+    for (const row of rows) {
+      const totals = byPeriod.get(row.period) ?? {}
+      if (row.currency !== null && row.total !== null) totals[row.currency] = row.total
+      byPeriod.set(row.period, totals)
+    }
+    return [...byPeriod].map(([period, totals]) => ({ period, totals }))
   },
 }

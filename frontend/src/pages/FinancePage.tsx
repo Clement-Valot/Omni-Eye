@@ -15,6 +15,7 @@ import { useTransactions } from '@/hooks/useTransactions'
 import { useEffect, useState } from 'react'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
+import { BalanceTrends } from '@/components/charts/BalanceTrends'
 
 const ACCOUNT_TYPE_BADGE: Record<AccountType, string> = {
   bank: 'bg-blue-100 text-blue-700',
@@ -152,6 +153,8 @@ export function FinancePage() {
           </div>
         </div>
       )}
+
+      <BalanceTrends />
 
       <EntryList
         title="Soldes enregistrés"
