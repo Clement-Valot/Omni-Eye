@@ -6,7 +6,7 @@ import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
 import { GoalCard } from '@/components/domain/GoalCard'
 import { formatDay, localIsoDate } from '@/utils/date'
-import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, type Domain, type Entry } from '@/types'
+import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, type Domain, type Entry } from '@/types'
 
 function startOfWeekIso(): string {
   const now = new Date()
@@ -168,8 +168,11 @@ export function DashboardPage() {
           Domaines
         </h2>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {DOMAINS.map((domain) => {
-            const count = weekByDomain[domain] ?? 0
+          {NAV_DOMAINS.map((domain) => {
+            // La carte Développement agrège aussi la lecture (page commune).
+            const count =
+              (weekByDomain[domain] ?? 0) +
+              (domain === 'PERSONAL_DEVELOPMENT' ? (weekByDomain.READING ?? 0) : 0)
             return (
               <Link
                 key={domain}

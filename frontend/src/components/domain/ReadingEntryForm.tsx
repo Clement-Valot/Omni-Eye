@@ -20,7 +20,7 @@ function optionalPositive(raw: string): number | undefined | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-export function ReadingEntryForm() {
+export function ReadingEntryForm({ onSuccess }: { onSuccess?: () => void }) {
   const createEntry = useCreateEntry()
 
   const [date, setDate] = useState(localIsoDate())
@@ -61,12 +61,11 @@ export function ReadingEntryForm() {
 
     try {
       await createEntry.mutateAsync({ domain: 'READING', date, metrics, notes: notes.trim() || undefined })
-      // Le livre et l'auteur restent pré-remplis : on enchaîne souvent
-      // plusieurs sessions sur le même livre.
       setPages('')
       setDurationMin('')
       setFinished(false)
       setNotes('')
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -75,11 +74,8 @@ export function ReadingEntryForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        Nouvelle session
-      </h2>
 
       <div>
         <label htmlFor="reading-book" className="block text-sm font-medium text-gray-700">

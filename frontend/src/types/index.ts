@@ -33,13 +33,18 @@ export const DOMAINS: Domain[] = [
   'APARTMENT',
 ]
 
-// Route de la page de chaque domaine (tous livrés depuis le sprint 8).
+// Domaines affichés dans la navigation et la grille du dashboard. READING
+// reste un domaine de données (entrées, objectifs) mais s'affiche dans la
+// page Développement : il n'a pas d'entrée de menu propre.
+export const NAV_DOMAINS: Domain[] = DOMAINS.filter((d) => d !== 'READING')
+
+// Route de la page de chaque domaine.
 export const DOMAIN_PATHS: Record<Domain, string> = {
   SPORT: '/sport',
   HEALTH: '/health',
   NUTRITION: '/nutrition',
   PERSONAL_DEVELOPMENT: '/personal-development',
-  READING: '/reading',
+  READING: '/personal-development',
   LEISURE: '/leisure',
   FINANCE: '/finance',
   APARTMENT: '/apartment',

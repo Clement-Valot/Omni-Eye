@@ -41,10 +41,10 @@ export const PERSONAL_DEVELOPMENT_CONFIG: ActivityDomainConfig = {
   icon: '🧠',
   title: 'Développement personnel',
   subtitle: 'Compétences travaillées et temps investi',
-  formTitle: 'Nouvelle session',
+  formTitle: "Nouvelle session d'apprentissage",
   submitLabel: 'Enregistrer la session',
-  listTitle: 'Sessions récentes',
-  emptyLabel: 'Aucune session enregistrée',
+  listTitle: 'Apprentissage récent',
+  emptyLabel: "Aucune session d'apprentissage",
   activityLabel: 'Compétence / sujet',
   activityPlaceholder: 'Espagnol, TypeScript, prise de parole…',
   categories: {

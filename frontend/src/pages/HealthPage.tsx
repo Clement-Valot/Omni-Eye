@@ -1,4 +1,7 @@
 // frontend/src/pages/HealthPage.tsx
+import { Modal } from '@/components/ui/Modal'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { useState } from 'react'
 import { HealthEntryForm, type HealthMetrics } from '@/components/domain/HealthEntryForm'
 import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
@@ -29,47 +32,50 @@ function asHealthMetrics(metrics: Entry['metrics']): HealthMetrics | null {
 }
 
 export function HealthPage() {
+  const [formOpen, setFormOpen] = useState(false)
   const { data, isLoading, isError } = useEntries({ domain: 'HEALTH', limit: 50 })
   const deleteEntry = useDeleteEntry()
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">❤️ Santé</h1>
-        <p className="mt-1 text-sm text-gray-500">Suivi du sommeil, de l'énergie et du bien-être</p>
-      </div>
+      <PageHeader
+        title="❤️ Santé"
+        subtitle="Suivi du sommeil, de l'énergie et du bien-être"
+        actionLabel="Nouvelle entrée"
+        onAction={() => setFormOpen(true)}
+      />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        <HealthEntryForm />
+      <EntryList
+        title="Entrées récentes"
+        entries={data?.data}
+        isLoading={isLoading}
+        isError={isError}
+        onDelete={(id) => void deleteEntry.mutateAsync(id)}
+        isDeleting={deleteEntry.isPending}
+        emptyLabel="Aucune entrée enregistrée"
+        renderPrimary={(entry) => {
+          const metrics = asHealthMetrics(entry.metrics)
+          return metrics ? `${metrics.sleepHours} h de sommeil` : '—'
+        }}
+        renderSecondary={(entry) => formatDay(entry.date)}
+        renderBadge={(entry) => {
+          const metrics = asHealthMetrics(entry.metrics)
+          if (!metrics) return null
+          return (
+            <span
+              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                ENERGY_BADGE[metrics.energyLevel] ?? 'bg-gray-100 text-gray-600'
+              }`}
+            >
+              {ENERGY_LABELS[metrics.energyLevel] ?? metrics.energyLevel}
+            </span>
+          )
+        }}
+      />
 
-        <EntryList
-          title="Entrées récentes"
-          entries={data?.data}
-          isLoading={isLoading}
-          isError={isError}
-          onDelete={(id) => void deleteEntry.mutateAsync(id)}
-          isDeleting={deleteEntry.isPending}
-          emptyLabel="Aucune entrée enregistrée"
-          renderPrimary={(entry) => {
-            const metrics = asHealthMetrics(entry.metrics)
-            return metrics ? `${metrics.sleepHours} h de sommeil` : '—'
-          }}
-          renderSecondary={(entry) => formatDay(entry.date)}
-          renderBadge={(entry) => {
-            const metrics = asHealthMetrics(entry.metrics)
-            if (!metrics) return null
-            return (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                  ENERGY_BADGE[metrics.energyLevel] ?? 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {ENERGY_LABELS[metrics.energyLevel] ?? metrics.energyLevel}
-              </span>
-            )
-          }}
-        />
-      </div>
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvelle entrée santé">
+        <HealthEntryForm onSuccess={() => setFormOpen(false)} />
+      </Modal>
     </div>
   )
 }

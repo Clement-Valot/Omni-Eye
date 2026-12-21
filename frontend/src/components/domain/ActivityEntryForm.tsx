@@ -4,7 +4,13 @@ import { useCreateEntry } from '@/hooks/useEntries'
 import { localIsoDate } from '@/utils/date'
 import type { ActivityDomainConfig, ActivityMetrics } from './activityDomains'
 
-export function ActivityEntryForm({ config }: { config: ActivityDomainConfig }) {
+export function ActivityEntryForm({
+  config,
+  onSuccess,
+}: {
+  config: ActivityDomainConfig
+  onSuccess?: () => void
+}) {
   const createEntry = useCreateEntry()
   const id = (field: string) => `${config.domain.toLowerCase()}-${field}`
 
@@ -56,6 +62,7 @@ export function ActivityEntryForm({ config }: { config: ActivityDomainConfig }) 
       setRating(4)
       setCost('')
       setNotes('')
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -64,12 +71,8 @@ export function ActivityEntryForm({ config }: { config: ActivityDomainConfig }) 
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        {config.formTitle}
-      </h2>
-
       <div>
         <label htmlFor={id('activity')} className="block text-sm font-medium text-gray-700">
           {config.activityLabel}

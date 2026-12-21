@@ -1,68 +1,79 @@
 // frontend/src/pages/ActivityDomainPage.tsx
+import { useState } from 'react'
 import { ActivityEntryForm } from '@/components/domain/ActivityEntryForm'
 import { EntryList } from '@/components/domain/EntryList'
 import { asActivityMetrics, type ActivityDomainConfig } from '@/components/domain/activityDomains'
+import { Modal } from '@/components/ui/Modal'
+import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import { formatDay } from '@/utils/date'
 
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
-function formatDuration(min: number): string {
+export function formatDuration(min: number): string {
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)
   const rest = min % 60
   return rest === 0 ? `${h} h` : `${h} h ${rest}`
 }
 
-export function ActivityDomainPage({ config }: { config: ActivityDomainConfig }) {
+// Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
+export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
   const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50 })
   const deleteEntry = useDeleteEntry()
 
   return (
+    <EntryList
+      title={config.listTitle}
+      entries={data?.data}
+      isLoading={isLoading}
+      isError={isError}
+      onDelete={(id) => void deleteEntry.mutateAsync(id)}
+      isDeleting={deleteEntry.isPending}
+      emptyLabel={config.emptyLabel}
+      renderPrimary={(entry) => asActivityMetrics(entry.metrics)?.activity ?? '—'}
+      renderSecondary={(entry) => {
+        const m = asActivityMetrics(entry.metrics)
+        const parts = [formatDay(entry.date)]
+        if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
+        if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
+        if (m?.cost !== undefined) parts.push(euro.format(m.cost))
+        return parts.join(' · ')
+      }}
+      renderBadge={(entry) => {
+        const m = asActivityMetrics(entry.metrics)
+        if (!m) return null
+        return (
+          <span
+            className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+              config.categoryBadges[m.category] ?? 'bg-gray-100 text-gray-600'
+            }`}
+          >
+            {config.categories[m.category] ?? m.category}
+          </span>
+        )
+      }}
+    />
+  )
+}
+
+export function ActivityDomainPage({ config }: { config: ActivityDomainConfig }) {
+  const [formOpen, setFormOpen] = useState(false)
+
+  return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          {config.icon} {config.title}
-        </h1>
-        <p className="mt-1 text-sm text-gray-500">{config.subtitle}</p>
-      </div>
+      <PageHeader
+        title={`${config.icon} ${config.title}`}
+        subtitle={config.subtitle}
+        actionLabel="Nouvelle entrée"
+        onAction={() => setFormOpen(true)}
+      />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
-        {/* key : réinitialise l'état du formulaire en passant d'un domaine à l'autre */}
-        <ActivityEntryForm key={config.domain} config={config} />
+      <ActivityEntryList config={config} />
 
-        <EntryList
-          title={config.listTitle}
-          entries={data?.data}
-          isLoading={isLoading}
-          isError={isError}
-          onDelete={(id) => void deleteEntry.mutateAsync(id)}
-          isDeleting={deleteEntry.isPending}
-          emptyLabel={config.emptyLabel}
-          renderPrimary={(entry) => asActivityMetrics(entry.metrics)?.activity ?? '—'}
-          renderSecondary={(entry) => {
-            const m = asActivityMetrics(entry.metrics)
-            const parts = [formatDay(entry.date)]
-            if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
-            if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
-            if (m?.cost !== undefined) parts.push(euro.format(m.cost))
-            return parts.join(' · ')
-          }}
-          renderBadge={(entry) => {
-            const m = asActivityMetrics(entry.metrics)
-            if (!m) return null
-            return (
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                  config.categoryBadges[m.category] ?? 'bg-gray-100 text-gray-600'
-                }`}
-              >
-                {config.categories[m.category] ?? m.category}
-              </span>
-            )
-          }}
-        />
-      </div>
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title={config.formTitle}>
+        <ActivityEntryForm config={config} onSuccess={() => setFormOpen(false)} />
+      </Modal>
     </div>
   )
 }

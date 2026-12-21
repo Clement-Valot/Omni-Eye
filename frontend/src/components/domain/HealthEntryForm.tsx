@@ -9,7 +9,7 @@ export interface HealthMetrics {
   energyLevel: number // 1 (très faible) à 5 (excellent)
 }
 
-export function HealthEntryForm() {
+export function HealthEntryForm({ onSuccess }: { onSuccess?: () => void }) {
   const createEntry = useCreateEntry()
 
   const [date, setDate] = useState(localIsoDate())
@@ -40,6 +40,7 @@ export function HealthEntryForm() {
       setSleepHours('')
       setEnergyLevel(3)
       setNotes('')
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -48,11 +49,8 @@ export function HealthEntryForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        Nouvelle entrée
-      </h2>
 
       <div className="grid grid-cols-2 gap-4">
         <div>

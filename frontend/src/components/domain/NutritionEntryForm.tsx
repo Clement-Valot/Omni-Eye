@@ -10,7 +10,7 @@ export interface NutritionMetrics {
   waterGlasses?: number
 }
 
-export function NutritionEntryForm() {
+export function NutritionEntryForm({ onSuccess }: { onSuccess?: () => void }) {
   const createEntry = useCreateEntry()
 
   const [date, setDate] = useState(localIsoDate())
@@ -58,6 +58,7 @@ export function NutritionEntryForm() {
       setCalories('')
       setWaterGlasses('')
       setNotes('')
+      onSuccess?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur lors de la création')
     }
@@ -66,11 +67,8 @@ export function NutritionEntryForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4"
     >
-      <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-        Nouvelle prise alimentaire
-      </h2>
 
       <div>
         <label htmlFor="nutrition-date" className="block text-sm font-medium text-gray-700">
