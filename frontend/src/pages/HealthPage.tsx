@@ -3,6 +3,7 @@ import { HealthEntryForm, type HealthMetrics } from '@/components/domain/HealthE
 import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
+import { formatDay } from '@/utils/date'
 
 const ENERGY_LABELS: Record<number, string> = {
   1: 'Très faible',
@@ -53,7 +54,7 @@ export function HealthPage() {
             const metrics = asHealthMetrics(entry.metrics)
             return metrics ? `${metrics.sleepHours} h de sommeil` : '—'
           }}
-          renderSecondary={(entry) => new Date(entry.date).toLocaleDateString('fr-FR')}
+          renderSecondary={(entry) => formatDay(entry.date)}
           renderBadge={(entry) => {
             const metrics = asHealthMetrics(entry.metrics)
             if (!metrics) return null

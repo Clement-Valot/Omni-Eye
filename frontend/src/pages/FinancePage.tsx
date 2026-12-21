@@ -12,6 +12,7 @@ import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import { useTransactions } from '@/hooks/useTransactions'
 import { useEffect, useState } from 'react'
 import type { Entry } from '@/types'
+import { formatDay } from '@/utils/date'
 
 const ACCOUNT_TYPE_BADGE: Record<AccountType, string> = {
   bank: 'bg-blue-100 text-blue-700',
@@ -165,7 +166,7 @@ export function FinancePage() {
             if (!metrics) return '—'
             return `${metrics.account} · ${formatMoney(metrics.balance, metrics.currency)}`
           }}
-          renderSecondary={(entry) => new Date(entry.date).toLocaleDateString('fr-FR')}
+          renderSecondary={(entry) => formatDay(entry.date)}
           renderBadge={(entry) => {
             const metrics = asFinanceMetrics(entry.metrics)
             if (!metrics) return null

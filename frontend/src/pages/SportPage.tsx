@@ -3,6 +3,7 @@ import { SportEntryForm, type SportMetrics } from '@/components/domain/SportEntr
 import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
+import { formatDay } from '@/utils/date'
 
 const INTENSITY_BADGE: Record<string, string> = {
   low: 'bg-gray-100 text-gray-600',
@@ -56,7 +57,7 @@ export function SportPage() {
             const metrics = asSportMetrics(entry.metrics)
             return (
               <>
-                {new Date(entry.date).toLocaleDateString('fr-FR')}
+                {formatDay(entry.date)}
                 {metrics && ` · ${metrics.durationMin} min`}
               </>
             )

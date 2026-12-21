@@ -18,3 +18,14 @@ export function daysUntil(isoDate: string, today: Date = new Date()): number {
   const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
   return Math.round((target - now) / 86_400_000)
 }
+
+// Affiche une date calendaire de l'API ("YYYY-MM-DD" ou "YYYY-MM-DDT00:00:00Z")
+// sans passer par minuit UTC : new Date(isoDate) afficherait la veille pour un
+// utilisateur à l'ouest d'UTC.
+export function formatDay(
+  isoDate: string,
+  options: Intl.DateTimeFormatOptions = {},
+): string {
+  const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('fr-FR', options)
+}

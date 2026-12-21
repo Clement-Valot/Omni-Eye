@@ -5,7 +5,7 @@ import { useEntries } from '@/hooks/useEntries'
 import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
 import { GoalCard } from '@/components/domain/GoalCard'
-import { localIsoDate } from '@/utils/date'
+import { formatDay, localIsoDate } from '@/utils/date'
 import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain, type Entry } from '@/types'
 
 // Seuls les domaines livrés ont une page dédiée. Les autres restent
@@ -236,7 +236,7 @@ export function DashboardPage() {
                   <span>{DOMAIN_ICONS[entry.domain]}</span>
                   <span className="flex-1 truncate text-gray-700">{entrySummary(entry)}</span>
                   <span className="shrink-0 text-xs text-gray-400">
-                    {new Date(entry.date).toLocaleDateString('fr-FR')}
+                    {formatDay(entry.date)}
                   </span>
                 </li>
               ))}
