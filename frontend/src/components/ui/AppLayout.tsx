@@ -2,18 +2,14 @@
 import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
-import { DOMAIN_ICONS, DOMAIN_LABELS, type Domain } from '@/types'
+import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS } from '@/types'
 
-const DOMAINS: Domain[] = [
-  'SPORT',
-  'HEALTH',
-  'NUTRITION',
-  'PERSONAL_DEVELOPMENT',
-  'READING',
-  'LEISURE',
-  'FINANCE',
-  'APARTMENT',
-]
+function navLinkClass({ isActive }: { isActive: boolean }): string {
+  return `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-100'
+  }`
+}
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -36,7 +32,7 @@ export function AppLayout() {
       <aside
         aria-label="Navigation principale"
         className={`
-          fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-white shadow-lg
+          fixed inset-y-0 left-0 z-30 flex w-64 flex-col bg-surface shadow-lg
           pb-[env(safe-area-inset-bottom)] transition-transform duration-200 ease-in-out
           lg:sticky lg:top-0 lg:h-dvh lg:shrink-0 lg:translate-x-0
           ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -50,19 +46,13 @@ export function AppLayout() {
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
-          <NavLink
-            to="/dashboard"
-            onClick={() => setSidebarOpen(false)}
-            className={({ isActive }) =>
-              `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-brand-50 text-brand-700'
-                  : 'text-gray-600 hover:bg-gray-100'
-              }`
-            }
-          >
+          <NavLink to="/dashboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <span>📊</span>
             Dashboard
+          </NavLink>
+          <NavLink to="/goals" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <span>🎯</span>
+            Objectifs
           </NavLink>
 
           <div className="my-3 px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -74,13 +64,7 @@ export function AppLayout() {
               key={domain}
               to={`/${domain.toLowerCase().replace('_', '-')}`}
               onClick={() => setSidebarOpen(false)}
-              className={({ isActive }) =>
-                `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'text-gray-600 hover:bg-gray-100'
-                }`
-              }
+              className={navLinkClass}
             >
               <span>{DOMAIN_ICONS[domain]}</span>
               {DOMAIN_LABELS[domain]}
@@ -89,7 +73,8 @@ export function AppLayout() {
         </nav>
 
         {/* User footer */}
-        <div className="border-t p-4">
+        <div className="space-y-3 border-t p-4">
+          <ThemeToggle />
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-medium text-brand-700">
               {user?.email?.[0]?.toUpperCase() ?? 'U'}
@@ -114,7 +99,7 @@ export function AppLayout() {
       {/* Main content */}
       <div className="min-w-0 flex-1">
         {/* Top bar (mobile) — collante pour garder le menu accessible en scrollant */}
-        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b bg-white/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b bg-surface/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
           <button
             onClick={() => setSidebarOpen(true)}
             className="icon-btn text-gray-500"

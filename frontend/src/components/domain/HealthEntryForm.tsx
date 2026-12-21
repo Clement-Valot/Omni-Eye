@@ -1,6 +1,7 @@
 // frontend/src/components/domain/HealthEntryForm.tsx
 import { FormEvent, useState } from 'react'
 import { useCreateEntry } from '@/hooks/useEntries'
+import { localIsoDate } from '@/utils/date'
 
 export interface HealthMetrics {
   [key: string]: unknown
@@ -8,14 +9,10 @@ export interface HealthMetrics {
   energyLevel: number // 1 (très faible) à 5 (excellent)
 }
 
-function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 export function HealthEntryForm() {
   const createEntry = useCreateEntry()
 
-  const [date, setDate] = useState(todayIsoDate())
+  const [date, setDate] = useState(localIsoDate())
   const [sleepHours, setSleepHours] = useState('')
   const [energyLevel, setEnergyLevel] = useState(3)
   const [notes, setNotes] = useState('')
@@ -51,7 +48,7 @@ export function HealthEntryForm() {
   return (
     <form
       onSubmit={(e) => void handleSubmit(e)}
-      className="space-y-4 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100"
+      className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100"
     >
       <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
         Nouvelle entrée
@@ -129,7 +126,7 @@ export function HealthEntryForm() {
       <button
         type="submit"
         disabled={createEntry.isPending}
-        className="w-full rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-60"
+        className="w-full rounded-lg btn-primary px-4 py-2.5"
       >
         {createEntry.isPending ? 'Enregistrement…' : 'Enregistrer'}
       </button>

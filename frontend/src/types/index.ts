@@ -21,6 +21,18 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   APARTMENT: 'Appartement',
 }
 
+// Ordre d'affichage des domaines (navigation, dashboard, sélecteurs).
+export const DOMAINS: Domain[] = [
+  'SPORT',
+  'HEALTH',
+  'NUTRITION',
+  'PERSONAL_DEVELOPMENT',
+  'READING',
+  'LEISURE',
+  'FINANCE',
+  'APARTMENT',
+]
+
 export const DOMAIN_ICONS: Record<Domain, string> = {
   SPORT: '🏃',
   HEALTH: '❤️',
@@ -43,19 +55,41 @@ export interface Entry {
   updatedAt: string
 }
 
+// Objectif quantitatif (targetValue défini : barre de progression) ou binaire
+// (targetValue null : seul isCompleted compte). L'API renvoie null, jamais
+// undefined, pour les champs optionnels.
 export interface Goal {
   id: string
   userId: string
   domain: Domain
   title: string
-  description?: string
-  targetValue?: number
-  currentValue?: number
-  unit?: string
-  deadline?: string
+  description: string | null
+  targetValue: number | null
+  currentValue: number | null
+  unit: string | null
+  deadline: string | null // ISO date string
   isCompleted: boolean
   createdAt: string
   updatedAt: string
+}
+
+export interface CreateGoalInput {
+  domain: Domain
+  title: string
+  description?: string | null
+  targetValue?: number | null
+  currentValue?: number | null
+  unit?: string | null
+  deadline?: string | null // "YYYY-MM-DD"
+}
+
+export type UpdateGoalInput = Partial<CreateGoalInput> & { isCompleted?: boolean }
+
+export type GoalStatus = 'active' | 'completed' | 'all'
+
+export interface Streak {
+  current: number
+  activeToday: boolean
 }
 
 export interface ApiResponse<T> {

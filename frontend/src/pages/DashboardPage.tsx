@@ -1,18 +1,12 @@
 // frontend/src/pages/DashboardPage.tsx
 import { useAuthStore } from '@/store/authStore'
+import { Link } from 'react-router-dom'
 import { useEntries } from '@/hooks/useEntries'
-import { DOMAIN_ICONS, DOMAIN_LABELS, type Domain, type Entry } from '@/types'
-
-const DOMAINS: Domain[] = [
-  'SPORT',
-  'HEALTH',
-  'NUTRITION',
-  'PERSONAL_DEVELOPMENT',
-  'READING',
-  'LEISURE',
-  'FINANCE',
-  'APARTMENT',
-]
+import { useGoals } from '@/hooks/useGoals'
+import { useStreak } from '@/hooks/useStreak'
+import { GoalCard } from '@/components/domain/GoalCard'
+import { localIsoDate } from '@/utils/date'
+import { DOMAINS, DOMAIN_ICONS, DOMAIN_LABELS, type Domain, type Entry } from '@/types'
 
 // Seuls les domaines livrés ont une page dédiée. Les autres restent
 // volontairement non-cliquables tant qu'ils ne sont pas livrés — mieux vaut
@@ -29,8 +23,7 @@ function startOfWeekIso(): string {
   const day = now.getDay() === 0 ? 7 : now.getDay() // lundi = 1 ... dimanche = 7
   const monday = new Date(now)
   monday.setDate(now.getDate() - (day - 1))
-  monday.setHours(0, 0, 0, 0)
-  return monday.toISOString().slice(0, 10)
+  return localIsoDate(monday)
 }
 
 // Supabase permet de stocker des métadonnées libres sur l'utilisateur
@@ -56,7 +49,7 @@ function entrySummary(entry: Entry): string {
 
 export function DashboardPage() {
   const user = useAuthStore((s) => s.user)
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const todayIso = localIsoDate()
   const today = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long',
     year: 'numeric',
@@ -71,6 +64,11 @@ export function DashboardPage() {
 
   const todayCount = entries.filter((e) => e.date.slice(0, 10) === todayIso).length
   const weekCount = entries.length
+  const goalsQuery = useGoals({ status: 'active' })
+  const activeGoals = goalsQuery.data?.data ?? []
+  const streakQuery = useStreak()
+  const streak = streakQuery.data
+
   const recent = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
 
   return (
@@ -85,7 +83,7 @@ export function DashboardPage() {
 
       {/* Stats rapides */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             Entrées aujourd'hui
           </p>
@@ -96,7 +94,7 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             Cette semaine
           </p>
@@ -107,21 +105,63 @@ export function DashboardPage() {
           )}
         </div>
 
-        {/* Objectifs actifs / Streak : l'API Goals n'existe pas encore (nice-to-have,
-            cf. next steps) — affiché explicitement plutôt qu'un skeleton qui ne
-            se résoudrait jamais. */}
-        <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+        <Link
+          to="/goals"
+          className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100 transition-shadow hover:shadow-md hover:ring-brand-200"
+        >
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
             Objectifs actifs
           </p>
-          <p className="mt-2 text-2xl font-bold text-gray-300">—</p>
-        </div>
+          {goalsQuery.isLoading ? (
+            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
+          ) : (
+            <p className="mt-2 text-2xl font-bold text-gray-900">
+              {goalsQuery.isError ? '—' : activeGoals.length}
+            </p>
+          )}
+        </Link>
 
-        <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
+        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
           <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Streak</p>
-          <p className="mt-2 text-2xl font-bold text-gray-300">—</p>
+          {streakQuery.isLoading ? (
+            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
+          ) : !streak ? (
+            <p className="mt-2 text-2xl font-bold text-gray-300">—</p>
+          ) : (
+            <>
+              <p className="mt-2 text-2xl font-bold text-gray-900">
+                {streak.current >= 366 ? '365+' : streak.current}
+                <span className="ml-1 text-sm font-medium text-gray-500">
+                  {streak.current > 1 ? 'jours' : 'jour'}
+                </span>
+                {streak.current > 0 && <span className="ml-1">🔥</span>}
+              </p>
+              {streak.current > 0 && !streak.activeToday && (
+                <p className="mt-1 text-xs text-amber-700">Saisis une entrée aujourd'hui pour la prolonger</p>
+              )}
+            </>
+          )}
         </div>
       </div>
+
+      {/* Objectifs en cours : les 3 plus urgents (tri API : échéance la plus proche) */}
+      {activeGoals.length > 0 && (
+        <div>
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
+              Objectifs en cours
+            </h2>
+            <Link to="/goals" className="text-sm font-medium text-brand-600 hover:text-brand-700">
+              Tout voir
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 gap-3 rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100 md:grid-cols-3">
+            {activeGoals.slice(0, 3).map((goal) => (
+              <GoalCard key={goal.id} goal={goal} compact />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Grille des domaines */}
       <div>
@@ -151,14 +191,14 @@ export function DashboardPage() {
               <a
                 key={domain}
                 href={href}
-                className="group flex flex-col gap-3 rounded-xl bg-white p-5 shadow-sm ring-1 ring-gray-100 transition-all hover:shadow-md hover:ring-brand-200"
+                className="group flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100 transition-all hover:shadow-md hover:ring-brand-200"
               >
                 {content}
               </a>
             ) : (
               <div
                 key={domain}
-                className="flex cursor-not-allowed flex-col gap-3 rounded-xl bg-white p-5 opacity-60 shadow-sm ring-1 ring-gray-100"
+                className="flex cursor-not-allowed flex-col gap-3 rounded-xl bg-surface p-5 opacity-60 shadow-sm ring-1 ring-gray-100"
               >
                 {content}
               </div>
@@ -172,7 +212,7 @@ export function DashboardPage() {
         <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
           Activité récente
         </h2>
-        <div className="rounded-xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
+        <div className="rounded-xl bg-surface p-6 shadow-sm ring-1 ring-gray-100">
           {isLoading && (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (

@@ -17,7 +17,13 @@
   /* Champ de formulaire standard. text-base (16 px) sur mobile : en dessous,
      Safari iOS zoome automatiquement la page au focus du champ. */
   .form-field {
-    @apply rounded-lg border border-gray-300 px-3 py-2 text-base shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm;
+    @apply rounded-lg border border-gray-300 bg-surface px-3 py-2 text-base shadow-sm placeholder:text-gray-400 focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 sm:text-sm;
+  }
+
+  /* Bouton d'action principal. En sombre, brand-700 est remappé en teinte
+     claire (cf. tailwind.config.ts) : le survol s'éclaircit au lieu de foncer. */
+  .btn-primary {
+    @apply rounded-lg bg-brand-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 focus:ring-offset-surface disabled:opacity-60 dark:hover:bg-brand-500;
   }
 
   /* Bouton icône (supprimer, fermer…) : zone tactile de 40 px sur mobile
