@@ -1,9 +1,8 @@
 // backend/src/controllers/bankConnections.controller.ts
 import { Request, Response, NextFunction } from 'express'
-import { AuthenticatedRequest } from '../types/express'
+import { type AuthenticatedRequest, routeParam } from '../types/express'
 import { bankConnectionsService } from '../services/bankConnections.service'
 import * as enableBanking from '../lib/enableBanking'
-import { env } from '../lib/env'
 import type { StartAuthorizationDto } from '../types/bankConnection'
 import type { AppError } from '../middleware/errorHandler'
 
@@ -66,12 +65,13 @@ export async function bankConnectionCallback(
     const state = typeof req.query.state === 'string' ? req.query.state : null
 
     if (!code || !state) {
-      res.redirect(`${env.FRONTEND_URL}/finance?bank_connection=error`)
+      // Redirection relative : front et API partagent la même origine.
+      res.redirect('/finance?bank_connection=error')
       return
     }
 
     const { success } = await bankConnectionsService.handleCallback(code, state)
-    res.redirect(`${env.FRONTEND_URL}/finance?bank_connection=${success ? 'success' : 'error'}`)
+    res.redirect(`/finance?bank_connection=${success ? 'success' : 'error'}`)
   } catch (err) {
     next(err)
   }
@@ -84,7 +84,7 @@ export async function syncBankConnection(
 ): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const result = await bankConnectionsService.sync(user.id, req.params.id)
+    const result = await bankConnectionsService.sync(user.id, routeParam(req, 'id'))
     if (result === null) {
       next(notFoundError('Bank connection not found'))
       return
@@ -104,7 +104,7 @@ export async function removeBankConnection(
 ): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const deleted = await bankConnectionsService.remove(user.id, req.params.id)
+    const deleted = await bankConnectionsService.remove(user.id, routeParam(req, 'id'))
     if (!deleted) {
       next(notFoundError('Bank connection not found'))
       return

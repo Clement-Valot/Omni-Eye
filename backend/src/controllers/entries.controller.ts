@@ -1,6 +1,6 @@
 // backend/src/controllers/entries.controller.ts
 import { Request, Response, NextFunction } from 'express'
-import { AuthenticatedRequest } from '../types/express'
+import { type AuthenticatedRequest, routeParam } from '../types/express'
 import { entriesService } from '../services/entries.service'
 import type { CreateEntryDto, UpdateEntryDto, EntryQuery } from '../types/entry'
 import type { AppError } from '../middleware/errorHandler'
@@ -33,7 +33,7 @@ export async function getEntry(
 ): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const entry = await entriesService.getById(user.id, req.params.id)
+    const entry = await entriesService.getById(user.id, routeParam(req, 'id'))
     if (!entry) {
       next(notFoundError('Entry not found'))
       return
@@ -67,7 +67,7 @@ export async function updateEntry(
   try {
     const { user } = req as AuthenticatedRequest
     const dto = req.body as UpdateEntryDto
-    const entry = await entriesService.update(user.id, req.params.id, dto)
+    const entry = await entriesService.update(user.id, routeParam(req, 'id'), dto)
     if (!entry) {
       next(notFoundError('Entry not found'))
       return
@@ -85,7 +85,7 @@ export async function deleteEntry(
 ): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const deleted = await entriesService.remove(user.id, req.params.id)
+    const deleted = await entriesService.remove(user.id, routeParam(req, 'id'))
     if (!deleted) {
       next(notFoundError('Entry not found'))
       return

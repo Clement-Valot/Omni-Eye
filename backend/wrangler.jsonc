@@ -1,0 +1,41 @@
+// backend/wrangler.jsonc
+//
+// Un seul Worker sert l'application entière :
+// - les assets statiques du front (frontend/dist), en mode SPA ;
+// - l'API Express sous /api/* (run_worker_first), même origine → pas de CORS.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "omni-eye",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+
+  "assets": {
+    "directory": "../frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Servi sur https://omni-eye.omni-eye-app.workers.dev (pas de domaine
+  // personnalisé). Pour en ajouter un plus tard, le domaine doit être une zone
+  // active du compte Cloudflare :
+  //   "routes": [{ "pattern": "<domaine>", "custom_domain": true }]
+  // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
+  "workers_dev": true,
+
+  // Pool de connexions vers Supabase Postgres (connexion directe, port 5432), rôle
+  // Postgres dédié `omni_eye_api` (DML sur public, BYPASSRLS comme l'ancien backend).
+  // En local, wrangler dev lit la chaîne de connexion dans la variable
+  // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (cf. .env.example).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "caacacac6dcc48f9b8de5f7fc43af000" }],
+
+  // Valeurs non sensibles. Les secrets (ENABLE_BANKING_*) se posent avec
+  // `npx wrangler secret put <NOM>`.
+  "vars": {
+    "NODE_ENV": "production",
+    "SUPABASE_URL": "https://spznijatbfhynvfdazng.supabase.co",
+    "APP_URL": "https://omni-eye.omni-eye-app.workers.dev"
+  }
+}

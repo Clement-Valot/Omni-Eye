@@ -3,30 +3,30 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsx watch src/index.ts",
-    "build": "tsc",
-    "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit",
+    "dev": "wrangler dev",
+    "build": "prisma generate && wrangler deploy --dry-run --outdir dist",
+    "typecheck": "prisma generate && wrangler types && tsc --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "deploy": "prisma generate && wrangler deploy",
+    "cf-typegen": "wrangler types",
+    "postinstall": "prisma generate"
   },
   "dependencies": {
-    "@prisma/client": "^5.15.0",
-    "@supabase/supabase-js": "^2.43.4",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "express": "^5.3.0",
     "jose": "^5.4.0",
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
-    "@types/express": "^4.17.21",
+    "@types/express": "^5.0.6",
     "@types/node": "^20.14.9",
-    "prisma": "^5.15.0",
-    "tsx": "^4.15.7",
-    "typescript": "^5.4.5"
+    "dotenv": "^16.4.5",
+    "prisma": "^7.10.1",
+    "typescript": "^5.4.5",
+    "wrangler": "^4.176.0"
   }
 }

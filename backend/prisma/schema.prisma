@@ -1,13 +1,16 @@
 // backend/prisma/schema.prisma
 
+// Prisma 7 : client TypeScript généré dans src/ (bundlé par wrangler), sans
+// moteur Rust, compatible workerd. Les URLs de connexion ne sont plus
+// déclarées ici : runtime → Hyperdrive (lib/prisma.ts), CLI → prisma.config.ts.
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "cloudflare"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 // ── Domain enum ─────────────────────────────────────────────────────────────
