@@ -60,7 +60,7 @@ export const DOMAIN_ICONS: Record<Domain, string> = {
   PERSONAL_DEVELOPMENT: '🧠',
   READING: '📚',
   LEISURE: '🎮',
-  FINANCE: '💶',
+  FINANCE: '💰',
   APARTMENT: '🏠',
 }
 

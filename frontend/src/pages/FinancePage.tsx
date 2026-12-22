@@ -118,7 +118,7 @@ export function FinancePage() {
     <div className="space-y-6">
       <PageHeader
         accent="FINANCE"
-        title="💶 Finance"
+        title="💰 Finance"
         subtitle="Suivi des soldes par compte (banque, épargne, titres…)"
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}

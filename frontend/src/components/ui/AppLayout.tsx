@@ -6,8 +6,10 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
-  return `mb-1 flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-    isActive ? 'bg-accent/25 text-gray-900' : 'text-gray-600 hover:bg-gray-100'
+  return `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+    isActive
+      ? 'bg-accent/45 text-gray-900 ring-2 ring-inset ring-accent'
+      : 'bg-accent/25 text-gray-700 hover:bg-accent/40'
   }`
 }
 
@@ -47,7 +49,7 @@ export function AppLayout() {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
           <NavLink to="/dashboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">📊</span>
+            <span>📊</span>
             Dashboard
           </NavLink>
           <NavLink
@@ -56,7 +58,7 @@ export function AppLayout() {
             onClick={() => setSidebarOpen(false)}
             className={navLinkClass}
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">🎯</span>
+            <span>🎯</span>
             Objectifs
           </NavLink>
 
@@ -72,9 +74,7 @@ export function AppLayout() {
               onClick={() => setSidebarOpen(false)}
               className={navLinkClass}
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">
-                {DOMAIN_ICONS[domain]}
-              </span>
+              <span>{DOMAIN_ICONS[domain]}</span>
               {DOMAIN_LABELS[domain]}
             </NavLink>
           ))}
