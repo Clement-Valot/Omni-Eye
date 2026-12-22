@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import {
   connectIntegration,
+  getAgenda,
   ingestIntegration,
   listIntegrations,
   removeIntegration,
@@ -19,6 +20,7 @@ router.post('/:provider/ingest', ingestIntegration)
 router.use(authenticate)
 
 router.get('/', listIntegrations)
+router.get('/google_calendar/events', getAgenda)
 router.put('/:provider', validate(ConnectIntegrationSchema), connectIntegration)
 router.post('/:provider/sync', syncIntegration)
 router.delete('/:provider', removeIntegration)

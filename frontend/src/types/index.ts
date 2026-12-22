@@ -158,7 +158,24 @@ export interface Aspsp {
 }
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
-export type IntegrationProvider = 'garmin' | 'github' | 'linky' | 'steam' | 'apple_health'
+export type IntegrationProvider = 'garmin' | 'github' | 'google_calendar' | 'linky' | 'steam' | 'apple_health'
+
+export interface CalendarEvent {
+  id: string
+  title: string
+  location: string | null
+  allDay: boolean
+  // Journée entière : "YYYY-MM-DD", fin exclue. Sinon : instant ISO en UTC.
+  start: string
+  end: string
+}
+
+export interface Agenda {
+  connected: boolean
+  events: CalendarEvent[]
+  // Dernière lecture en échec : `events` peut dater.
+  error: string | null
+}
 
 export interface Integration {
   provider: IntegrationProvider

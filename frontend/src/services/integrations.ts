@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { ConnectedIntegration, Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
+import type { Agenda, ConnectedIntegration, Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
 
 export interface ConnectIntegrationInput {
   provider: IntegrationProvider
@@ -19,6 +19,11 @@ export const integrationsApi = {
 
   sync: async (provider: IntegrationProvider): Promise<IntegrationSyncResult> => {
     const { data } = await api.post<{ data: IntegrationSyncResult }>(`/api/integrations/${provider}/sync`)
+    return data.data
+  },
+
+  agenda: async (): Promise<Agenda> => {
+    const { data } = await api.get<{ data: Agenda }>('/api/integrations/google_calendar/events')
     return data.data
   },
 

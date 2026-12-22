@@ -3,9 +3,15 @@ import { integrationsApi, type ConnectIntegrationInput } from '@/services/integr
 import type { IntegrationProvider } from '@/types'
 
 const integrationsKey = ['integrations'] as const
+// Sous-clé : connecter, synchroniser ou déconnecter recharge aussi l'agenda.
+const agendaKey = [...integrationsKey, 'agenda'] as const
 
 export function useIntegrations() {
   return useQuery({ queryKey: integrationsKey, queryFn: integrationsApi.list })
+}
+
+export function useAgenda() {
+  return useQuery({ queryKey: agendaKey, queryFn: integrationsApi.agenda, staleTime: 5 * 60_000 })
 }
 
 export function useConnectIntegration() {

@@ -5,6 +5,7 @@
 import { appleHealthConnector } from './appleHealth'
 import { garminConnector } from './garmin'
 import { githubConnector } from './github'
+import { googleCalendarConnector } from './googleCalendar'
 import { linkyConnector } from './linky'
 import { steamConnector } from './steam'
 import type { Connector, PushConnector, SyncContext, SyncOutput } from './types'
@@ -26,7 +27,7 @@ function register<C>(connector: Connector<C>): RegisteredConnector {
   }
 }
 
-const PULL_PROVIDERS = ['garmin', 'github', 'linky', 'steam'] as const
+const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'linky', 'steam'] as const
 const PUSH_PROVIDERS = ['apple_health'] as const
 export type PullProvider = (typeof PULL_PROVIDERS)[number]
 export type PushProvider = (typeof PUSH_PROVIDERS)[number]
@@ -35,6 +36,7 @@ export type Provider = PullProvider | PushProvider
 export const CONNECTORS: Record<PullProvider, RegisteredConnector> = {
   garmin: register(garminConnector),
   github: register(githubConnector),
+  google_calendar: register(googleCalendarConnector),
   linky: register(linkyConnector),
   steam: register(steamConnector),
 }

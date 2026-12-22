@@ -55,6 +55,16 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     fields: [{ name: 'token', label: "Jeton d'accès personnel", placeholder: 'github_pat_…', secret: true }],
   },
   {
+    provider: 'google_calendar',
+    name: 'Google Agenda',
+    accents: [], // aucun domaine : affiché sur le Dashboard
+    imports: 'Rendez-vous des sept prochains jours, affichés sur le Dashboard',
+    help: "Sur ordinateur, ouvre les paramètres de Google Agenda, choisis ton agenda à gauche, puis « Intégrer l'agenda ». Copie l'adresse SECRÈTE au format iCal, pas l'adresse publique. Pour plusieurs agendas, sépare les adresses par un espace.",
+    helpUrl: 'https://calendar.google.com/calendar/r/settings',
+    helpLabel: 'Ouvrir les paramètres Google Agenda',
+    fields: [{ name: 'urls', label: 'Adresse secrète au format iCal', secret: true }],
+  },
+  {
     provider: 'linky',
     name: 'Linky (TotalEnergies)',
     accents: ['APARTMENT'],

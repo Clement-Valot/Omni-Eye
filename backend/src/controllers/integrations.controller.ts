@@ -21,6 +21,15 @@ export async function listIntegrations(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function getAgenda(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    res.json({ data: await integrationsService.agenda(user.id) })
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function connectIntegration(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest

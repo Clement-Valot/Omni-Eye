@@ -48,6 +48,11 @@ d'applications sans aucun accès pour un particulier.
    écarté : son contrat développeur exclut les consommateurs.
 10. **Les mesures de santé et d'électricité importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
+11. **Google Agenda par son adresse iCal secrète** : gratuit, en lecture seule,
+    sans OAuth (une application OAuth en mode test perd son accès tous les
+    7 jours). Un rendez-vous à venir n'est pas une activité faite : rien ne va
+    dans `entries`, les 14 prochains jours vivent dans le curseur, relu après
+    30 minutes à l'ouverture du Dashboard.
 
 ## Dette assumée
 
@@ -63,4 +68,6 @@ d'applications sans aucun accès pour un particulier.
   7 jours, un trou plus long est perdu.
 - Conso API bloque par adresse IP, et un Worker partage la sienne : un abus
   venu d'ailleurs peut couper Linky. L'erreur est alors affichée telle quelle.
+- Agenda : les dates ajoutées une à une à une récurrence (RDATE) sont ignorées,
+  et une invitation refusée s'affiche si Google la laisse dans l'export.
 - Poids attendu en kilogrammes : une autre unité n'est pas détectée.

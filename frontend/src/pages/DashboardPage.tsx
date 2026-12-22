@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useEntries } from '@/hooks/useEntries'
 import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
+import { AgendaCard } from '@/components/domain/AgendaCard'
 import { GoalCard } from '@/components/domain/GoalCard'
 import { TrendCard } from '@/components/charts/TrendCard'
 import { toSeries } from '@/components/charts/series'
@@ -152,6 +153,8 @@ export function DashboardPage() {
           )}
         </div>
       </div>
+
+      <AgendaCard />
 
       {/* Régularité : entrées par semaine, tous domaines */}
       <TrendCard

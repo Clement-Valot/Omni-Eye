@@ -12,6 +12,7 @@ import {
   type PushProvider,
   type SyncSlot,
 } from '../integrations/registry'
+import { eventsFromState, type CalendarEvent } from '../integrations/googleCalendar'
 import type { ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -25,6 +26,8 @@ const INITIAL_WINDOW_DAYS = 30
 // Ensuite, une semaine est relue : montre synchronisée en retard, commits
 // poussés après coup, cron manqué.
 const OVERLAP_DAYS = 7
+// Un rendez-vous ajouté dans la journée doit apparaître sans attendre le cron.
+const CALENDAR_MAX_AGE_MS = 30 * 60_000
 
 // Champs exposés au front : ni identifiants (même chiffrés) ni curseur.
 const PUBLIC_FIELDS = {
@@ -34,6 +37,12 @@ const PUBLIC_FIELDS = {
   lastSyncedAt: true,
   lastError: true,
 } satisfies Prisma.IntegrationSelect
+
+export interface Agenda {
+  connected: boolean
+  events: CalendarEvent[]
+  error: string | null
+}
 
 export interface SyncResult {
   created: number
@@ -217,7 +226,8 @@ export const integrationsService = {
     return db().integration.upsert({
       where: { userId_provider: { userId, provider } },
       create: { userId, provider, ...data },
-      update: data,
+      // Peut être un autre compte : tout l'historique récent est relu.
+      update: { ...data, lastSyncedAt: null },
       select: PUBLIC_FIELDS,
     })
   },
@@ -227,6 +237,26 @@ export const integrationsService = {
       where: { userId_provider: { userId, provider } },
     })
     return integration ? syncIntegration(integration) : null
+  },
+
+  // Prochains rendez-vous, relus si la dernière lecture date. Une panne de
+  // Google laisse voir les derniers connus.
+  async agenda(userId: string): Promise<Agenda> {
+    const where = { userId_provider: { userId, provider: 'google_calendar' } }
+    let integration = await db().integration.findUnique({ where })
+    if (!integration) return { connected: false, events: [], error: null }
+
+    let error: string | null = null
+    if (Date.now() - (integration.lastSyncedAt?.getTime() ?? 0) > CALENDAR_MAX_AGE_MS) {
+      try {
+        await syncIntegration(integration)
+        integration = await db().integration.findUnique({ where })
+      } catch (err) {
+        console.error(`[integrations] google_calendar : ${err instanceof Error ? err.message : String(err)}`)
+        error = publicMessage(err)
+      }
+    }
+    return { connected: true, events: eventsFromState(integration?.state), error }
   },
 
   // Efface la clé et le curseur ; les entrées déjà importées restent.
