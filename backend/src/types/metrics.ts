@@ -35,7 +35,15 @@ const HealthMetrics = z
     // Mesures posées par Apple Health (integrations/appleHealth.ts).
     weightKg: z.number().finite().min(1).max(500).optional(),
     bodyFatPct: z.number().finite().min(1).max(80).optional(),
+    // Mesures posées par Garmin (integrations/garmin.ts).
     steps: z.number().int().min(0).max(300_000).optional(),
+    caloriesBurned: z.number().int().min(0).max(30_000).optional(),
+    restingHr: z.number().int().min(0).max(260).optional(),
+    maxHr: z.number().int().min(0).max(260).optional(),
+    stress: z.number().int().min(0).max(100).optional(),
+    bodyBatteryMax: z.number().int().min(0).max(100).optional(),
+    bodyBatteryMin: z.number().int().min(0).max(100).optional(),
+    intensityMinutes: z.number().int().min(0).max(2880).optional(),
   })
   .strict()
   .refine((m) => Object.values(m).some((value) => value !== undefined), {

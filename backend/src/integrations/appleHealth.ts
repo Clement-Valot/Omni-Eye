@@ -2,9 +2,9 @@
 //
 // Apple Health n'a pas d'API web : un raccourci iOS (app Raccourcis, gratuite)
 // lit les mesures et les poste ici. FitGo, qui écrit dans Apple Health, arrive
-// par ce canal. Sport et sommeil viennent de Garmin, en direct.
+// par ce canal. Activité, sommeil et séances viennent de Garmin, en direct.
 //
-// Corps attendu : { "poids": "…", "graisse": "…", "pas": "…" }, chaque champ
+// Corps attendu : { "poids": "…", "graisse": "…" }, chaque champ
 // contenant une ligne « date ISO 8601|valeur » par mesure. Les étapes du
 // raccourci sont dans frontend/src/components/domain/AppleHealthSetup.tsx.
 import { z } from 'zod'
@@ -18,7 +18,7 @@ const field = z
   .nullish()
   .transform((value) => [value ?? []].flat().flatMap((text) => text.split(/\r?\n/)).filter((line) => line.trim()))
 
-const PayloadSchema = z.object({ poids: field, graisse: field, pas: field })
+const PayloadSchema = z.object({ poids: field, graisse: field })
 
 interface Sample {
   at: string // horodatage complet, pour départager deux mesures du même jour
@@ -26,26 +26,22 @@ interface Sample {
   value: number
 }
 
-// Nombre écrit selon la langue de l'iPhone. « 8,123 » est ambigu : des milliers
-// pour un compteur de pas, des décimales pour une pesée.
-function parseNumber(text: string, isCount: boolean): number | null {
-  const digits = /\d[\d.,\s]*/.exec(text)?.[0].replace(/\s/g, '').replace(/[.,]$/, '')
-  if (!digits) return null
-  const plain = isCount && /^\d{1,3}([.,]\d{3})+$/.test(digits) ? digits.replace(/[.,]/g, '') : digits.replace(',', '.')
-  const value = Number(plain)
-  return Number.isFinite(value) ? value : null
+// Nombre écrit selon la langue de l'iPhone : « 74,2 » ou « 74.2 kg ».
+function parseNumber(text: string): number | null {
+  const digits = /\d+([.,]\d+)?/.exec(text)?.[0]
+  return digits ? Number(digits.replace(',', '.')) : null
 }
 
-function parseLine(line: string, isCount: boolean): Sample | null {
+function parseLine(line: string): Sample | null {
   const [date = '', value = ''] = line.split('|')
   const at = /\d{4}-\d{2}-\d{2}(T[\d:.]+)?/.exec(date)?.[0]
-  const parsed = parseNumber(value, isCount)
+  const parsed = parseNumber(value)
   return at && parsed !== null ? { at, day: at.slice(0, 10), value: parsed } : null
 }
 
-function parseSamples(lines: string[], isCount = false): Sample[] {
+function parseSamples(lines: string[]): Sample[] {
   return lines
-    .map((line) => parseLine(line, isCount))
+    .map(parseLine)
     .filter((s): s is Sample => s !== null)
     .sort((a, b) => a.at.localeCompare(b.at))
 }
@@ -57,13 +53,12 @@ export const appleHealthConnector: PushConnector = {
 
   parse(payload) {
     const parsed = PayloadSchema.safeParse(payload)
-    if (!parsed.success) throw appError('Envoi illisible : le corps doit être du JSON avec poids, graisse et pas', 422)
+    if (!parsed.success) throw appError('Envoi illisible : le corps doit être du JSON avec poids et graisse', 422)
 
-    const { poids, graisse, pas } = parsed.data
-    const lines = [...poids, ...graisse, ...pas]
-    const [weights, fats, steps] = [parseSamples(poids), parseSamples(graisse), parseSamples(pas, true)]
+    const { poids, graisse } = parsed.data
+    const [weights, fats] = [parseSamples(poids), parseSamples(graisse)]
     // Un raccourci mal réglé doit se voir, pas passer pour une semaine vide.
-    if (lines.length > 0 && weights.length + fats.length + steps.length === 0) {
+    if (poids.length + graisse.length > 0 && weights.length + fats.length === 0) {
       throw appError('Aucune mesure lisible : chaque ligne doit être « date ISO 8601|valeur »', 422)
     }
 
@@ -79,23 +74,8 @@ export const appleHealthConnector: PushConnector = {
     // Santé stocke une fraction : 0,184 vaut 18,4 %.
     for (const { day, value } of fats) at(day).bodyFatPct = oneDecimal(value <= 1 ? value * 100 : value)
 
-    // « Les 7 derniers jours » partent de l'heure courante : le premier jour est
-    // tronqué et écraserait un total complet déjà reçu.
-    const firstDay = steps[0]?.day
-    const complete = steps.filter((s) => s.day !== firstDay)
-    for (const { day, value } of complete.length > 0 ? complete : steps) {
-      at(day).steps = (at(day).steps ?? 0) + value
-    }
-
-    return [...days]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(
-        ([day, metrics]): ExternalEntry => ({
-          domain: 'HEALTH',
-          externalId: `day:${day}`,
-          date: day,
-          metrics: metrics.steps === undefined ? metrics : { ...metrics, steps: Math.round(metrics.steps) },
-        }),
-      )
+    return [...days].map(
+      ([day, metrics]): ExternalEntry => ({ domain: 'HEALTH', externalId: `day:${day}`, date: day, metrics }),
+    )
   },
 }

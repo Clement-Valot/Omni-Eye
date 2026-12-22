@@ -10,7 +10,6 @@ import type { IntegrationInfo } from './integrationCatalog'
 const MEASURES = [
   { type: 'Poids', key: 'poids' },
   { type: 'Pourcentage de masse grasse', key: 'graisse' },
-  { type: 'Nombre de pas', key: 'pas', extra: ', grouper par Jour' },
 ]
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -99,14 +98,11 @@ export function AppleHealthSetup({ info }: { info: IntegrationInfo }) {
         version d'iOS.
       </p>
       <ol className="list-decimal space-y-3 pl-5">
-        {MEASURES.map(({ type, key, extra }) => (
+        {MEASURES.map(({ type, key }) => (
           <li key={key}>
             <strong className="font-medium text-gray-900">{type}</strong>
             <ul className="mt-1 list-disc space-y-1 pl-4">
-              <li>
-                « Rechercher des échantillons de santé » : type {type}, date de début dans les 7 derniers jours
-                {extra}.
-              </li>
+              <li>« Rechercher des échantillons de santé » : type {type}, date de début dans les 7 derniers jours.</li>
               <li>« Répéter avec chaque » sur ces échantillons.</li>
               <li>
                 Dans la boucle, « Texte » : <code>Date de début|Valeur</code>, deux variables de l'élément répété. Date
@@ -123,8 +119,8 @@ export function AppleHealthSetup({ info }: { info: IntegrationInfo }) {
               En-tête <code>Authorization</code> : la clé copiée.
             </li>
             <li>
-              Corps JSON, trois champs Texte nommés <code>poids</code>, <code>graisse</code> et <code>pas</code>. Mets
-              dans chacun les « Résultats de la répétition » de sa boucle.
+              Corps JSON, deux champs Texte nommés <code>poids</code> et <code>graisse</code>. Mets dans chacun les
+              « Résultats de la répétition » de sa boucle.
             </li>
           </ul>
         </li>

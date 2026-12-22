@@ -9,7 +9,7 @@ import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
 import { formatNumber } from '@/utils/format'
-import { healthSummary } from '@/utils/health'
+import { healthDetails, healthSummary } from '@/utils/health'
 
 const ENERGY_LABELS: Record<number, string> = {
   1: 'Très faible',
@@ -63,6 +63,49 @@ const HEALTH_TRENDS: TrendDefinition[] = [
     seriesLabel: 'Pas',
     formatValue: (v) => `${formatNumber(v)} pas`,
   },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Body battery au plus haut par ${unit}`,
+    spec: { kind: 'avg', metric: 'bodyBatteryMax' },
+    kind: 'line',
+    seriesLabel: 'Body battery',
+    formatValue: (v) => `${formatNumber(v)} / 100`,
+    yDomain: [0, 100],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Stress moyen par ${unit}`,
+    spec: { kind: 'avg', metric: 'stress' },
+    kind: 'line',
+    seriesLabel: 'Stress',
+    formatValue: (v) => `${formatNumber(v)} / 100`,
+    yDomain: [0, 100],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Fréquence cardiaque au repos par ${unit}`,
+    spec: { kind: 'avg', metric: 'restingHr' },
+    kind: 'line',
+    seriesLabel: 'Repos',
+    formatValue: (v) => `${formatNumber(v)} bpm`,
+    yDomain: ['auto', 'auto'],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Minutes intensives par ${unit}`,
+    spec: { kind: 'sum', metric: 'intensityMinutes' },
+    kind: 'bar',
+    seriesLabel: 'Minutes intensives',
+    formatValue: (v) => `${formatNumber(v)} min`,
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Calories brûlées par ${unit}`,
+    spec: { kind: 'sum', metric: 'caloriesBurned' },
+    kind: 'bar',
+    seriesLabel: 'Calories',
+    formatValue: (v) => `${formatNumber(v)} kcal`,
+  },
 ]
 
 export function HealthPage() {
@@ -76,7 +119,7 @@ export function HealthPage() {
       <PageHeader
         accent="HEALTH"
         title="❤️ Santé"
-        subtitle="Suivi du sommeil, de l'énergie, du poids et de l'activité"
+        subtitle="Suivi du sommeil, de la récupération, du poids et de l'activité"
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
@@ -92,8 +135,10 @@ export function HealthPage() {
         isDeleting={deleteEntry.isPending}
         onEdit={setEditing}
         emptyLabel="Aucune entrée enregistrée"
-        renderPrimary={(entry) => healthSummary(entry.metrics) || '—'}
-        renderSecondary={(entry) => formatDay(entry.date)}
+        renderPrimary={(entry) => healthSummary(entry.metrics) || healthDetails(entry.metrics) || '—'}
+        renderSecondary={(entry) =>
+          [formatDay(entry.date), healthDetails(entry.metrics)].filter(Boolean).join(' · ')
+        }
         renderBadge={(entry) => {
           const metrics = entry.metrics as HealthMetrics
           if (metrics.energyLevel === undefined) return null

@@ -9,9 +9,6 @@ export interface HealthMetrics {
   [key: string]: unknown
   // Tout est facultatif sur une journée importée.
   sleepHours?: number
-  weightKg?: number
-  bodyFatPct?: number
-  steps?: number
   energyLevel?: number // 1 (très faible) à 5 (excellent)
 }
 

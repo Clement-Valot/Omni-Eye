@@ -30,13 +30,15 @@ d'applications sans aucun accès pour un particulier.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
 7. **Apple Health par envoi, pas par relecture.** Apple n'a pas d'API web : un
-   raccourci iOS poste poids, masse grasse et pas sur
+   raccourci iOS poste poids et masse grasse sur
    `POST /api/integrations/apple_health/ingest`, avec un jeton dédié. Ce jeton
    ne permet que d'écrire des mesures ; seule son empreinte SHA-256 est
    stockée, et refaire le réglage le révoque. FitGo arrive par ce canal.
    Alternative écartée : Health Auto Export, plus fiable mais payante.
-8. **Sommeil et séances restent à Garmin** : les lire aussi dans Apple Health
-   les compterait deux fois.
+8. **Garmin fournit tout le reste** : pas, body battery, sommeil, fréquence
+   cardiaque, calories, stress, minutes intensives et séances. Aucune
+   action de Raccourcis trouvée pour lire les séances. Une journée Garmin = une entrée Santé ;
+   la journée en cours est écartée tant qu'elle n'est pas finie.
 9. **Les mesures de santé importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
 

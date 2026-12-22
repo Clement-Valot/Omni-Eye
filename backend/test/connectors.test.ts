@@ -30,7 +30,7 @@ describe('garmin', () => {
   const TOKEN = '/personalapitoken-service/personal-api/personal-api-key/token'
   const context = { credentials: { apiKey: 'key' }, since, now, state: null }
 
-  it('convertit activités et nuits', async () => {
+  it('convertit activités, journées et nuits', async () => {
     const fetchMock = stubFetch({
       [TOKEN]: () => new Response('a.b.c\n'),
       '/activitylist-service/activities/search/activities': () =>
@@ -50,8 +50,26 @@ describe('garmin', () => {
       '/sleep-service/sleep/dailySleepSummariesByDate': () =>
         Response.json([
           { calendarDate: '2026-12-21', sleepTimeSeconds: 27000 },
-          { calendarDate: '2026-12-22', sleepTimeSeconds: null },
+          { calendarDate: '2026-12-22', sleepTimeSeconds: 25200 },
+          { calendarDate: null, sleepTimeSeconds: null },
         ]),
+      '/usersummary-service/v2/dailysummaries': () =>
+        Response.json({
+          data: [
+            { calendarDate: null, movement: null, stress: null },
+            {
+              calendarDate: '2026-12-21',
+              movement: { steps: { value: 7409, goal: 11070 } },
+              calories: { burnedActive: 392, burnedTotal: 2293 },
+              heartRate: { maxValue: 133, minValue: 53, restingValue: 56 },
+              stress: { avgLevel: 42 },
+              bodyBattery: { maxValue: 63, minValue: 5, latestValue: 5 },
+              intensityMinutes: { goal: 150, moderate: 14, vigorous: 10 },
+            },
+            { calendarDate: '2026-12-20', movement: { steps: { value: 900 } }, stress: { avgLevel: -1 }, jetLag: {} },
+            { calendarDate: '2026-12-22', movement: { steps: { value: 40 } } }, // en cours
+          ],
+        }),
     })
 
     const { entries } = await garminConnector.sync(context)
@@ -63,7 +81,24 @@ describe('garmin', () => {
         metrics: { durationMin: 40, distanceKm: 8.04, calories: 512, averageHr: 152 },
         defaults: { activity: 'Course à pied', intensity: 'high' },
       },
-      { domain: 'HEALTH', externalId: 'sleep:2026-12-21', date: '2026-12-21', metrics: { sleepHours: 7.5 } },
+      {
+        domain: 'HEALTH',
+        externalId: 'day:2026-12-21',
+        date: '2026-12-21',
+        metrics: {
+          steps: 7409,
+          caloriesBurned: 2293,
+          restingHr: 56,
+          maxHr: 133,
+          stress: 42,
+          bodyBatteryMax: 63,
+          bodyBatteryMin: 5,
+          intensityMinutes: 34,
+          sleepHours: 7.5,
+        },
+      },
+      { domain: 'HEALTH', externalId: 'day:2026-12-20', date: '2026-12-20', metrics: { steps: 900 } },
+      { domain: 'HEALTH', externalId: 'day:2026-12-22', date: '2026-12-22', metrics: { sleepHours: 7 } },
     ])
     expectStorable(entries)
     expect(fetchMock.mock.calls[1][1]?.headers).toMatchObject({ Authorization: 'Bearer a.b.c' })
