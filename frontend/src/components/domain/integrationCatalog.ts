@@ -19,7 +19,7 @@ export interface IntegrationInfo {
   help: string
   helpUrl: string
   helpLabel: string
-  // Vide : l'application envoie elle-même ses données (AppleHealthSetup).
+  // Vide : l'application envoie elle-même ses données (PushSetup).
   fields: IntegrationField[]
 }
 
@@ -69,10 +69,10 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     name: 'Linky (TotalEnergies)',
     accents: ['APARTMENT'],
     imports: "Consommation d'électricité par jour",
-    help: "Active d'abord la collecte de ta consommation horaire dans ton compte Enedis. Donne ensuite ton accord sur Conso API, un service gratuit et indépendant qui relaie Enedis, et copie le jeton affiché. Fonctionne avec tous les fournisseurs.",
+    help: "Active d'abord la collecte de ta consommation horaire dans ton compte Enedis. Donne ensuite ton accord sur Conso API, un service gratuit et indépendant, et copie le jeton affiché. Un raccourci sur ton iPhone enverra le relevé chaque jour : Conso API bloque les serveurs comme celui d'Omni Eye.",
     helpUrl: 'https://conso.boris.sh',
     helpLabel: 'Obtenir le jeton Conso API',
-    fields: [{ name: 'token', label: 'Jeton Conso API', secret: true }],
+    fields: [],
   },
   {
     provider: 'steam',

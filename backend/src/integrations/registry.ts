@@ -27,8 +27,8 @@ function register<C>(connector: Connector<C>): RegisteredConnector {
   }
 }
 
-const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'linky', 'steam'] as const
-const PUSH_PROVIDERS = ['apple_health'] as const
+const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'steam'] as const
+const PUSH_PROVIDERS = ['apple_health', 'linky'] as const
 export type PullProvider = (typeof PULL_PROVIDERS)[number]
 export type PushProvider = (typeof PUSH_PROVIDERS)[number]
 export type Provider = PullProvider | PushProvider
@@ -37,17 +37,16 @@ export const CONNECTORS: Record<PullProvider, RegisteredConnector> = {
   garmin: register(garminConnector),
   github: register(githubConnector),
   google_calendar: register(googleCalendarConnector),
-  linky: register(linkyConnector),
   steam: register(steamConnector),
 }
 
 export const PUSH_CONNECTORS: Record<PushProvider, PushConnector> = {
   apple_health: appleHealthConnector,
+  linky: linkyConnector,
 }
 
-// Le matin, la nuit est dans Garmin et le relevé de la veille chez Enedis. Les
-// autres passent la nuit : Steam attribue à la veille ce qui s'est joué depuis.
-const MORNING_PROVIDERS: readonly string[] = ['garmin', 'linky']
+// Le matin, la nuit est dans Garmin. Les autres sources passent la nuit : Steam attribue à la veille ce qui s'est joué depuis.
+const MORNING_PROVIDERS: readonly string[] = ['garmin']
 export type SyncSlot = 'night' | 'morning'
 
 export function syncSlot(provider: string): SyncSlot {

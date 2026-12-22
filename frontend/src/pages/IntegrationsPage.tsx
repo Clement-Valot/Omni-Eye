@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
+import { LinkySetup } from '@/components/domain/LinkySetup'
 import { IntegrationForm } from '@/components/domain/IntegrationForm'
 import { INTEGRATIONS, type IntegrationInfo } from '@/components/domain/integrationCatalog'
 import { Modal } from '@/components/ui/Modal'
@@ -143,7 +144,8 @@ export function IntegrationsPage() {
         title={connecting ? `Connecter ${connecting.name}` : ''}
       >
         {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
-        {connecting && connecting.provider !== 'apple_health' && (
+        {connecting?.provider === 'linky' && <LinkySetup info={connecting} />}
+        {connecting && connecting.fields.length > 0 && (
           <IntegrationForm key={connecting.provider} info={connecting} onSuccess={() => setConnecting(null)} />
         )}
       </Modal>

@@ -209,25 +209,20 @@ describe('steam', () => {
 })
 
 describe('linky', () => {
-  const PATH = '/api/consommation_quotidienne'
-  const token = `h.${Buffer.from(JSON.stringify({ sub: ['12345678901234'] })).toString('base64url')}.s`
-  const context = { credentials: { token }, since, now, state: null }
-  const readings = () =>
-    Response.json({
-      grandeur: [
-        {
-          unite: 'Wh',
-          points: [
-            { v: '6261', d: '2026-12-20' },
-            { v: null, d: '2026-12-21' },
-          ],
-        },
-      ],
-    })
+  const response = {
+    grandeur: [
+      {
+        unite: 'Wh',
+        points: [
+          { v: '6261', d: '2026-12-20' },
+          { v: null, d: '2026-12-21' },
+        ],
+      },
+    ],
+  }
 
-  it('convertit les relevés en kWh, sans rappeler le service dans les 6 h', async () => {
-    const fetchMock = stubFetch({ [PATH]: readings })
-    const { entries, state } = await linkyConnector.sync(context)
+  it('convertit en kWh la réponse de Conso API, en texte ou en objet', () => {
+    const entries = linkyConnector.parse({ releves: JSON.stringify(response) })
     expect(entries).toEqual([
       {
         domain: 'APARTMENT',
@@ -238,19 +233,14 @@ describe('linky', () => {
       },
     ])
     expectStorable(entries)
-    expect(fetchMock.mock.calls[0][0]).toContain('pointId=12345678901234&dateDebut=2026-12-15&dateFin=2026-12-22')
-
-    expect((await linkyConnector.sync({ ...context, state })).entries).toEqual([])
-    expect(fetchMock).toHaveBeenCalledTimes(1)
-    await linkyConnector.sync({ ...context, state, now: new Date('2026-12-23T07:41:00Z') })
-    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(linkyConnector.parse({ releves: response })).toEqual(entries)
   })
 
-  it('distingue jeton illisible, collecte inactive et adresse bloquée', async () => {
-    await expect(linkyConnector.verify({ token: 'abc' })).rejects.toThrow('Jeton illisible')
-    stubFetch({ [PATH]: () => new Response('{}', { status: 404 }) })
-    await expect(linkyConnector.verify({ token })).rejects.toThrow('active la collecte')
-    stubFetch({ [PATH]: () => new Response('blocked', { status: 403 }) })
-    await expect(linkyConnector.verify({ token })).rejects.toThrow("bloque l'adresse")
+  it("explique l'échec transmis par le raccourci", () => {
+    const fail = (releves: unknown) => () => linkyConnector.parse({ releves })
+    expect(fail('{"status":401,"message":"x"}')).toThrow('refuse le jeton')
+    expect(fail({ status: 404 })).toThrow('active la collecte')
+    expect(fail('<html>blocked</html>')).toThrow("n'a pas transmis de relevé")
+    expect(() => linkyConnector.parse({})).toThrow('champ releves')
   })
 })
