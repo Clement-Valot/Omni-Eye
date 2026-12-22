@@ -44,7 +44,5 @@ export interface Connector<C> {
 // d'être relue : pas d'identifiants, mais un jeton d'envoi créé à la connexion.
 export interface PushConnector {
   accountLabel: string
-  // `connected` : applications branchées du même utilisateur, pour écarter ce
-  // qu'une source directe fournit déjà.
-  parse(payload: unknown, context: { connected: string[] }): ExternalEntry[]
+  parse(payload: unknown): ExternalEntry[]
 }

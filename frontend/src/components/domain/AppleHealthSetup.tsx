@@ -1,35 +1,17 @@
 // frontend/src/components/domain/AppleHealthSetup.tsx
 //
-// Apple Health n'a pas d'API web : c'est l'iPhone qui envoie. Les liens
-// préremplissent les deux automatisations dans Health Auto Export.
-// https://help.healthyapps.dev/en/health-auto-export/automations/deep-link
+// Guide de construction du raccourci iOS qui envoie les mesures. iOS n'importe
+// que des raccourcis signés par Apple : impossible d'en proposer un tout fait.
+// Le format envoyé est lu par backend/src/integrations/appleHealth.ts.
 import { useState } from 'react'
 import { useConnectIntegration } from '@/hooks/useIntegrations'
 import type { IntegrationInfo } from './integrationCatalog'
 
-const METRICS = ['Step Count', 'Weight & Body Mass', 'Body Fat Percentage', 'Resting Heart Rate', 'Sleep Analysis']
-
-function automationLink(url: string, token: string, options: Record<string, string>): string {
-  const params: Record<string, string> = {
-    url,
-    // datatype avant les options qui en dépendent, format avant aggregatedata.
-    ...options,
-    // Sept jours complets, relus à chaque envoi : un iPhone resté éteint
-    // rattrape son retard, et un compteur de pas n'arrive jamais à moitié.
-    period: 'previous7days',
-    syncinterval: 'hours',
-    syncquantity: '6',
-    notifywhenrun: 'false',
-    notifyonupdate: 'false',
-    enabled: 'true',
-    headers: `Authorization,Bearer ${token}`,
-  }
-  // encodeURIComponent et non URLSearchParams, qui écrit les espaces en « + ».
-  // Les virgules séparent les listes : laissées telles quelles, comme dans la doc.
-  const encode = (value: string) => encodeURIComponent(value).replaceAll('%2C', ',')
-  const query = Object.entries(params).map(([key, value]) => `${key}=${encode(value)}`)
-  return `com.HealthExport://automation?${query.join('&')}`
-}
+const MEASURES = [
+  { type: 'Poids', key: 'poids' },
+  { type: 'Pourcentage de masse grasse', key: 'graisse' },
+  { type: 'Nombre de pas', key: 'pas', extra: ', grouper par Jour' },
+]
 
 function CopyField({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false)
@@ -72,7 +54,6 @@ function CopyField({ label, value }: { label: string; value: string }) {
 export function AppleHealthSetup({ info }: { info: IntegrationInfo }) {
   const connect = useConnectIntegration()
   const token = connect.data?.token
-  const url = `${window.location.origin}/api/integrations/apple_health/ingest`
 
   if (!token) {
     return (
@@ -87,8 +68,8 @@ export function AppleHealthSetup({ info }: { info: IntegrationInfo }) {
           {info.helpLabel}
         </a>
         <p className="text-sm text-gray-500">
-          Ouvre cette page sur ton iPhone pour que le réglage se remplisse tout seul. Si un réglage existe déjà, il
-          cessera de fonctionner.
+          Ouvre cette page sur ton iPhone pour copier la clé directement. Si un raccourci existe déjà, il faudra y
+          remplacer l'ancienne clé.
         </p>
         {connect.error && (
           <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -101,56 +82,57 @@ export function AppleHealthSetup({ info }: { info: IntegrationInfo }) {
           disabled={connect.isPending}
           className="w-full btn-primary px-4 py-2.5"
         >
-          {connect.isPending ? 'Création…' : 'Créer le réglage'}
+          {connect.isPending ? 'Création…' : 'Créer la clé'}
         </button>
       </div>
     )
   }
 
-  const metricsLink = automationLink(url, token, {
-    name: 'Omni Eye mesures',
-    datatype: 'healthMetrics',
-    format: 'json',
-    exportversion: 'v2',
-    metrics: METRICS.join(','),
-    aggregatedata: 'true',
-    interval: 'days',
-    aggregatesleep: 'true',
-  })
-  const workoutsLink = automationLink(url, token, {
-    name: 'Omni Eye séances',
-    datatype: 'workouts',
-    format: 'json',
-    exportversion: 'v2',
-    includeroutes: 'false',
-    includeworkoutmetadata: 'false',
-  })
-
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-gray-600">
-        Garde cette fenêtre ouverte : la clé ne sera plus affichée. Sur l'iPhone, ouvre les deux liens, vérifie que
-        chaque automatisation est activée, puis enregistre-la.
+    <div className="space-y-4 text-sm text-gray-600">
+      <p>La clé ne sera plus affichée après la fermeture de cette fenêtre : copie-la d'abord dans l'app Notes.</p>
+      <CopyField label="Adresse" value={`${window.location.origin}/api/integrations/apple_health/ingest`} />
+      <CopyField label="Clé (en-tête Authorization)" value={`Bearer ${token}`} />
+
+      <p>
+        Dans l'app Raccourcis, crée un raccourci avec les actions ci-dessous. Les noms peuvent varier un peu selon ta
+        version d'iOS.
       </p>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <a href={metricsLink} className="btn-primary px-4 py-2.5 text-center">
-          1. Ajouter les mesures
-        </a>
-        <a href={workoutsLink} className="btn-primary px-4 py-2.5 text-center">
-          2. Ajouter les séances
-        </a>
-      </div>
-      <p className="text-sm text-gray-500">
-        Pour tester, touche « Run Now » dans Health Auto Export. « Manual Upload » envoie l'historique.
+      <ol className="list-decimal space-y-3 pl-5">
+        {MEASURES.map(({ type, key, extra }) => (
+          <li key={key}>
+            <strong className="font-medium text-gray-900">{type}</strong>
+            <ul className="mt-1 list-disc space-y-1 pl-4">
+              <li>
+                « Rechercher des échantillons de santé » : type {type}, date de début dans les 7 derniers jours
+                {extra}.
+              </li>
+              <li>« Répéter avec chaque » sur ces échantillons.</li>
+              <li>
+                Dans la boucle, « Texte » : <code>Date de début|Valeur</code>, deux variables de l'élément répété. Date
+                au format ISO 8601, heure comprise.
+              </li>
+            </ul>
+          </li>
+        ))}
+        <li>
+          <strong className="font-medium text-gray-900">Envoi</strong>
+          <ul className="mt-1 list-disc space-y-1 pl-4">
+            <li>« Obtenir le contenu de l'URL » avec l'adresse, méthode POST.</li>
+            <li>
+              En-tête <code>Authorization</code> : la clé copiée.
+            </li>
+            <li>
+              Corps JSON, trois champs Texte nommés <code>poids</code>, <code>graisse</code> et <code>pas</code>. Mets
+              dans chacun les « Résultats de la répétition » de sa boucle.
+            </li>
+          </ul>
+        </li>
+      </ol>
+      <p>
+        Lance-le une fois et autorise l'accès à Santé. Puis, dans l'onglet Automatisation, choisis App, FitGo, « Est
+        fermé » et l'exécution immédiate : chaque pesée partira toute seule. L'iPhone doit être déverrouillé.
       </p>
-      <details className="text-sm text-gray-500">
-        <summary className="cursor-pointer font-medium text-gray-700">Réglage à la main</summary>
-        <div className="mt-3 space-y-3">
-          <CopyField label="Adresse" value={url} />
-          <CopyField label="En-tête Authorization" value={`Bearer ${token}`} />
-          <p>Format JSON version 2, données résumées par jour, sur les 7 jours précédents.</p>
-        </div>
-      </details>
     </div>
   )
 }

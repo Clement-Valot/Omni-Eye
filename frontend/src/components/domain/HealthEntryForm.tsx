@@ -12,7 +12,6 @@ export interface HealthMetrics {
   weightKg?: number
   bodyFatPct?: number
   steps?: number
-  restingHr?: number
   energyLevel?: number // 1 (très faible) à 5 (excellent)
 }
 

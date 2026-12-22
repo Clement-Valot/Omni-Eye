@@ -36,7 +36,6 @@ const HealthMetrics = z
     weightKg: z.number().finite().min(1).max(500).optional(),
     bodyFatPct: z.number().finite().min(1).max(80).optional(),
     steps: z.number().int().min(0).max(300_000).optional(),
-    restingHr: z.number().finite().min(20).max(220).optional(),
   })
   .strict()
   .refine((m) => Object.values(m).some((value) => value !== undefined), {

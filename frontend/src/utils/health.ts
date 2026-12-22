@@ -7,7 +7,6 @@ const PARTS: [key: string, format: (value: number) => string][] = [
   ['weightKg', (v) => `${formatNumber(v)} kg`],
   ['bodyFatPct', (v) => `${formatNumber(v)} % de masse grasse`],
   ['steps', (v) => `${formatNumber(v)} pas`],
-  ['restingHr', (v) => `${formatNumber(v)} bpm au repos`],
 ]
 
 // Mesures présentes d'une journée de santé, '' s'il n'y en a aucune.

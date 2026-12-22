@@ -184,9 +184,7 @@ export const integrationsService = {
 
     const { userId } = integration
     try {
-      const others = await db().integration.findMany({ where: { userId }, select: { provider: true } })
-      const entries = PUSH_CONNECTORS[provider].parse(payload, { connected: others.map((o) => o.provider) })
-      const result = await saveEntries(userId, provider, entries)
+      const result = await saveEntries(userId, provider, PUSH_CONNECTORS[provider].parse(payload))
       await db().integration.update({
         where: { id },
         data: { status: 'ACTIVE', lastError: null, lastSyncedAt: new Date() },

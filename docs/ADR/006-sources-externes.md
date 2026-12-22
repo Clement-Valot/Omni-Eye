@@ -29,14 +29,14 @@ d'applications sans aucun accès pour un particulier.
    reste synchronisable et est retentée chaque jour.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
-7. **Apple Health par envoi, pas par relecture.** Apple n'a pas d'API web :
-   l'app iPhone Health Auto Export poste ses données sur
+7. **Apple Health par envoi, pas par relecture.** Apple n'a pas d'API web : un
+   raccourci iOS poste poids, masse grasse et pas sur
    `POST /api/integrations/apple_health/ingest`, avec un jeton dédié. Ce jeton
    ne permet que d'écrire des mesures ; seule son empreinte SHA-256 est
    stockée, et refaire le réglage le révoque. FitGo arrive par ce canal.
-   Une journée = une entrée Santé, complétée au fil des envois.
-8. **Garmin prioritaire sur Apple Health** : s'il est connecté, le sommeil
-   d'Apple Health et les séances recopiées par Garmin sont écartés.
+   Alternative écartée : Health Auto Export, plus fiable mais payante.
+8. **Sommeil et séances restent à Garmin** : les lire aussi dans Apple Health
+   les compterait deux fois.
 9. **Les mesures de santé importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
 
@@ -49,7 +49,7 @@ d'applications sans aucun accès pour un particulier.
 - Une nuit saisie à la main et importée le même jour donne deux entrées.
 - Synchro séquentielle : à découper (Queues) au-delà d'une dizaine de sources.
 - Pas encore d'OAuth : à ajouter avec la première source qui l'exige.
-- Connecter Garmin après Apple Health laisse en double les nuits et séances
-  déjà reçues de l'iPhone.
-- Envois Apple Health plafonnés à 1 Mo : un long historique se découpe par
-  périodes dans « Manual Upload ».
+- Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un
+  déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
+  7 jours, un trou plus long est perdu.
+- Poids attendu en kilogrammes : une autre unité n'est pas détectée.
