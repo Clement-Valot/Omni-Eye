@@ -1,3 +1,4 @@
+import type { CalendarEvent } from '@/utils/ics'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { integrationsApi, type ConnectIntegrationInput } from '@/services/integrations'
 import type { IntegrationProvider } from '@/types'
@@ -11,7 +12,22 @@ export function useIntegrations() {
 }
 
 export function useAgenda() {
-  return useQuery({ queryKey: agendaKey, queryFn: integrationsApi.agenda, staleTime: 5 * 60_000 })
+  return useQuery({
+    queryKey: agendaKey,
+    queryFn: async () => {
+      const { connected, calendars } = await integrationsApi.agenda()
+      if (!connected) return { connected, names: [], eventsBetween: () => [] }
+      // Analyseur chargé seulement par ceux qui ont connecté un agenda.
+      const ics = await import('@/utils/ics')
+      const parsed = ics.parseCalendars(calendars)
+      return {
+        connected,
+        names: parsed.map((calendar) => calendar.name),
+        eventsBetween: (from: Date, to: Date): CalendarEvent[] => ics.eventsBetween(parsed, from, to),
+      }
+    },
+    staleTime: 5 * 60_000,
+  })
 }
 
 export function useConnectIntegration() {

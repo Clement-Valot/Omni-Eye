@@ -112,6 +112,7 @@ function IntegrationCard({
 export function IntegrationsPage() {
   const { data, isLoading, isError } = useIntegrations()
   const [connecting, setConnecting] = useState<IntegrationInfo | null>(null)
+  const firstSync = useSyncIntegration()
 
   return (
     <div className="space-y-6">
@@ -146,7 +147,15 @@ export function IntegrationsPage() {
         {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
         {connecting?.provider === 'linky' && <LinkySetup info={connecting} />}
         {connecting && connecting.fields.length > 0 && (
-          <IntegrationForm key={connecting.provider} info={connecting} onSuccess={() => setConnecting(null)} />
+          <IntegrationForm
+            key={connecting.provider}
+            info={connecting}
+            onSuccess={() => {
+              // Premier import sans attendre le cron ; un échec s'affiche sur la carte.
+              firstSync.mutate(connecting.provider)
+              setConnecting(null)
+            }}
+          />
         )}
       </Modal>
     </div>

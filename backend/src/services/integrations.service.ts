@@ -12,7 +12,7 @@ import {
   type PushProvider,
   type SyncSlot,
 } from '../integrations/registry'
-import { eventsFromState, type CalendarEvent } from '../integrations/googleCalendar'
+import { downloadCalendars } from '../integrations/googleCalendar'
 import type { ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -26,8 +26,6 @@ const INITIAL_WINDOW_DAYS = 30
 // Ensuite, une semaine est relue : montre synchronisée en retard, commits
 // poussés après coup, cron manqué.
 const OVERLAP_DAYS = 7
-// Un rendez-vous ajouté dans la journée doit apparaître sans attendre le cron.
-const CALENDAR_MAX_AGE_MS = 30 * 60_000
 
 // Champs exposés au front : ni identifiants (même chiffrés) ni curseur.
 const PUBLIC_FIELDS = {
@@ -40,8 +38,8 @@ const PUBLIC_FIELDS = {
 
 export interface Agenda {
   connected: boolean
-  events: CalendarEvent[]
-  error: string | null
+  // Un export iCal complet par agenda, analysé par le navigateur.
+  calendars: string[]
 }
 
 export interface SyncResult {
@@ -239,24 +237,15 @@ export const integrationsService = {
     return integration ? syncIntegration(integration) : null
   },
 
-  // Prochains rendez-vous, relus si la dernière lecture date. Une panne de
-  // Google laisse voir les derniers connus.
+  // Agendas relus en direct : rien n'est stocké.
   async agenda(userId: string): Promise<Agenda> {
-    const where = { userId_provider: { userId, provider: 'google_calendar' } }
-    let integration = await db().integration.findUnique({ where })
-    if (!integration) return { connected: false, events: [], error: null }
-
-    let error: string | null = null
-    if (Date.now() - (integration.lastSyncedAt?.getTime() ?? 0) > CALENDAR_MAX_AGE_MS) {
-      try {
-        await syncIntegration(integration)
-        integration = await db().integration.findUnique({ where })
-      } catch (err) {
-        console.error(`[integrations] google_calendar : ${err instanceof Error ? err.message : String(err)}`)
-        error = publicMessage(err)
-      }
-    }
-    return { connected: true, events: eventsFromState(integration?.state), error }
+    const provider: PullProvider = 'google_calendar'
+    const integration = await db().integration.findUnique({
+      where: { userId_provider: { userId, provider } },
+    })
+    if (!integration) return { connected: false, calendars: [] }
+    const credentials = await decryptJson(integration.encryptedCredentials, credentialsContext(userId, provider))
+    return { connected: true, calendars: await downloadCalendars(credentials) }
   },
 
   // Efface la clé et le curseur ; les entrées déjà importées restent.

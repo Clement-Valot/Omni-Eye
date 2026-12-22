@@ -160,21 +160,10 @@ export interface Aspsp {
 // ── Integrations (applications connectées, /api/integrations) ────────────────
 export type IntegrationProvider = 'garmin' | 'github' | 'google_calendar' | 'linky' | 'steam' | 'apple_health'
 
-export interface CalendarEvent {
-  id: string
-  title: string
-  location: string | null
-  allDay: boolean
-  // Journée entière : "YYYY-MM-DD", fin exclue. Sinon : instant ISO en UTC.
-  start: string
-  end: string
-}
-
-export interface Agenda {
+// Agendas tels que l'API les relaie : un export iCal complet chacun.
+export interface AgendaFeed {
   connected: boolean
-  events: CalendarEvent[]
-  // Dernière lecture en échec : `events` peut dater.
-  error: string | null
+  calendars: string[]
 }
 
 export interface Integration {

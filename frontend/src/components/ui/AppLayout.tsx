@@ -54,6 +54,10 @@ export function AppLayout() {
             <span>📊</span>
             Dashboard
           </NavLink>
+          <NavLink to="/agenda" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <span>📅</span>
+            Agenda
+          </NavLink>
           <NavLink
             to="/goals"
             data-accent="GOALS"

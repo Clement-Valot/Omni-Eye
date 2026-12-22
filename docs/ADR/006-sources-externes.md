@@ -51,9 +51,12 @@ d'applications sans aucun accès pour un particulier.
    des pas arrivent chaque jour, la série serait automatique.
 11. **Google Agenda par son adresse iCal secrète** : gratuit, en lecture seule,
     sans OAuth (une application OAuth en mode test perd son accès tous les
-    7 jours). Un rendez-vous à venir n'est pas une activité faite : rien ne va
-    dans `entries`, les 14 prochains jours vivent dans le curseur, relu après
-    30 minutes à l'ouverture du Dashboard.
+    7 jours). Un rendez-vous prévu n'est pas une activité faite : rien ne va
+    dans `entries`. Le Worker relaie l'export complet, le navigateur l'analyse
+    et déroule les répétitions de la période affichée : tout l'historique est
+    consultable sans copie en base ni calcul dans le Worker. En contrepartie,
+    l'agenda est retéléchargé en entier (au plus toutes les 5 minutes) et
+    n'est pas lisible quand Google est en panne.
 
 ## Dette assumée
 
@@ -68,6 +71,6 @@ d'applications sans aucun accès pour un particulier.
   déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
   7 jours, un trou plus long est perdu.
 - Linky dépend d'une automatisation de l'iPhone ; chaque envoi relit 7 jours.
-- Agenda : les dates ajoutées une à une à une récurrence (RDATE) sont ignorées,
-  et une invitation refusée s'affiche si Google la laisse dans l'export.
+- Agenda : une invitation refusée s'affiche si Google la laisse dans l'export,
+  et les pièces jointes ne sont pas affichées.
 - Poids attendu en kilogrammes : une autre unité n'est pas détectée.
