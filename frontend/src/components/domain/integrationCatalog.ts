@@ -38,7 +38,7 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     name: 'GitHub',
     accents: ['PERSONAL_DEVELOPMENT'],
     imports: 'Commits par projet et par jour',
-    help: 'Crée un jeton limité à la lecture. Pour compter les dépôts privés, donne-lui accès à leurs métadonnées et à leur contenu, en lecture seule.',
+    help: 'Crée un jeton à granularité fine : choisis les dépôts à suivre, publics ou privés, puis la permission « Contents » en lecture seule.',
     helpUrl: 'https://github.com/settings/personal-access-tokens/new',
     helpLabel: 'Créer le jeton GitHub',
     fields: [{ name: 'token', label: "Jeton d'accès personnel", placeholder: 'github_pat_…', secret: true }],

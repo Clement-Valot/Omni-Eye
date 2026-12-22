@@ -80,24 +80,21 @@ describe('garmin', () => {
 
 describe('github', () => {
   const context = { credentials: { token: 't' }, since, now, state: null }
+  const repo = (id: number, full_name: string, pushed_at = '2026-12-21T10:00:00Z') => ({ id, full_name, pushed_at })
+  const commit = (date: string) => ({ commit: { author: { date } } })
 
-  it('rend une entrée par dépôt et par jour', async () => {
-    stubFetch({
-      '/graphql': () =>
-        Response.json({
-          data: {
-            viewer: {
-              contributionsCollection: {
-                commitContributionsByRepository: [
-                  {
-                    repository: { databaseId: 9, nameWithOwner: 'moi/projet' },
-                    contributions: { nodes: [{ occurredAt: '2026-12-21T08:00:00Z', commitCount: 5 }] },
-                  },
-                ],
-              },
-            },
-          },
-        }),
+  it('compte les commits par dépôt et par jour de Paris', async () => {
+    const fetchMock = stubFetch({
+      '/user': () => Response.json({ login: 'moi' }),
+      '/user/repos': () =>
+        Response.json([repo(9, 'moi/projet'), repo(8, 'moi/vide'), repo(7, 'moi/ancien', '2026-01-01T00:00:00Z')]),
+      '/repos/moi/projet/commits': () =>
+        Response.json([
+          commit('2026-12-21T09:00:00Z'),
+          commit('2026-12-20T23:30:00Z'), // 0 h 30 le 21 à Paris
+          commit('2026-12-15T09:00:00Z'), // premier jour de la fenêtre, peut-être tronqué
+        ]),
+      '/repos/moi/vide/commits': () => new Response('{}', { status: 409 }),
     })
     const { entries } = await githubConnector.sync(context)
     expect(entries).toEqual([
@@ -105,16 +102,21 @@ describe('github', () => {
         domain: 'PERSONAL_DEVELOPMENT',
         externalId: 'commits:9:2026-12-21',
         date: '2026-12-21',
-        metrics: { commits: 5 },
+        metrics: { commits: 2 },
         defaults: { activity: 'moi/projet', category: 'project' },
       },
     ])
     expectStorable(entries)
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('ancien'))).toBe(false)
   })
 
-  it('traite une erreur GraphQL renvoyée en 200 comme un échec', async () => {
-    stubFetch({ '/graphql': () => Response.json({ data: null, errors: [{ message: 'nope' }] }) })
-    await expect(githubConnector.sync(context)).rejects.toMatchObject({ statusCode: 502 })
+  it('signale un jeton sans accès au contenu', async () => {
+    stubFetch({
+      '/user': () => Response.json({ login: 'moi' }),
+      '/user/repos': () => Response.json([repo(9, 'moi/projet')]),
+      '/repos/moi/projet/commits': () => new Response('', { status: 403 }),
+    })
+    await expect(githubConnector.sync(context)).rejects.toMatchObject({ statusCode: 422 })
   })
 })
 

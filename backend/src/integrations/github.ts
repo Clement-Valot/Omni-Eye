@@ -1,100 +1,101 @@
 // backend/src/integrations/github.ts
 //
-// GraphQL plutôt que REST : contributionsCollection rend directement les
-// commits par dépôt et par jour, dépôts privés compris si le jeton y a accès.
+// REST dépôt par dépôt plutôt que contributionsCollection (GraphQL) : celle-ci
+// n'inclut les dépôts privés qu'avec un jeton classique, dont l'accès aux
+// dépôts privés donne aussi l'écriture. Ici, un jeton à granularité fine en
+// lecture seule suffit. Contrepartie : seuls les dépôts couverts par le jeton
+// sont comptés, sur leur branche par défaut.
 import { z } from 'zod'
 import { externalFetch, unexpectedResponse } from './http'
-import type { Connector } from './types'
+import type { Connector, ExternalEntry } from './types'
 
 const SOURCE = 'GitHub'
+const PAGE_SIZE = 100
+// Un appel au moins par dépôt : borne le nombre de sous-requêtes du Worker.
+const MAX_REPOSITORIES = 30
+const MAX_COMMIT_PAGES = 5
 
 const CredentialsSchema = z.object({ token: z.string().trim().min(1).max(500) }).strict()
 type Credentials = z.infer<typeof CredentialsSchema>
 
-const LoginSchema = z.object({ data: z.object({ viewer: z.object({ login: z.string() }) }) })
+const UserSchema = z.object({ login: z.string() })
+const RepositoriesSchema = z.array(
+  z.object({ id: z.number(), full_name: z.string(), pushed_at: z.string().nullable() }),
+)
+const CommitsSchema = z.array(
+  z.object({ commit: z.object({ author: z.object({ date: z.string().datetime() }).nullable() }) }),
+)
 
-const CONTRIBUTIONS_QUERY = `query ($from: DateTime!, $to: DateTime!) {
-  viewer {
-    contributionsCollection(from: $from, to: $to) {
-      commitContributionsByRepository(maxRepositories: 100) {
-        repository { databaseId nameWithOwner }
-        contributions(first: 100) { nodes { occurredAt commitCount } }
-      }
-    }
-  }
-}`
+const parisDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
 
-const ContributionsSchema = z.object({
-  data: z.object({
-    viewer: z.object({
-      contributionsCollection: z.object({
-        commitContributionsByRepository: z.array(
-          z.object({
-            repository: z.object({ databaseId: z.number(), nameWithOwner: z.string() }),
-            contributions: z.object({
-              nodes: z.array(z.object({ occurredAt: z.string(), commitCount: z.number().int() })),
-            }),
-          }),
-        ),
-      }),
-    }),
-  }),
-})
-
-async function query<T>(
-  token: string,
-  body: { query: string; variables?: Record<string, string> },
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const res = await externalFetch('https://api.github.com/graphql', {
+async function get<T>(token: string, path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
+  const res = await externalFetch(`https://api.github.com${path}?${new URLSearchParams(params)}`, {
     source: SOURCE,
-    method: 'POST',
+    acceptStatus: 409, // dépôt encore vide
     headers: {
       Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
+      Accept: 'application/vnd.github+json',
       'User-Agent': 'omni-eye', // exigé par GitHub
     },
-    body: JSON.stringify(body),
   })
-  // Une erreur GraphQL arrive en 200 avec `data: null` : le schéma la rejette.
-  const parsed = schema.safeParse(await res.json().catch(() => null))
+  const parsed = schema.safeParse(res.status === 409 ? [] : await res.json().catch(() => null))
   if (!parsed.success) throw unexpectedResponse(SOURCE)
   return parsed.data
+}
+
+async function commitsPerDay(token: string, repository: string, author: string, since: string) {
+  const days = new Map<string, number>()
+  for (let page = 1; page <= MAX_COMMIT_PAGES; page += 1) {
+    const commits = await get(
+      token,
+      `/repos/${repository}/commits`,
+      { author, since: `${since}T00:00:00Z`, per_page: String(PAGE_SIZE), page: String(page) },
+      CommitsSchema,
+    )
+    for (const { commit } of commits) {
+      if (!commit.author) continue
+      const day = parisDay.format(new Date(commit.author.date))
+      days.set(day, (days.get(day) ?? 0) + 1)
+    }
+    if (commits.length < PAGE_SIZE) break
+  }
+  return days
 }
 
 export const githubConnector: Connector<Credentials> = {
   credentialsSchema: CredentialsSchema,
 
   async verify({ token }) {
-    const { data } = await query(token, { query: '{ viewer { login } }' }, LoginSchema)
-    return data.viewer.login
+    return (await get(token, '/user', {}, UserSchema)).login
   },
 
-  async sync({ credentials, since, now }) {
-    const { data } = await query(
-      credentials.token,
-      {
-        query: CONTRIBUTIONS_QUERY,
-        variables: { from: `${since}T00:00:00Z`, to: now.toISOString() },
-      },
-      ContributionsSchema,
+  async sync({ credentials: { token }, since }) {
+    const { login } = await get(token, '/user', {}, UserSchema)
+    const repositories = await get(
+      token,
+      '/user/repos',
+      { sort: 'pushed', direction: 'desc', per_page: String(MAX_REPOSITORIES) },
+      RepositoriesSchema,
     )
 
-    const repositories = data.viewer.contributionsCollection.commitContributionsByRepository
-    return {
-      entries: repositories.flatMap(({ repository, contributions }) =>
-        contributions.nodes.map((node) => {
-          const date = node.occurredAt.slice(0, 10)
-          return {
-            domain: 'PERSONAL_DEVELOPMENT' as const,
-            // databaseId et non le nom : un dépôt renommé garde ses entrées.
-            externalId: `commits:${repository.databaseId}:${date}`,
-            date,
-            metrics: { commits: node.commitCount },
-            defaults: { activity: repository.nameWithOwner, category: 'project' },
-          }
-        }),
-      ),
+    const entries: ExternalEntry[] = []
+    for (const repository of repositories) {
+      if (!repository.pushed_at || repository.pushed_at.slice(0, 10) < since) continue
+      const days = await commitsPerDay(token, repository.full_name, login, since)
+      for (const [date, commits] of days) {
+        // Premier jour de la fenêtre peut-être tronqué : ne pas écraser un
+        // total complet par un total partiel.
+        if (date <= since) continue
+        entries.push({
+          domain: 'PERSONAL_DEVELOPMENT',
+          // id et non le nom : un dépôt renommé garde ses entrées.
+          externalId: `commits:${repository.id}:${date}`,
+          date,
+          metrics: { commits },
+          defaults: { activity: repository.full_name, category: 'project' },
+        })
+      }
     }
+    return { entries }
   },
 }
