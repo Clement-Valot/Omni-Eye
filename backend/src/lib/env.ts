@@ -21,6 +21,11 @@ const envSchema = z.object({
   // Clé privée RSA (PEM PKCS8) encodée en base64 — évite les soucis de saut
   // de ligne dans un secret multi-lignes.
   ENABLE_BANKING_PRIVATE_KEY_BASE64: z.string().min(1).optional(),
+  // Clé AES-256 (32 octets en base64, `openssl rand -base64 32`) chiffrant les
+  // identifiants des applications connectées. Optionnelle au démarrage, comme
+  // Enable Banking : seule la page Connexions en dépend. La perdre ou la
+  // changer oblige à reconnecter les applications, sans perte d'entrées.
+  INTEGRATIONS_ENCRYPTION_KEY: z.string().min(1).optional(),
   ENABLE_BANKING_API_BASE_URL: z.string().url().default('https://api.enablebanking.com'),
 })
 

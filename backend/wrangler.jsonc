@@ -25,6 +25,10 @@
   // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
   "workers_dev": true,
 
+  // Synchro quotidienne des applications connectées : 02:00 UTC, soit 3 h ou
+  // 4 h à Paris, quand la journée de la veille est terminée.
+  "triggers": { "crons": ["0 2 * * *"] },
+
   // Previews Workers Builds : chaque branche poussée (PR) obtient sa propre
   // URL. Les previews n'héritent d'aucune var ni binding : tout est redéclaré
   // ici. Choix assumé (app mono-utilisateur, pas de base de staging) : même

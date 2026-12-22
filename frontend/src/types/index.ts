@@ -71,6 +71,7 @@ export interface Entry {
   date: string // ISO date string
   metrics: Record<string, unknown>
   notes?: string
+  source: string | null // application d'origine, null pour une saisie manuelle
   createdAt: string
   updatedAt: string
 }
@@ -154,6 +155,22 @@ export interface Aspsp {
   name: string
   country: string
   logo?: string
+}
+
+// ── Integrations (applications connectées, /api/integrations) ────────────────
+export type IntegrationProvider = 'garmin' | 'github' | 'steam'
+
+export interface Integration {
+  provider: IntegrationProvider
+  accountLabel: string
+  status: 'ACTIVE' | 'ERROR'
+  lastSyncedAt: string | null
+  lastError: string | null
+}
+
+export interface IntegrationSyncResult {
+  created: number
+  updated: number
 }
 
 // ── Transactions (historique de paiements, tiré par sync() côté BankConnection) ──

@@ -1,0 +1,38 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { integrationsApi, type ConnectIntegrationInput } from '@/services/integrations'
+import type { IntegrationProvider } from '@/types'
+
+const integrationsKey = ['integrations'] as const
+
+export function useIntegrations() {
+  return useQuery({ queryKey: integrationsKey, queryFn: integrationsApi.list })
+}
+
+export function useConnectIntegration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: ConnectIntegrationInput) => integrationsApi.connect(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationsKey }),
+  })
+}
+
+export function useSyncIntegration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (provider: IntegrationProvider) => integrationsApi.sync(provider),
+    // onSettled : un échec change aussi le statut affiché, et a pu écrire une
+    // partie des entrées.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: integrationsKey })
+      void queryClient.invalidateQueries({ queryKey: ['entries'] })
+    },
+  })
+}
+
+export function useRemoveIntegration() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (provider: IntegrationProvider) => integrationsApi.remove(provider),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: integrationsKey }),
+  })
+}

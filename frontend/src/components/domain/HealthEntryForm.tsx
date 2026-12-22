@@ -8,7 +8,7 @@ import { localIsoDate } from '@/utils/date'
 export interface HealthMetrics {
   [key: string]: unknown
   sleepHours: number
-  energyLevel: number // 1 (très faible) à 5 (excellent)
+  energyLevel?: number // absent d'une nuit importée ; 1 (très faible) à 5 (excellent)
 }
 
 export function HealthEntryForm({

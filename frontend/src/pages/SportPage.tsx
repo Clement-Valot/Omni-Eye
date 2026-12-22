@@ -89,6 +89,8 @@ export function SportPage() {
             <>
               {formatDay(entry.date)}
               {metrics && ` · ${metrics.durationMin} min`}
+              {metrics?.distanceKm !== undefined && ` · ${formatNumber(metrics.distanceKm)} km`}
+              {metrics?.averageHr !== undefined && ` · ${metrics.averageHr} bpm`}
             </>
           )
         }}

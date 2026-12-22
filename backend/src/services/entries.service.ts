@@ -69,7 +69,12 @@ export const entriesService = {
 
     let metrics: Record<string, unknown> | undefined
     if (dto.metrics) {
-      const result = METRICS_SCHEMAS[existing.domain].safeParse(dto.metrics)
+      // Entrée importée : le formulaire ne renvoie que les champs qu'il connaît,
+      // on conserve les mesures de la source (distance, commits…).
+      const candidate = existing.source
+        ? { ...(existing.metrics as Record<string, unknown>), ...dto.metrics }
+        : dto.metrics
+      const result = METRICS_SCHEMAS[existing.domain].safeParse(candidate)
       if (!result.success) throw validationError(metricsIssues(result.error))
       metrics = result.data
     }

@@ -27,7 +27,7 @@ const ENERGY_BADGE: Record<number, string> = {
 }
 
 function asHealthMetrics(metrics: Entry['metrics']): HealthMetrics | null {
-  if (typeof metrics.sleepHours === 'number' && typeof metrics.energyLevel === 'number') {
+  if (typeof metrics.sleepHours === 'number') {
     return metrics as unknown as HealthMetrics
   }
   return null
@@ -87,7 +87,7 @@ export function HealthPage() {
         renderSecondary={(entry) => formatDay(entry.date)}
         renderBadge={(entry) => {
           const metrics = asHealthMetrics(entry.metrics)
-          if (!metrics) return null
+          if (metrics?.energyLevel === undefined) return null
           return (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${

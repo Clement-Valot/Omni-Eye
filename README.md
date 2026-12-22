@@ -22,6 +22,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [ ] Domaines restants : Santé, Nutrition, Développement personnel, Lecture, Loisirs, Finance, Appartement
 - [ ] API Goals (objectifs par domaine)
 - [x] Domaine Finance (saisie manuelle + agrégation Enable Banking)
+- [x] Page Connexions : Garmin, GitHub et Steam, synchro quotidienne ([ADR 006](docs/ADR/006-sources-externes.md))
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis
@@ -45,6 +46,7 @@ cp .env.example .env            # DIRECT_URL + connexion locale Hyperdrive
 cp .dev.vars.example .dev.vars  # vars du Worker en local
 npx prisma migrate deploy
 npm run dev                     # wrangler dev sur http://localhost:8787
+npm test                        # tests des connecteurs et du chiffrement
 ```
 
 ### Frontend
@@ -64,7 +66,8 @@ cd ../backend && npm run deploy       # wrangler deploy : front + API
 ```
 
 Secrets du Worker (une fois) : `npx wrangler secret put ENABLE_BANKING_APPLICATION_ID`
-et `ENABLE_BANKING_PRIVATE_KEY_BASE64`. Les migrations restent manuelles
+et `ENABLE_BANKING_PRIVATE_KEY_BASE64`,
+`INTEGRATIONS_ENCRYPTION_KEY` (`openssl rand -base64 32`). Les migrations restent manuelles
 (`npx prisma migrate deploy` depuis `backend/`).
 
 Comme c'est une app mono-utilisateur, il n'y a pas d'inscription : le compte se crée depuis le dashboard Supabase (Authentication → Users → Add user, avec "Auto Confirm User" coché).

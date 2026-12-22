@@ -5,9 +5,17 @@
 // qu'une clé de routage interne, rien n'écoute réellement sur le réseau.
 import { httpServerHandler } from 'cloudflare:node'
 import app from './app'
+import { runWithDb } from './lib/prisma'
+import { integrationsService } from './services/integrations.service'
 
 const PORT = 3000
 
 app.listen(PORT)
 
-export default httpServerHandler({ port: PORT })
+export default {
+  ...httpServerHandler({ port: PORT }),
+  // Synchro quotidienne des applications connectées (triggers.crons, wrangler.jsonc).
+  async scheduled() {
+    await runWithDb(() => integrationsService.syncAll())
+  },
+} satisfies ExportedHandler
