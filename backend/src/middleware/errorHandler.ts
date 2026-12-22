@@ -16,10 +16,14 @@ export function errorHandler(
   _next: NextFunction,
 ): void {
   const statusCode = err.statusCode ?? 500
-  const message = err.message ?? 'Internal server error'
+  // Sans statusCode, l'erreur n'est pas prévue (Prisma, réseau, bug) : son
+  // message peut décrire le schéma ou l'infra, il reste dans les logs.
+  const isUnexpected = err.statusCode === undefined
+  const message =
+    isUnexpected && env.NODE_ENV === 'production' ? 'Internal server error' : err.message
 
-  if (env.NODE_ENV !== 'production') {
-    console.error(`[${statusCode}] ${message}`, err.stack)
+  if (isUnexpected || env.NODE_ENV !== 'production') {
+    console.error(`[${statusCode}] ${err.message}`, err.stack)
   }
 
   res.status(statusCode).json({
