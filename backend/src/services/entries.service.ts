@@ -20,6 +20,8 @@ export const entriesService = {
     const where = {
       userId,
       ...(query.domain && { domain: query.domain }),
+      // `source <> x` écarterait aussi les saisies manuelles, dont la source est NULL.
+      ...(query.excludeSource && { OR: [{ source: null }, { source: { not: query.excludeSource } }] }),
       ...((query.from ?? query.to)
         ? {
             date: {

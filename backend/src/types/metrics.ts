@@ -99,8 +99,11 @@ const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'cr
   .extend({ rating: z.number().int().min(1).max(5).optional() })
   .strict()
 
-const ApartmentMetrics = activityMetrics(['cleaning', 'diy', 'improvement', 'tidying', 'admin'])
-  .extend({ cost: z.number().finite().min(0).max(1_000_000).optional() })
+const ApartmentMetrics = activityMetrics(['cleaning', 'diy', 'improvement', 'tidying', 'admin', 'energy'])
+  .extend({
+    cost: z.number().finite().min(0).max(1_000_000).optional(),
+    energyKwh: z.number().finite().min(0).max(10_000).optional(), // integrations/linky.ts
+  })
   .strict()
 
 export const METRICS_SCHEMAS: Record<Domain, z.ZodType<Record<string, unknown>>> = {

@@ -6,9 +6,11 @@ import {
   isProvider,
   isPushProvider,
   PUSH_CONNECTORS,
+  syncSlot,
   type Provider,
   type PullProvider,
   type PushProvider,
+  type SyncSlot,
 } from '../integrations/registry'
 import type { ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
@@ -235,9 +237,9 @@ export const integrationsService = {
 
   // Cron : une source en panne n'empêche pas les suivantes, et une connexion en
   // erreur est retentée chaque jour.
-  async syncAll(): Promise<void> {
+  async syncAll(slot: SyncSlot): Promise<void> {
     for (const integration of await db().integration.findMany()) {
-      if (isPushProvider(integration.provider)) continue
+      if (isPushProvider(integration.provider) || syncSlot(integration.provider) !== slot) continue
       try {
         const { created, updated } = await syncIntegration(integration)
         console.log(`[integrations] ${integration.provider} : ${created} créée(s), ${updated} mise(s) à jour`)

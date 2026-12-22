@@ -15,6 +15,7 @@ export interface ActivityMetrics {
   rating?: number // 1 à 5 (Loisirs)
   commits?: number // posé par la synchro GitHub (Développement)
   cost?: number // en euros (Appartement)
+  energyKwh?: number // posé par la synchro Linky (Appartement)
 }
 
 export type ActivityExtraField = 'rating' | 'cost'
@@ -97,7 +98,7 @@ export const APARTMENT_CONFIG: ActivityDomainConfig = {
   domain: 'APARTMENT',
   icon: '🏠',
   title: 'Appartement',
-  subtitle: 'Ménage, bricolage et améliorations',
+  subtitle: 'Ménage, bricolage, améliorations et électricité',
   formTitle: 'Nouvelle tâche',
   submitLabel: 'Enregistrer la tâche',
   listTitle: 'Tâches récentes',
@@ -110,6 +111,7 @@ export const APARTMENT_CONFIG: ActivityDomainConfig = {
     improvement: 'Amélioration',
     tidying: 'Rangement',
     admin: 'Administratif',
+    energy: 'Énergie',
   },
   defaultCategory: 'cleaning',
   categoryBadges: {
@@ -117,6 +119,7 @@ export const APARTMENT_CONFIG: ActivityDomainConfig = {
     diy: 'bg-amber-100 text-amber-700',
     improvement: 'bg-emerald-100 text-emerald-700',
     tidying: 'bg-indigo-100 text-indigo-700',
+    energy: 'bg-yellow-100 text-yellow-700',
   },
   extra: 'cost',
 }
