@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { AppVersion } from '@/components/ui/AppVersion'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
@@ -44,6 +45,7 @@ export function AppLayout() {
         <div className="flex min-h-16 items-center gap-2 border-b px-6 pt-[env(safe-area-inset-top)]">
           <img src="/favicon.svg" alt="" className="h-8 w-8" />
           <span className="text-xl font-bold text-gray-900">Omni Eye</span>
+          <AppVersion className="ml-auto" />
         </div>
 
         {/* Navigation */}
@@ -119,6 +121,7 @@ export function AppLayout() {
             </svg>
           </button>
           <span className="text-lg font-semibold">Omni Eye</span>
+          <AppVersion className="ml-auto pr-2" />
         </header>
 
         {/* Page outlet */}

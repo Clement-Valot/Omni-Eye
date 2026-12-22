@@ -1,6 +1,7 @@
 // frontend/src/pages/LoginPage.tsx
 import { FormEvent, useState } from 'react'
 import { Navigate } from 'react-router-dom'
+import { AppVersion } from '@/components/ui/AppVersion'
 import { useAuthStore } from '@/store/authStore'
 
 export function LoginPage() {
@@ -85,6 +86,10 @@ export function LoginPage() {
             </button>
           </form>
         </div>
+
+        <p className="mt-6 text-center">
+          <AppVersion />
+        </p>
       </div>
     </div>
   )

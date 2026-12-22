@@ -63,6 +63,9 @@ cd frontend && npm run build          # VITE_SUPABASE_* requis au build
 cd ../backend && npm run deploy       # wrangler deploy : front + API
 ```
 
+La version affichée (`0.<n>`) est calculée au build : `n` est le plus grand numéro de
+PR mergée dans l'historique git (`frontend/scripts/app-version.ts`). Rien à mettre à jour à la main.
+
 Secrets du Worker (une fois) : `npx wrangler secret put ENABLE_BANKING_APPLICATION_ID`
 et `ENABLE_BANKING_PRIVATE_KEY_BASE64`. Les migrations restent manuelles
 (`npx prisma migrate deploy` depuis `backend/`).

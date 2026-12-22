@@ -9,3 +9,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Injectée au build par Vite (`define`), cf. scripts/app-version.ts. */
+declare const __APP_VERSION__: string
