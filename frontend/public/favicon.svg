@@ -14,11 +14,11 @@
   <!-- Barre de progression en C : piste complète + remplissage à 75 % -->
   <g fill="none" stroke-width="20">
     <circle cx="256" cy="256" r="104" stroke="#2e2e2e"/>
-    <path d="M329.5 182.5A104 104 0 1 0 329.5 329.5" stroke="#38bdf8" stroke-linecap="round"/>
+    <path d="M329.5 182.5A104 104 0 1 0 329.5 329.5" stroke="#9ca3af" stroke-linecap="round"/>
   </g>
   <circle cx="256" cy="256" r="78" fill="#ffffff"/>
   <!-- Iris étoilé -->
-  <circle cx="264" cy="248" r="52" fill="#000000"/>
-  <path d="M280 215L283.7 228.3L297 232L283.7 235.7L280 249L276.3 235.7L263 232L276.3 228.3ZM246 250L248.6 259.4L258 262L248.6 264.6L246 274L243.4 264.6L234 262L243.4 259.4ZM282 265L283.8 271.2L290 273L283.8 274.8L282 281L280.2 274.8L274 273L280.2 271.2Z" fill="#ffffff"/>
-  <g fill="#ffffff"><circle cx="250" cy="228" r="4"/><circle cx="265" cy="253" r="3"/><circle cx="299" cy="254" r="3.5"/><circle cx="262" cy="284" r="3"/><circle cx="229" cy="243" r="3"/></g>
+  <circle cx="264" cy="248" r="38" fill="#000000"/>
+  <path d="M275 222L278.1 232.9L289 236L278.1 239.1L275 250L271.9 239.1L261 236L271.9 232.9ZM250 247L252.2 254.8L260 257L252.2 259.2L250 267L247.8 259.2L240 257L247.8 254.8ZM277 259L278.5 264.5L284 266L278.5 267.5L277 273L275.5 267.5L270 266L275.5 264.5Z" fill="#ffffff"/>
+  <g fill="#ffffff"><circle cx="252" cy="232" r="3.5"/><circle cx="290" cy="251" r="3"/><circle cx="262" cy="275" r="3"/></g>
 </svg>
