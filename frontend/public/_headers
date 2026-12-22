@@ -1,3 +1,15 @@
+# En-têtes de sécurité des assets (l'API pose les siens : middleware/securityHeaders.ts).
+# connect-src inclut les hôtes Google Fonts : le service worker les récupère par
+# fetch(), soumis à connect-src et non à style-src / font-src.
+# style-src 'unsafe-inline' : attributs style générés par React / Recharts.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://spznijatbfhynvfdazng.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
 

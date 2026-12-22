@@ -32,6 +32,9 @@
   // APP_URL reste celle de la prod : le callback Enable Banking n'est
   // whitelisté que pour elle, la connexion bancaire ne se teste qu'en prod.
   "previews": {
+    "ratelimits": [
+      { "name": "API_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 200, "period": 60 } }
+    ],
     "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "caacacac6dcc48f9b8de5f7fc43af000" }],
     "vars": {
       "NODE_ENV": "production",
@@ -45,6 +48,12 @@
   // En local, wrangler dev lit la chaîne de connexion dans la variable
   // CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE (cf. .env.example).
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "caacacac6dcc48f9b8de5f7fc43af000" }],
+
+  // Limite par IP sur /api/* (middleware/rateLimit.ts). Les règles WAF du
+  // dashboard exigent une zone (domaine propre) ; ce binding, non.
+  "ratelimits": [
+    { "name": "API_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 200, "period": 60 } }
+  ],
 
   // Valeurs non sensibles. Les secrets (ENABLE_BANKING_*) se posent avec
   // `npx wrangler secret put <NOM>`.
