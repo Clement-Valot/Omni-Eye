@@ -13,6 +13,7 @@ import bankConnectionsRouter from './routes/bankConnections'
 import transactionsRouter from './routes/transactions'
 import goalsRouter from './routes/goals'
 import statsRouter from './routes/stats'
+import integrationsRouter from './routes/integrations'
 
 const app = express()
 
@@ -28,6 +29,7 @@ app.use('/api/bank-connections', bankConnectionsRouter) // /callback public, le 
 app.use('/api/transactions', transactionsRouter) // authenticate est appliqué dans le router lui-même
 app.use('/api/goals', goalsRouter)
 app.use('/api/stats', statsRouter)
+app.use('/api/integrations', integrationsRouter)
 
 // ── Error handling ──────────────────────────────────────────────────────────
 app.use(notFound)

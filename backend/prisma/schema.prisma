@@ -38,10 +38,16 @@ model Entry {
   date      DateTime @db.Date // Date de l'activité (pas du créé)
   metrics   Json     // Structure variable selon le domaine
   notes     String?  // Champ libre optionnel
+  // Provenance d'une entrée synchronisée (services/integrations.service.ts).
+  // Nuls pour une saisie manuelle : Postgres ne compare pas les NULL entre eux,
+  // la contrainte d'unicité ne concerne donc que les entrées importées.
+  source     String? // ex: "garmin", "github", "steam"
+  externalId String? @map("external_id") // identifiant stable côté source
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@index([userId, domain])
+  @@unique([userId, source, externalId])
   @@index([userId, date])
   @@map("entries")
 }
@@ -125,4 +131,31 @@ model Transaction {
   @@unique([bankConnectionId, externalTransactionId])
   @@index([userId, date])
   @@map("transactions")
+}
+
+// ── Integrations (sources externes à clé d'API) ──────────────────────────────
+// Une ligne = une application externe connectée. `provider` est une chaîne et
+// non un enum : ajouter un connecteur (src/integrations/) ne demande pas de
+// migration. Les identifiants sont chiffrés par l'application (lib/crypto.ts) :
+// un dump de la base seul ne donne accès à aucun compte tiers.
+enum IntegrationStatus {
+  ACTIVE
+  ERROR // dernière synchro échouée (voir lastError) ; reste synchronisable
+}
+
+model Integration {
+  id                   String            @id @default(cuid())
+  userId               String            @map("user_id")
+  provider             String
+  accountLabel         String            @map("account_label")
+  encryptedCredentials String            @map("encrypted_credentials")
+  state                Json? // curseur propre au connecteur (ex: compteurs Steam)
+  status               IntegrationStatus @default(ACTIVE)
+  lastSyncedAt         DateTime?         @map("last_synced_at")
+  lastError            String?           @map("last_error")
+  createdAt            DateTime          @default(now()) @map("created_at")
+  updatedAt            DateTime          @updatedAt @map("updated_at")
+
+  @@unique([userId, provider])
+  @@map("integrations")
 }

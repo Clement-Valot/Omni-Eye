@@ -12,6 +12,10 @@ export interface SportMetrics {
   activity: string
   durationMin: number
   intensity: SportIntensity
+  // Posés par la synchro Garmin, non saisissables.
+  distanceKm?: number
+  calories?: number
+  averageHr?: number
 }
 
 const INTENSITY_LABELS: Record<SportIntensity, string> = {

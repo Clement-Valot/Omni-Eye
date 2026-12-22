@@ -61,6 +61,10 @@ export function AppLayout() {
             <span>🎯</span>
             Objectifs
           </NavLink>
+          <NavLink to="/integrations" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <span>🔌</span>
+            Connexions
+          </NavLink>
 
           <div className="my-3 px-3 text-xs font-semibold uppercase tracking-wider text-gray-400">
             Domaines

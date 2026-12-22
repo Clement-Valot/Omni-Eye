@@ -13,6 +13,7 @@ export interface ActivityMetrics {
   category: string
   durationMin?: number
   rating?: number // 1 à 5 (Loisirs)
+  commits?: number // posé par la synchro GitHub (Développement)
   cost?: number // en euros (Appartement)
 }
 

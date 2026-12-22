@@ -81,6 +81,7 @@ export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) 
           const m = asActivityMetrics(entry.metrics)
           const parts = [formatDay(entry.date)]
           if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
+          if (m?.commits !== undefined) parts.push(`${m.commits} commit${m.commits > 1 ? 's' : ''}`)
           if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
           if (m?.cost !== undefined) parts.push(euro.format(m.cost))
           return parts.join(' · ')

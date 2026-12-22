@@ -6,6 +6,7 @@
     "dev": "wrangler dev",
     "build": "prisma generate && wrangler deploy --dry-run --outdir dist",
     "typecheck": "prisma generate && wrangler types && tsc --noEmit",
+    "test": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
@@ -27,6 +28,7 @@
     "dotenv": "^16.4.5",
     "prisma": "^7.10.1",
     "typescript": "^5.4.5",
+    "vitest": "^3.2.7",
     "wrangler": "^4.176.0"
   }
 }

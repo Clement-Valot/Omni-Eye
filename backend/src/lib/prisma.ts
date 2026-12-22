@@ -37,6 +37,16 @@ export function prismaScope(_req: Request, res: Response, next: NextFunction): v
   storage.run(scope, () => next())
 }
 
+// Même scope pour le code exécuté hors requête HTTP (cron, cf. worker.ts).
+export async function runWithDb<T>(fn: () => Promise<T>): Promise<T> {
+  const scope: RequestDbScope = {}
+  try {
+    return await storage.run(scope, fn)
+  } finally {
+    await scope.client?.$disconnect()
+  }
+}
+
 export function db(): PrismaClient {
   const scope = storage.getStore()
   if (!scope) {

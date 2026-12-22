@@ -19,13 +19,18 @@ const SportMetrics = z
     activity: label,
     durationMin: minutes,
     intensity: z.enum(['low', 'medium', 'high']),
+    // Mesures posées par la synchro Garmin (integrations/garmin.ts).
+    distanceKm: z.number().finite().min(0).max(2000).optional(),
+    calories: z.number().finite().min(0).max(20000).optional(),
+    averageHr: z.number().finite().min(20).max(260).optional(),
   })
   .strict()
 
 const HealthMetrics = z
   .object({
     sleepHours: z.number().finite().min(0).max(24),
-    energyLevel: z.number().int().min(1).max(5),
+    // Ressenti : absent d'une nuit importée tant que l'utilisateur ne l'ajoute pas.
+    energyLevel: z.number().int().min(1).max(5).optional(),
   })
   .strict()
 
@@ -70,7 +75,9 @@ function activityMetrics<const C extends readonly [string, ...string[]]>(categor
   })
 }
 
-const PersonalDevelopmentMetrics = activityMetrics(['course', 'practice', 'project', 'content']).strict()
+const PersonalDevelopmentMetrics = activityMetrics(['course', 'practice', 'project', 'content'])
+  .extend({ commits: z.number().int().positive().max(100_000).optional() }) // integrations/github.ts
+  .strict()
 
 const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'creative', 'other'])
   .extend({ rating: z.number().int().min(1).max(5).optional() })

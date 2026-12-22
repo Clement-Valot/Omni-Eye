@@ -13,6 +13,7 @@ import { PrivacyPage } from '@/pages/PrivacyPage'
 import { TermsPage } from '@/pages/TermsPage'
 import { GoalsPage } from '@/pages/GoalsPage'
 import { PersonalDevelopmentPage } from '@/pages/PersonalDevelopmentPage'
+import { IntegrationsPage } from '@/pages/IntegrationsPage'
 import { ActivityDomainPage } from '@/pages/ActivityDomainPage'
 import { APARTMENT_CONFIG, LEISURE_CONFIG } from '@/components/domain/activityDomains'
 import { AppLayout } from '@/components/ui/AppLayout'
@@ -51,6 +52,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="goals" element={<GoalsPage />} />
+          <Route path="integrations" element={<IntegrationsPage />} />
           <Route path="sport" element={<SportPage />} />
           <Route path="health" element={<HealthPage />} />
           <Route path="nutrition" element={<NutritionPage />} />

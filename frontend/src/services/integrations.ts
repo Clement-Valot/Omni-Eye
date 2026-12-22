@@ -1,0 +1,28 @@
+import { api } from './api'
+import type { Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
+
+export interface ConnectIntegrationInput {
+  provider: IntegrationProvider
+  credentials: Record<string, string>
+}
+
+export const integrationsApi = {
+  list: async (): Promise<Integration[]> => {
+    const { data } = await api.get<{ data: Integration[] }>('/api/integrations')
+    return data.data
+  },
+
+  connect: async ({ provider, credentials }: ConnectIntegrationInput): Promise<Integration> => {
+    const { data } = await api.put<{ data: Integration }>(`/api/integrations/${provider}`, { credentials })
+    return data.data
+  },
+
+  sync: async (provider: IntegrationProvider): Promise<IntegrationSyncResult> => {
+    const { data } = await api.post<{ data: IntegrationSyncResult }>(`/api/integrations/${provider}/sync`)
+    return data.data
+  },
+
+  remove: async (provider: IntegrationProvider): Promise<void> => {
+    await api.delete(`/api/integrations/${provider}`)
+  },
+}
