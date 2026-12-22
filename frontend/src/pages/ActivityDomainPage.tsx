@@ -119,6 +119,7 @@ export function ActivityDomainPage({ config }: { config: ActivityDomainConfig })
   return (
     <div className="space-y-6">
       <PageHeader
+        accent={config.domain}
         title={`${config.icon} ${config.title}`}
         subtitle={config.subtitle}
         actionLabel="Nouvelle entrée"

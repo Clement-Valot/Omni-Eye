@@ -30,7 +30,7 @@ export function LoginPage() {
       <div className="w-full max-w-md">
         {/* Header */}
         <div className="mb-8 text-center">
-          <span className="text-5xl">👁️</span>
+          <img src="/favicon.svg" alt="" className="mx-auto h-16 w-16" />
           <h1 className="mt-4 text-3xl font-bold text-gray-900">Omni Eye</h1>
           <p className="mt-2 text-sm text-gray-500">Suivi de vie — accès privé</p>
         </div>

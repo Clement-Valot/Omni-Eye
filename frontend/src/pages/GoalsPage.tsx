@@ -20,6 +20,7 @@ export function GoalsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        accent="GOALS"
         title="🎯 Objectifs"
         subtitle="Ta feuille de route, tous domaines confondus"
         actionLabel="Nouvel objectif"

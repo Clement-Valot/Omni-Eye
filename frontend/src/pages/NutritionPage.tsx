@@ -45,6 +45,7 @@ export function NutritionPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        accent="NUTRITION"
         title="🥗 Nutrition"
         subtitle="Suivi des repas, calories et hydratation"
         actionLabel="Nouvelle entrée"

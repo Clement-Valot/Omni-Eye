@@ -6,8 +6,8 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
-  return `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-100'
+  return `mb-1 flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+    isActive ? 'bg-accent/25 text-gray-900' : 'text-gray-600 hover:bg-gray-100'
   }`
 }
 
@@ -40,18 +40,23 @@ export function AppLayout() {
       >
         {/* Logo */}
         <div className="flex min-h-16 items-center gap-2 border-b px-6 pt-[env(safe-area-inset-top)]">
-          <span className="text-2xl">👁️</span>
+          <img src="/favicon.svg" alt="" className="h-8 w-8" />
           <span className="text-xl font-bold text-gray-900">Omni Eye</span>
         </div>
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin">
           <NavLink to="/dashboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <span>📊</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">📊</span>
             Dashboard
           </NavLink>
-          <NavLink to="/goals" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <span>🎯</span>
+          <NavLink
+            to="/goals"
+            data-accent="GOALS"
+            onClick={() => setSidebarOpen(false)}
+            className={navLinkClass}
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">🎯</span>
             Objectifs
           </NavLink>
 
@@ -63,10 +68,13 @@ export function AppLayout() {
             <NavLink
               key={domain}
               to={DOMAIN_PATHS[domain]}
+              data-accent={domain}
               onClick={() => setSidebarOpen(false)}
               className={navLinkClass}
             >
-              <span>{DOMAIN_ICONS[domain]}</span>
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-accent/40">
+                {DOMAIN_ICONS[domain]}
+              </span>
               {DOMAIN_LABELS[domain]}
             </NavLink>
           ))}

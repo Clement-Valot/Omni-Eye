@@ -10,6 +10,9 @@ export type Domain =
   | 'FINANCE'
   | 'APARTMENT'
 
+// Clé de couleur d'un onglet (attribut data-accent, teintes dans index.css).
+export type Accent = Domain | 'GOALS'
+
 export const DOMAIN_LABELS: Record<Domain, string> = {
   SPORT: 'Sport',
   HEALTH: 'Santé',

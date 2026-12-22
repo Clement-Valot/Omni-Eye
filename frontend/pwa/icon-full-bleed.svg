@@ -1,7 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="0" fill="#0284c7"/>
-  <path d="M96 256C160 156 352 156 416 256C352 356 160 356 96 256Z" fill="#ffffff"/>
-  <circle cx="256" cy="256" r="70" fill="#0369a1"/>
-  <circle cx="256" cy="256" r="30" fill="#082f49"/>
-  <circle cx="280" cy="232" r="13" fill="#ffffff"/>
+  <!-- Une teinte par onglet, mêmes valeurs que [data-accent] dans src/index.css -->
+  <rect width="512" height="512" rx="0" fill="#000000"/>
+  <g fill="none" stroke-width="60">
+    <path d="M273.8 111.1A146 146 0 0 1 345.9 141.0" stroke="#f9a8d4"/><!-- Développement -->
+    <path d="M371.0 166.1A146 146 0 0 1 400.9 238.2" stroke="#f87171"/><!-- Santé -->
+    <path d="M400.9 273.8A146 146 0 0 1 371.0 345.9" stroke="#fdba74"/><!-- Sport -->
+    <path d="M345.9 371.0A146 146 0 0 1 273.8 400.9" stroke="#fde047"/><!-- Finance -->
+    <path d="M238.2 400.9A146 146 0 0 1 166.1 371.0" stroke="#86efac"/><!-- Nutrition -->
+    <path d="M141.0 345.9A146 146 0 0 1 111.1 273.8" stroke="#7dd3fc"/><!-- Loisirs -->
+    <path d="M111.1 238.2A146 146 0 0 1 141.0 166.1" stroke="#c4b5fd"/><!-- Objectifs -->
+    <path d="M166.1 141.0A146 146 0 0 1 238.2 111.1" stroke="#b58863"/><!-- Appartement -->
+  </g>
+  <circle cx="256" cy="256" r="74" fill="#ffffff"/>
+  <circle cx="280" cy="232" r="22" fill="#000000"/>
 </svg>
