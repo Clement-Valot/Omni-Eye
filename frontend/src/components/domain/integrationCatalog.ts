@@ -19,6 +19,7 @@ export interface IntegrationInfo {
   help: string
   helpUrl: string
   helpLabel: string
+  // Vide : l'application envoie elle-même ses données (AppleHealthSetup).
   fields: IntegrationField[]
 }
 
@@ -27,11 +28,21 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     provider: 'garmin',
     name: 'Garmin Connect',
     accents: ['SPORT', 'HEALTH'],
-    imports: 'Activités sportives et durée de sommeil',
+    imports: 'Séances, sommeil, pas, body battery, stress, fréquence cardiaque, calories et minutes intensives',
     help: 'Crée une clé personnelle dans Garmin Connect. Choisis la plus longue durée : Garmin la limite à un an.',
     helpUrl: 'https://developer.garmin.com/gc-developer-program/personal/personal-api/',
     helpLabel: 'Créer la clé Garmin',
     fields: [{ name: 'apiKey', label: 'Clé API personnelle', secret: true }],
+  },
+  {
+    provider: 'apple_health',
+    name: 'Apple Health et FitGo',
+    accents: ['HEALTH'],
+    imports: 'Poids et masse grasse',
+    help: "Apple n'ouvre Santé qu'aux apps de l'iPhone. Un raccourci gratuit lit tes mesures et les envoie ici. FitGo passe par le même chemin, s'il est autorisé à écrire dans Santé.",
+    helpUrl: 'https://support.apple.com/fr-fr/guide/shortcuts/welcome/ios',
+    helpLabel: "Guide de l'app Raccourcis",
+    fields: [],
   },
   {
     provider: 'github',

@@ -1,6 +1,6 @@
 # ADR 006 — Connecteurs vers des applications externes
 
-Date : 2026-12-22 · Statut : proposé (005 est réservé par la PR 12)
+Date : 2026-12-22 · Statut : accepté
 
 ## Contexte
 
@@ -29,6 +29,18 @@ d'applications sans aucun accès pour un particulier.
    reste synchronisable et est retentée chaque jour.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
+7. **Apple Health par envoi, pas par relecture.** Apple n'a pas d'API web : un
+   raccourci iOS poste poids et masse grasse sur
+   `POST /api/integrations/apple_health/ingest`, avec un jeton dédié. Ce jeton
+   ne permet que d'écrire des mesures ; seule son empreinte SHA-256 est
+   stockée, et refaire le réglage le révoque. FitGo arrive par ce canal.
+   Alternative écartée : Health Auto Export, plus fiable mais payante.
+8. **Garmin fournit tout le reste** : pas, body battery, sommeil, fréquence
+   cardiaque, calories, stress, minutes intensives et séances. Aucune
+   action de Raccourcis trouvée pour lire les séances. Une journée Garmin = une entrée Santé ;
+   la journée en cours est écartée tant qu'elle n'est pas finie.
+9. **Les mesures de santé importées ne comptent pas dans la série de jours** :
+   des pas arrivent chaque jour, la série serait automatique.
 
 ## Dette assumée
 
@@ -39,3 +51,7 @@ d'applications sans aucun accès pour un particulier.
 - Une nuit saisie à la main et importée le même jour donne deux entrées.
 - Synchro séquentielle : à découper (Queues) au-delà d'une dizaine de sources.
 - Pas encore d'OAuth : à ajouter avec la première source qui l'exige.
+- Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un
+  déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
+  7 jours, un trou plus long est perdu.
+- Poids attendu en kilogrammes : une autre unité n'est pas détectée.

@@ -2,6 +2,7 @@
 import { Router } from 'express'
 import {
   connectIntegration,
+  ingestIntegration,
   listIntegrations,
   removeIntegration,
   syncIntegration,
@@ -11,6 +12,9 @@ import { validate } from '../middleware/validate'
 import { ConnectIntegrationSchema } from '../types/integration'
 
 const router = Router()
+
+// Avant `authenticate` : protégé par le jeton d'envoi, pas par une session.
+router.post('/:provider/ingest', ingestIntegration)
 
 router.use(authenticate)
 

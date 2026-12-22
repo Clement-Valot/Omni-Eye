@@ -7,8 +7,9 @@ import { localIsoDate } from '@/utils/date'
 
 export interface HealthMetrics {
   [key: string]: unknown
-  sleepHours: number
-  energyLevel?: number // absent d'une nuit importée ; 1 (très faible) à 5 (excellent)
+  // Tout est facultatif sur une journée importée.
+  sleepHours?: number
+  energyLevel?: number // 1 (très faible) à 5 (excellent)
 }
 
 export function HealthEntryForm({
@@ -32,13 +33,13 @@ export function HealthEntryForm({
     e.preventDefault()
     setError(null)
 
-    const hours = Number(sleepHours)
-    if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
+    const hours = sleepHours === '' ? undefined : Number(sleepHours)
+    if (hours !== undefined && (!Number.isFinite(hours) || hours < 0 || hours > 24)) {
       setError('Les heures de sommeil doivent être un nombre entre 0 et 24')
       return
     }
 
-    const metrics: HealthMetrics = { sleepHours: hours, energyLevel }
+    const metrics: HealthMetrics = { ...(hours !== undefined && { sleepHours: hours }), energyLevel }
 
     try {
       await saveEntry.save({
@@ -86,8 +87,9 @@ export function HealthEntryForm({
             type="number"
             min={0}
             max={24}
-            step={0.5}
-            required
+            step={0.1}
+            // Une journée importée peut n'avoir que des pas ou une pesée.
+            required={!entry?.source}
             value={sleepHours}
             onChange={(e) => setSleepHours(e.target.value)}
             placeholder="7.5"

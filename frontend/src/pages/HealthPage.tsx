@@ -9,6 +9,7 @@ import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
 import { formatNumber } from '@/utils/format'
+import { healthDetails, healthSummary } from '@/utils/health'
 
 const ENERGY_LABELS: Record<number, string> = {
   1: 'Très faible',
@@ -24,13 +25,6 @@ const ENERGY_BADGE: Record<number, string> = {
   3: 'bg-gray-100 text-gray-600',
   4: 'bg-lime-100 text-lime-700',
   5: 'bg-emerald-100 text-emerald-700',
-}
-
-function asHealthMetrics(metrics: Entry['metrics']): HealthMetrics | null {
-  if (typeof metrics.sleepHours === 'number') {
-    return metrics as unknown as HealthMetrics
-  }
-  return null
 }
 
 const HEALTH_TRENDS: TrendDefinition[] = [
@@ -51,6 +45,67 @@ const HEALTH_TRENDS: TrendDefinition[] = [
     formatValue: (v) => `${formatNumber(v)} / 5`,
     yDomain: [1, 5],
   },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Poids moyen par ${unit}`,
+    spec: { kind: 'avg', metric: 'weightKg' },
+    kind: 'line',
+    seriesLabel: 'Poids',
+    formatValue: (v) => `${formatNumber(v)} kg`,
+    // L'axe suit les valeurs : partir de zéro écraserait les variations.
+    yDomain: ['auto', 'auto'],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Pas par ${unit}`,
+    spec: { kind: 'sum', metric: 'steps' },
+    kind: 'bar',
+    seriesLabel: 'Pas',
+    formatValue: (v) => `${formatNumber(v)} pas`,
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Body battery au plus haut par ${unit}`,
+    spec: { kind: 'avg', metric: 'bodyBatteryMax' },
+    kind: 'line',
+    seriesLabel: 'Body battery',
+    formatValue: (v) => `${formatNumber(v)} / 100`,
+    yDomain: [0, 100],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Stress moyen par ${unit}`,
+    spec: { kind: 'avg', metric: 'stress' },
+    kind: 'line',
+    seriesLabel: 'Stress',
+    formatValue: (v) => `${formatNumber(v)} / 100`,
+    yDomain: [0, 100],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Fréquence cardiaque au repos par ${unit}`,
+    spec: { kind: 'avg', metric: 'restingHr' },
+    kind: 'line',
+    seriesLabel: 'Repos',
+    formatValue: (v) => `${formatNumber(v)} bpm`,
+    yDomain: ['auto', 'auto'],
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Minutes intensives par ${unit}`,
+    spec: { kind: 'sum', metric: 'intensityMinutes' },
+    kind: 'bar',
+    seriesLabel: 'Minutes intensives',
+    formatValue: (v) => `${formatNumber(v)} min`,
+  },
+  {
+    domain: 'HEALTH',
+    title: (unit) => `Calories brûlées par ${unit}`,
+    spec: { kind: 'sum', metric: 'caloriesBurned' },
+    kind: 'bar',
+    seriesLabel: 'Calories',
+    formatValue: (v) => `${formatNumber(v)} kcal`,
+  },
 ]
 
 export function HealthPage() {
@@ -64,7 +119,7 @@ export function HealthPage() {
       <PageHeader
         accent="HEALTH"
         title="❤️ Santé"
-        subtitle="Suivi du sommeil, de l'énergie et du bien-être"
+        subtitle="Suivi du sommeil, de la récupération, du poids et de l'activité"
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
@@ -80,14 +135,13 @@ export function HealthPage() {
         isDeleting={deleteEntry.isPending}
         onEdit={setEditing}
         emptyLabel="Aucune entrée enregistrée"
-        renderPrimary={(entry) => {
-          const metrics = asHealthMetrics(entry.metrics)
-          return metrics ? `${metrics.sleepHours} h de sommeil` : '—'
-        }}
-        renderSecondary={(entry) => formatDay(entry.date)}
+        renderPrimary={(entry) => healthSummary(entry.metrics) || healthDetails(entry.metrics) || '—'}
+        renderSecondary={(entry) =>
+          [formatDay(entry.date), healthDetails(entry.metrics)].filter(Boolean).join(' · ')
+        }
         renderBadge={(entry) => {
-          const metrics = asHealthMetrics(entry.metrics)
-          if (metrics?.energyLevel === undefined) return null
+          const metrics = entry.metrics as HealthMetrics
+          if (metrics.energyLevel === undefined) return null
           return (
             <span
               className={`rounded-full px-2 py-0.5 text-xs font-medium ${

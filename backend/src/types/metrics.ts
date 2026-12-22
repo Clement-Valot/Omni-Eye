@@ -28,11 +28,27 @@ const SportMetrics = z
 
 const HealthMetrics = z
   .object({
-    sleepHours: z.number().finite().min(0).max(24),
-    // Ressenti : absent d'une nuit importée tant que l'utilisateur ne l'ajoute pas.
+    // Tout est facultatif : une journée importée peut n'avoir que des pas, ou
+    // qu'une pesée. Le ressenti est toujours ajouté à la main.
+    sleepHours: z.number().finite().min(0).max(24).optional(),
     energyLevel: z.number().int().min(1).max(5).optional(),
+    // Mesures posées par Apple Health (integrations/appleHealth.ts).
+    weightKg: z.number().finite().min(1).max(500).optional(),
+    bodyFatPct: z.number().finite().min(1).max(80).optional(),
+    // Mesures posées par Garmin (integrations/garmin.ts).
+    steps: z.number().int().min(0).max(300_000).optional(),
+    caloriesBurned: z.number().int().min(0).max(30_000).optional(),
+    restingHr: z.number().int().min(0).max(260).optional(),
+    maxHr: z.number().int().min(0).max(260).optional(),
+    stress: z.number().int().min(0).max(100).optional(),
+    bodyBatteryMax: z.number().int().min(0).max(100).optional(),
+    bodyBatteryMin: z.number().int().min(0).max(100).optional(),
+    intensityMinutes: z.number().int().min(0).max(2880).optional(),
   })
   .strict()
+  .refine((m) => Object.values(m).some((value) => value !== undefined), {
+    message: 'at least one measure is required',
+  })
 
 const NutritionMetrics = z
   .object({
