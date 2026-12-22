@@ -7,7 +7,9 @@ import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return `mb-1 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-    isActive ? 'bg-brand-50 text-brand-700' : 'text-gray-600 hover:bg-gray-100'
+    isActive
+      ? 'bg-accent/45 text-gray-900 ring-2 ring-inset ring-accent'
+      : 'bg-accent/25 text-gray-700 hover:bg-accent/40'
   }`
 }
 
@@ -40,7 +42,7 @@ export function AppLayout() {
       >
         {/* Logo */}
         <div className="flex min-h-16 items-center gap-2 border-b px-6 pt-[env(safe-area-inset-top)]">
-          <span className="text-2xl">👁️</span>
+          <img src="/favicon.svg" alt="" className="h-8 w-8" />
           <span className="text-xl font-bold text-gray-900">Omni Eye</span>
         </div>
 
@@ -50,7 +52,12 @@ export function AppLayout() {
             <span>📊</span>
             Dashboard
           </NavLink>
-          <NavLink to="/goals" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+          <NavLink
+            to="/goals"
+            data-accent="GOALS"
+            onClick={() => setSidebarOpen(false)}
+            className={navLinkClass}
+          >
             <span>🎯</span>
             Objectifs
           </NavLink>
@@ -63,6 +70,7 @@ export function AppLayout() {
             <NavLink
               key={domain}
               to={DOMAIN_PATHS[domain]}
+              data-accent={domain}
               onClick={() => setSidebarOpen(false)}
               className={navLinkClass}
             >

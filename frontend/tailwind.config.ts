@@ -89,6 +89,8 @@ export default {
       colors: {
         ...Object.fromEntries(Object.keys(PALETTES).map((name) => [name, varPalette(name)])),
         surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        // Couleur de l'onglet courant : posée par [data-accent] (src/index.css).
+        accent: 'rgb(var(--c-accent) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],

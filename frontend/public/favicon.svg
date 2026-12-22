@@ -1,7 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0284c7"/>
-  <path d="M96 256C160 156 352 156 416 256C352 356 160 356 96 256Z" fill="#ffffff"/>
-  <circle cx="256" cy="256" r="70" fill="#0369a1"/>
-  <circle cx="256" cy="256" r="30" fill="#082f49"/>
-  <circle cx="280" cy="232" r="13" fill="#ffffff"/>
+  <!-- Une teinte par onglet, mêmes valeurs que [data-accent] dans src/index.css -->
+  <rect width="512" height="512" rx="112" fill="#000000"/>
+  <g fill="none" stroke-width="54">
+    <path d="M262.9 97.2A159 159 0 0 1 363.4 138.8" stroke="#f9a8d4"/><!-- Développement -->
+    <path d="M373.2 148.6A159 159 0 0 1 414.8 249.1" stroke="#f87171"/><!-- Santé -->
+    <path d="M414.8 262.9A159 159 0 0 1 373.2 363.4" stroke="#fdba74"/><!-- Sport -->
+    <path d="M363.4 373.2A159 159 0 0 1 262.9 414.8" stroke="#fde047"/><!-- Finance -->
+    <path d="M249.1 414.8A159 159 0 0 1 148.6 373.2" stroke="#86efac"/><!-- Nutrition -->
+    <path d="M138.8 363.4A159 159 0 0 1 97.2 262.9" stroke="#7dd3fc"/><!-- Loisirs -->
+    <path d="M97.2 249.1A159 159 0 0 1 138.8 148.6" stroke="#c4b5fd"/><!-- Objectifs -->
+    <path d="M148.6 138.8A159 159 0 0 1 249.1 97.2" stroke="#b58863"/><!-- Appartement -->
+  </g>
+  <!-- Barre de progression en C : piste complète + remplissage à 75 % -->
+  <g fill="none" stroke-width="20">
+    <circle cx="256" cy="256" r="104" stroke="#2e2e2e"/>
+    <path d="M329.5 182.5A104 104 0 1 0 329.5 329.5" stroke="#9ca3af" stroke-linecap="round"/>
+  </g>
+  <circle cx="256" cy="256" r="78" fill="#ffffff"/>
+  <!-- Iris étoilé -->
+  <circle cx="280" cy="232" r="27" fill="#000000"/>
+  <path d="M287 213L289.4 221.6L298 224L289.4 226.4L287 235L284.6 226.4L276 224L284.6 221.6ZM270 230L271.8 236.2L278 238L271.8 239.8L270 246L268.2 239.8L262 238L268.2 236.2ZM289 239.5L290.2 243.8L294.5 245L290.2 246.2L289 250.5L287.8 246.2L283.5 245L287.8 243.8Z" fill="#ffffff"/>
+  <g fill="#ffffff"><circle cx="271" cy="221" r="2.5"/><circle cx="279" cy="250" r="2"/></g>
 </svg>

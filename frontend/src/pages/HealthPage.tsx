@@ -62,6 +62,7 @@ export function HealthPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        accent="HEALTH"
         title="❤️ Santé"
         subtitle="Suivi du sommeil, de l'énergie et du bien-être"
         actionLabel="Nouvelle entrée"

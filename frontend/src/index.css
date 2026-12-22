@@ -13,6 +13,24 @@
   }
 }
 
+/* ── Couleur dédiée par onglet ─────────────────────────────────────────────
+   Un attribut data-accent (type Accent) fixe la teinte de tout le sous-arbre,
+   exposée en classes bg-accent, ring-accent… Mêmes teintes que les segments
+   du logo (public/favicon.svg). Pastels : pour fonds et contours seulement,
+   jamais pour du texte (contraste insuffisant sur fond clair). */
+@layer base {
+  :root { --c-accent: 156 163 175; }
+  [data-accent='PERSONAL_DEVELOPMENT'],
+  [data-accent='READING'] { --c-accent: 249 168 212; }
+  [data-accent='HEALTH'] { --c-accent: 248 113 113; }
+  [data-accent='SPORT'] { --c-accent: 253 186 116; }
+  [data-accent='FINANCE'] { --c-accent: 253 224 71; }
+  [data-accent='NUTRITION'] { --c-accent: 134 239 172; }
+  [data-accent='LEISURE'] { --c-accent: 125 211 252; }
+  [data-accent='GOALS'] { --c-accent: 196 181 253; }
+  [data-accent='APARTMENT'] { --c-accent: 181 136 99; }
+}
+
 @layer components {
   /* Champ de formulaire standard. text-base (16 px) sur mobile : en dessous,
      Safari iOS zoome automatiquement la page au focus du champ. */

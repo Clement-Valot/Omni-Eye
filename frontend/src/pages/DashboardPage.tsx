@@ -200,14 +200,15 @@ export function DashboardPage() {
               <Link
                 key={domain}
                 to={DOMAIN_PATHS[domain]}
-                className="group flex flex-col gap-3 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100 transition-all hover:shadow-md hover:ring-brand-200"
+                data-accent={domain}
+                className="flex flex-col gap-3 rounded-xl bg-accent/30 p-5 shadow-sm ring-1 ring-accent/50 transition-all hover:shadow-md hover:ring-accent"
               >
                 <span className="text-3xl">{DOMAIN_ICONS[domain]}</span>
                 <div>
-                  <p className="text-sm font-semibold text-gray-800 group-hover:text-brand-700">
+                  <p className="text-sm font-semibold text-gray-800">
                     {DOMAIN_LABELS[domain]}
                   </p>
-                  <p className={`mt-1 text-xs ${count > 0 ? 'text-gray-500' : 'text-gray-400'}`}>
+                  <p className="mt-1 text-xs text-gray-600">
                     {isLoading
                       ? '…'
                       : count > 0

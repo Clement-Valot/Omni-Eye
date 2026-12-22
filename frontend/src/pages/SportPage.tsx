@@ -64,6 +64,7 @@ export function SportPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        accent="SPORT"
         title="🏃 Sport"
         subtitle="Suivi des séances d'activité physique"
         actionLabel="Nouvelle entrée"

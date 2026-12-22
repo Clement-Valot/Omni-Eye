@@ -75,6 +75,7 @@ export function PersonalDevelopmentPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        accent="PERSONAL_DEVELOPMENT"
         title="🧠 Développement personnel"
         subtitle="Compétences, apprentissage et lecture"
         actionLabel="Nouvelle entrée"
