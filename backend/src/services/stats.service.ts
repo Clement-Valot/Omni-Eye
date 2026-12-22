@@ -56,9 +56,9 @@ export const statsService = {
       where: {
         userId,
         date: { gte: from, lte: todayDate },
-        // Pas et sommeil arrivent seuls chaque jour : les compter rendrait la
-        // série automatique.
-        NOT: { domain: 'HEALTH', source: { not: null } },
+        // Pas, sommeil et électricité arrivent seuls chaque jour : les compter
+        // rendrait la série automatique.
+        NOT: { source: { not: null }, OR: [{ domain: 'HEALTH' }, { source: 'linky' }] },
       },
       select: { date: true },
       distinct: ['date'],

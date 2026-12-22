@@ -46,6 +46,14 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
       seriesLabel: 'Dépenses',
       formatValue: (v) => formatCurrency(v, 'EUR'),
     })
+    definitions.push({
+      domain: config.domain,
+      title: (unit) => `Électricité par ${unit}`,
+      spec: { kind: 'sum', metric: 'energyKwh' },
+      kind: 'bar',
+      seriesLabel: 'Électricité',
+      formatValue: (v) => `${formatNumber(v)} kWh`,
+    })
   } else {
     definitions.push({
       domain: config.domain,
@@ -61,7 +69,8 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
 
 // Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
 export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
-  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50 })
+  // Un relevé d'électricité par jour noierait les tâches : il n'est que dans la courbe.
+  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: 'linky' })
   const deleteEntry = useDeleteEntry()
   const [editing, setEditing] = useState<Entry | null>(null)
 

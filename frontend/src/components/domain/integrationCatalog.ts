@@ -55,6 +55,16 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     fields: [{ name: 'token', label: "Jeton d'accès personnel", placeholder: 'github_pat_…', secret: true }],
   },
   {
+    provider: 'linky',
+    name: 'Linky (TotalEnergies)',
+    accents: ['APARTMENT'],
+    imports: "Consommation d'électricité par jour",
+    help: "Active d'abord la collecte de ta consommation horaire dans ton compte Enedis. Donne ensuite ton accord sur Conso API, un service gratuit et indépendant qui relaie Enedis, et copie le jeton affiché. Fonctionne avec tous les fournisseurs.",
+    helpUrl: 'https://conso.boris.sh',
+    helpLabel: 'Obtenir le jeton Conso API',
+    fields: [{ name: 'token', label: 'Jeton Conso API', secret: true }],
+  },
+  {
     provider: 'steam',
     name: 'Steam',
     accents: ['LEISURE'],

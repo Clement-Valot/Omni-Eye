@@ -158,7 +158,7 @@ export interface Aspsp {
 }
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
-export type IntegrationProvider = 'garmin' | 'github' | 'steam' | 'apple_health'
+export type IntegrationProvider = 'garmin' | 'github' | 'linky' | 'steam' | 'apple_health'
 
 export interface Integration {
   provider: IntegrationProvider

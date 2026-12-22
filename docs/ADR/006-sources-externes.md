@@ -25,7 +25,8 @@ d'applications sans aucun accès pour un particulier.
    du Worker, contexte utilisateur + application authentifié). La table
    `integrations` n'est accessible ni à `anon` ni à `authenticated`.
    Alternative écartée : Supabase Vault, dont la clé vit à côté des données.
-5. **Cron quotidien dans le même Worker** (02:00 UTC). Une connexion en erreur
+5. **Crons quotidiens dans le même Worker** : 02:00 UTC, et 07:41 UTC pour
+   Garmin et Linky, dont les données de la nuit arrivent le matin. Une connexion en erreur
    reste synchronisable et est retentée chaque jour.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
@@ -39,7 +40,13 @@ d'applications sans aucun accès pour un particulier.
    cardiaque, calories, stress, minutes intensives et séances. Aucune
    action de Raccourcis trouvée pour lire les séances. Une journée Garmin = une entrée Santé ;
    la journée en cours est écartée tant qu'elle n'est pas finie.
-9. **Les mesures de santé importées ne comptent pas dans la série de jours** :
+9. **Linky par Conso API** (conso.boris.sh), gratuit et open source : Enedis
+   n'ouvre ses API qu'aux entreprises. Le jeton passe par ce tiers, qui dit ne
+   rien stocker ; l'accord se révoque dans le compte Enedis. Une synchro à moins
+   de 6 h de la précédente ne rappelle pas le service.
+   Alternative écartée : MyElectricalData, plus lent. Siemens Home Connect est
+   écarté : son contrat développeur exclut les consommateurs.
+10. **Les mesures de santé et d'électricité importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
 
 ## Dette assumée
@@ -54,4 +61,6 @@ d'applications sans aucun accès pour un particulier.
 - Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un
   déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
   7 jours, un trou plus long est perdu.
+- Conso API bloque par adresse IP, et un Worker partage la sienne : un abus
+  venu d'ailleurs peut couper Linky. L'erreur est alors affichée telle quelle.
 - Poids attendu en kilogrammes : une autre unité n'est pas détectée.

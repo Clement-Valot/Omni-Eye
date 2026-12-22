@@ -31,7 +31,7 @@ const parisDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
 async function get<T>(token: string, path: string, params: Record<string, string>, schema: z.ZodType<T>): Promise<T> {
   const res = await externalFetch(`https://api.github.com${path}?${new URLSearchParams(params)}`, {
     source: SOURCE,
-    acceptStatus: 409, // dépôt encore vide
+    acceptStatus: [409], // dépôt encore vide
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',

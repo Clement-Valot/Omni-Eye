@@ -25,9 +25,12 @@
   // et APP_URL doit suivre (+ callback Enable Banking à re-whitelister).
   "workers_dev": true,
 
-  // Synchro quotidienne des applications connectées : 02:00 UTC, soit 3 h ou
-  // 4 h à Paris, quand la journée de la veille est terminée.
-  "triggers": { "crons": ["0 2 * * *"] },
+  // Synchro quotidienne des applications connectées (syncSlot, registry.ts) :
+  // - 02:00 UTC (3 h ou 4 h à Paris), quand la journée de la veille est finie ;
+  // - 07:41 UTC (8 h 41 ou 9 h 41), quand la nuit et le relevé Linky sont
+  //   disponibles. Minute quelconque, comme le demande Conso API.
+  // Le second est aussi écrit dans src/worker.ts.
+  "triggers": { "crons": ["0 2 * * *", "41 7 * * *"] },
 
   // Previews Workers Builds : chaque branche poussée (PR) obtient sa propre
   // URL. Les previews n'héritent d'aucune var ni binding : tout est redéclaré

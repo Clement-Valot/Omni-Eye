@@ -1,11 +1,12 @@
 // frontend/src/services/entries.ts
 import { api } from './api'
-import type { ApiResponse, CreateEntryInput, Domain, Entry, UpdateEntryInput } from '@/types'
+import type { ApiResponse, CreateEntryInput, Domain, Entry, IntegrationProvider, UpdateEntryInput } from '@/types'
 
 export interface EntriesQuery {
   domain?: Domain
   from?: string
   to?: string
+  excludeSource?: IntegrationProvider
   limit?: number
   offset?: number
 }

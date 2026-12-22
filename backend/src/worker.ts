@@ -9,13 +9,15 @@ import { runWithDb } from './lib/prisma'
 import { integrationsService } from './services/integrations.service'
 
 const PORT = 3000
+// Doit rester identique au second cron de wrangler.jsonc.
+const MORNING_CRON = '41 7 * * *'
 
 app.listen(PORT)
 
 export default {
   ...httpServerHandler({ port: PORT }),
   // Synchro quotidienne des applications connectées (triggers.crons, wrangler.jsonc).
-  async scheduled() {
-    await runWithDb(() => integrationsService.syncAll())
+  async scheduled({ cron }) {
+    await runWithDb(() => integrationsService.syncAll(cron === MORNING_CRON ? 'morning' : 'night'))
   },
 } satisfies ExportedHandler

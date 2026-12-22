@@ -115,7 +115,7 @@ export function IntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">🔌 Connexions</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Tes applications sont lues chaque nuit, sans jamais être modifiées. Les clés sont chiffrées.
+          Tes applications sont lues chaque jour, sans jamais être modifiées. Les clés sont chiffrées.
         </p>
       </div>
 

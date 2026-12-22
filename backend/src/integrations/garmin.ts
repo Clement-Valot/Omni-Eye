@@ -192,7 +192,7 @@ export const garminConnector: Connector<Credentials> = {
     const days = new Map<string, Record<string, number>>()
     const today = parisDay.format(now)
     for (const summary of summaries.data ?? []) {
-      // Journée en cours écartée : à 3 h du matin, elle afficherait 40 pas.
+      // Journée en cours écartée : au moment du cron, elle n'aurait que quelques pas.
       if (!summary.calendarDate || summary.calendarDate >= today) continue
       days.set(summary.calendarDate, toDayMetrics(summary))
     }
