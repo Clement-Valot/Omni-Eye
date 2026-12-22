@@ -1,6 +1,15 @@
 // backend/src/services/integrations.service.ts
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { Prisma, type Integration } from '../generated/prisma/client'
-import { CONNECTORS, isProvider, type Provider } from '../integrations/registry'
+import {
+  CONNECTORS,
+  isProvider,
+  isPushProvider,
+  PUSH_CONNECTORS,
+  type Provider,
+  type PullProvider,
+  type PushProvider,
+} from '../integrations/registry'
 import type { ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -31,6 +40,18 @@ export interface SyncResult {
 
 function credentialsContext(userId: string, provider: string): string {
   return `${userId}:${provider}`
+}
+
+// Jeton d'envoi : aléatoire sur 256 bits, donc une empreinte simple suffit (pas
+// besoin d'un hachage lent, fait pour les mots de passe). Il ne permet que
+// d'écrire des mesures, jamais de lire.
+function hashToken(secret: string): string {
+  return `sha256.${createHash('sha256').update(secret).digest('hex')}`
+}
+
+function sameHash(a: string, b: string): boolean {
+  const [left, right] = [Buffer.from(a), Buffer.from(b)]
+  return left.length === right.length && timingSafeEqual(left, right)
 }
 
 function windowStart(lastSyncedAt: Date | null, now: Date): string {
@@ -94,7 +115,9 @@ async function saveEntries(userId: string, source: Provider, incoming: ExternalE
 async function syncIntegration(integration: Integration): Promise<SyncResult> {
   const { id, userId, provider } = integration
   try {
-    if (!isProvider(provider)) throw appError(`Connecteur inconnu : ${provider}`, 409)
+    if (!isProvider(provider) || isPushProvider(provider)) {
+      throw appError(`Connecteur inconnu : ${provider}`, 409)
+    }
     const now = new Date()
     const output = await CONNECTORS[provider].sync({
       credentials: await decryptJson(integration.encryptedCredentials, credentialsContext(userId, provider)),
@@ -133,9 +156,51 @@ export const integrationsService = {
     })
   },
 
+  // Connecte une source qui envoie ses données. Le jeton n'est rendu qu'ici :
+  // seule son empreinte est stockée, et en recréer un invalide le précédent.
+  async connectPush(userId: string, provider: PushProvider) {
+    const secret = randomBytes(32).toString('base64url')
+    const data = {
+      accountLabel: PUSH_CONNECTORS[provider].accountLabel,
+      encryptedCredentials: hashToken(secret),
+      status: 'ACTIVE' as const,
+      lastError: null,
+    }
+    const { id, ...integration } = await db().integration.upsert({
+      where: { userId_provider: { userId, provider } },
+      create: { userId, provider, ...data },
+      update: data,
+      select: { id: true, ...PUBLIC_FIELDS },
+    })
+    return { ...integration, token: `${id}.${secret}` }
+  },
+
+  // null : jeton refusé, sans dire si la connexion existe.
+  async ingest(provider: PushProvider, token: string, payload: unknown): Promise<SyncResult | null> {
+    const [id, secret] = token.split('.')
+    if (!id || !secret) return null
+    const integration = await db().integration.findFirst({ where: { id, provider } })
+    if (!integration || !sameHash(integration.encryptedCredentials, hashToken(secret))) return null
+
+    const { userId } = integration
+    try {
+      const others = await db().integration.findMany({ where: { userId }, select: { provider: true } })
+      const entries = PUSH_CONNECTORS[provider].parse(payload, { connected: others.map((o) => o.provider) })
+      const result = await saveEntries(userId, provider, entries)
+      await db().integration.update({
+        where: { id },
+        data: { status: 'ACTIVE', lastError: null, lastSyncedAt: new Date() },
+      })
+      return result
+    } catch (err) {
+      await db().integration.update({ where: { id }, data: { status: 'ERROR', lastError: publicMessage(err) } })
+      throw err
+    }
+  },
+
   // Connecte, ou remplace la clé d'une application déjà connectée. Rien n'est
   // enregistré tant que la source n'a pas accepté les identifiants.
-  async connect(userId: string, provider: Provider, credentials: Record<string, string>) {
+  async connect(userId: string, provider: PullProvider, credentials: Record<string, string>) {
     const connector = CONNECTORS[provider]
     const parsed = connector.parseCredentials(credentials)
     if (!parsed.success) {
@@ -157,7 +222,7 @@ export const integrationsService = {
     })
   },
 
-  async sync(userId: string, provider: Provider): Promise<SyncResult | null> {
+  async sync(userId: string, provider: PullProvider): Promise<SyncResult | null> {
     const integration = await db().integration.findUnique({
       where: { userId_provider: { userId, provider } },
     })
@@ -174,6 +239,7 @@ export const integrationsService = {
   // erreur est retentée chaque jour.
   async syncAll(): Promise<void> {
     for (const integration of await db().integration.findMany()) {
+      if (isPushProvider(integration.provider)) continue
       try {
         const { created, updated } = await syncIntegration(integration)
         console.log(`[integrations] ${integration.provider} : ${created} créée(s), ${updated} mise(s) à jour`)

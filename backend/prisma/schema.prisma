@@ -137,7 +137,9 @@ model Transaction {
 // Une ligne = une application externe connectée. `provider` est une chaîne et
 // non un enum : ajouter un connecteur (src/integrations/) ne demande pas de
 // migration. Les identifiants sont chiffrés par l'application (lib/crypto.ts) :
-// un dump de la base seul ne donne accès à aucun compte tiers.
+// un dump de la base seul ne donne accès à aucun compte tiers. Pour une source
+// qui envoie ses données (Apple Health), encrypted_credentials contient
+// l'empreinte SHA-256 du jeton d'envoi.
 enum IntegrationStatus {
   ACTIVE
   ERROR // dernière synchro échouée (voir lastError) ; reste synchronisable

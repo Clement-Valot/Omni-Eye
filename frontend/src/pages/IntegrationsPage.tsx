@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
 import { IntegrationForm } from '@/components/domain/IntegrationForm'
 import { INTEGRATIONS, type IntegrationInfo } from '@/components/domain/integrationCatalog'
 import { Modal } from '@/components/ui/Modal'
@@ -19,6 +20,7 @@ function IntegrationCard({
 }) {
   const sync = useSyncIntegration()
   const remove = useRemoveIntegration()
+  const isPush = info.fields.length === 0
   const failure = sync.error?.message ?? remove.error?.message ?? integration?.lastError
 
   return (
@@ -48,8 +50,10 @@ function IntegrationCard({
         <p className="break-words text-xs text-gray-500">
           {integration.accountLabel} ·{' '}
           {integration.lastSyncedAt
-            ? `dernière synchro le ${new Date(integration.lastSyncedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
-            : 'jamais synchronisé'}
+            ? `${isPush ? 'dernier envoi' : 'dernière synchro'} le ${new Date(integration.lastSyncedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
+            : isPush
+              ? 'aucun envoi reçu'
+              : 'jamais synchronisé'}
         </p>
       )}
 
@@ -69,16 +73,18 @@ function IntegrationCard({
       <div className="mt-auto flex flex-wrap gap-2">
         {integration ? (
           <>
-            <button
-              type="button"
-              onClick={() => sync.mutate(info.provider)}
-              disabled={sync.isPending}
-              className="btn-primary px-3 py-1.5"
-            >
-              {sync.isPending ? 'Synchronisation…' : 'Synchroniser'}
-            </button>
+            {!isPush && (
+              <button
+                type="button"
+                onClick={() => sync.mutate(info.provider)}
+                disabled={sync.isPending}
+                className="btn-primary px-3 py-1.5"
+              >
+                {sync.isPending ? 'Synchronisation…' : 'Synchroniser'}
+              </button>
+            )}
             <button type="button" onClick={onConnect} className={SECONDARY_BUTTON}>
-              Changer la clé
+              {isPush ? 'Refaire le réglage' : 'Changer la clé'}
             </button>
             <button
               type="button"
@@ -109,7 +115,7 @@ export function IntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">🔌 Connexions</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Tes applications sont relues chaque nuit, en lecture seule. Les clés sont chiffrées.
+          Tes applications sont lues chaque nuit, sans jamais être modifiées. Les clés sont chiffrées.
         </p>
       </div>
 
@@ -134,7 +140,8 @@ export function IntegrationsPage() {
         onClose={() => setConnecting(null)}
         title={connecting ? `Connecter ${connecting.name}` : ''}
       >
-        {connecting && (
+        {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
+        {connecting && connecting.provider !== 'apple_health' && (
           <IntegrationForm key={connecting.provider} info={connecting} onSuccess={() => setConnecting(null)} />
         )}
       </Modal>

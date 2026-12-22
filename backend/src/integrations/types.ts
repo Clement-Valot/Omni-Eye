@@ -39,3 +39,12 @@ export interface Connector<C> {
   verify(credentials: C): Promise<string>
   sync(context: SyncContext<C>): Promise<SyncOutput>
 }
+
+// Source qui envoie elle-même ses données (POST /:provider/ingest) au lieu
+// d'être relue : pas d'identifiants, mais un jeton d'envoi créé à la connexion.
+export interface PushConnector {
+  accountLabel: string
+  // `connected` : applications branchées du même utilisateur, pour écarter ce
+  // qu'une source directe fournit déjà.
+  parse(payload: unknown, context: { connected: string[] }): ExternalEntry[]
+}

@@ -45,7 +45,7 @@ interface BalanceRow {
 }
 
 export const statsService = {
-  // Nombre de jours consécutifs avec au moins une entrée (tous domaines),
+  // Nombre de jours consécutifs avec au moins une entrée (hors mesures de santé importées),
   // en remontant depuis `today`. Une journée en cours sans entrée ne casse
   // pas la série : on repart d'hier dans ce cas.
   async streak(userId: string, today: string): Promise<{ current: number; activeToday: boolean }> {
@@ -53,7 +53,13 @@ export const statsService = {
     const from = new Date(todayDate.getTime() - (STREAK_WINDOW_DAYS - 1) * DAY_MS)
 
     const rows = await db().entry.findMany({
-      where: { userId, date: { gte: from, lte: todayDate } },
+      where: {
+        userId,
+        date: { gte: from, lte: todayDate },
+        // Pas et sommeil arrivent seuls chaque jour : les compter rendrait la
+        // série automatique.
+        NOT: { domain: 'HEALTH', source: { not: null } },
+      },
       select: { date: true },
       distinct: ['date'],
     })

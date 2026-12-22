@@ -2,10 +2,11 @@
 //
 // Ajouter une application = un fichier connecteur + une ligne ici + sa fiche
 // dans frontend/src/components/domain/integrationCatalog.ts.
+import { appleHealthConnector } from './appleHealth'
 import { garminConnector } from './garmin'
 import { githubConnector } from './github'
 import { steamConnector } from './steam'
-import type { Connector, SyncContext, SyncOutput } from './types'
+import type { Connector, PushConnector, SyncContext, SyncOutput } from './types'
 
 export interface RegisteredConnector {
   parseCredentials(raw: unknown): ReturnType<Connector<unknown>['credentialsSchema']['safeParse']>
@@ -24,15 +25,26 @@ function register<C>(connector: Connector<C>): RegisteredConnector {
   }
 }
 
-export const PROVIDERS = ['garmin', 'github', 'steam'] as const
-export type Provider = (typeof PROVIDERS)[number]
+const PULL_PROVIDERS = ['garmin', 'github', 'steam'] as const
+const PUSH_PROVIDERS = ['apple_health'] as const
+export type PullProvider = (typeof PULL_PROVIDERS)[number]
+export type PushProvider = (typeof PUSH_PROVIDERS)[number]
+export type Provider = PullProvider | PushProvider
 
-export const CONNECTORS: Record<Provider, RegisteredConnector> = {
+export const CONNECTORS: Record<PullProvider, RegisteredConnector> = {
   garmin: register(garminConnector),
   github: register(githubConnector),
   steam: register(steamConnector),
 }
 
+export const PUSH_CONNECTORS: Record<PushProvider, PushConnector> = {
+  apple_health: appleHealthConnector,
+}
+
+export function isPushProvider(value: string): value is PushProvider {
+  return (PUSH_PROVIDERS as readonly string[]).includes(value)
+}
+
 export function isProvider(value: string): value is Provider {
-  return (PROVIDERS as readonly string[]).includes(value)
+  return (PULL_PROVIDERS as readonly string[]).includes(value) || isPushProvider(value)
 }

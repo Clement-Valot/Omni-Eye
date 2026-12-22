@@ -9,6 +9,7 @@ import { TrendCard } from '@/components/charts/TrendCard'
 import { toSeries } from '@/components/charts/series'
 import { useTrends } from '@/hooks/useTrends'
 import { formatNumber } from '@/utils/format'
+import { healthSummary } from '@/utils/health'
 import { trendWindow } from '@/utils/trendRange'
 import { formatDay, localIsoDate } from '@/utils/date'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, type Domain, type Entry } from '@/types'
@@ -39,7 +40,7 @@ function entrySummary(entry: Entry): string {
     return metrics.finished === true ? `${metrics.book} (terminé)` : metrics.book
   }
   if (typeof metrics.meal === 'string') return metrics.meal
-  if (typeof metrics.sleepHours === 'number') return `Sommeil : ${metrics.sleepHours} h`
+  if (entry.domain === 'HEALTH') return healthSummary(metrics) || 'Entrée'
   if (typeof metrics.account === 'string' && typeof metrics.balance === 'number') {
     return `${metrics.account} : ${metrics.balance} ${metrics.currency ?? ''}`.trim()
   }

@@ -19,6 +19,7 @@ export interface IntegrationInfo {
   help: string
   helpUrl: string
   helpLabel: string
+  // Vide : l'application envoie elle-même ses données (AppleHealthSetup).
   fields: IntegrationField[]
 }
 
@@ -32,6 +33,16 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     helpUrl: 'https://developer.garmin.com/gc-developer-program/personal/personal-api/',
     helpLabel: 'Créer la clé Garmin',
     fields: [{ name: 'apiKey', label: 'Clé API personnelle', secret: true }],
+  },
+  {
+    provider: 'apple_health',
+    name: 'Apple Health et FitGo',
+    accents: ['HEALTH', 'SPORT'],
+    imports: 'Poids, masse grasse, pas, sommeil, pouls au repos et séances',
+    help: "Apple n'ouvre Santé qu'aux apps de l'iPhone. L'app Health Auto Export (version Premium) lit tes données et les envoie ici. FitGo passe par le même chemin, s'il est autorisé à écrire dans Santé.",
+    helpUrl: 'https://apps.apple.com/app/id1115567069',
+    helpLabel: 'Installer Health Auto Export',
+    fields: [],
   },
   {
     provider: 'github',

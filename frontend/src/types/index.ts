@@ -158,7 +158,7 @@ export interface Aspsp {
 }
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
-export type IntegrationProvider = 'garmin' | 'github' | 'steam'
+export type IntegrationProvider = 'garmin' | 'github' | 'steam' | 'apple_health'
 
 export interface Integration {
   provider: IntegrationProvider
@@ -167,6 +167,10 @@ export interface Integration {
   lastSyncedAt: string | null
   lastError: string | null
 }
+
+// `token` : jeton d'envoi, rendu une seule fois, pour les sources qui envoient
+// elles-mêmes leurs données.
+export type ConnectedIntegration = Integration & { token?: string }
 
 export interface IntegrationSyncResult {
   created: number
