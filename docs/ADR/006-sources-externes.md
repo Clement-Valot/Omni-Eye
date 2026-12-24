@@ -76,6 +76,13 @@ d'applications sans aucun accès pour un particulier.
     développeur gratuit. Une entrée par journée finie : moyenne, extrêmes,
     humidité. Le journal est lu une seule fois par jour, pour ménager le quota.
     Température et cycles ne comptent pas dans la série.
+15. **TV Time par sa sauvegarde JSON** (tv-time.org, sans API trouvée). Elle
+    ne contient que des identifiants TMDB : le navigateur demande les titres
+    français à Wikidata, gratuit et sans clé, plutôt qu'à TMDB, qui exige un
+    compte. La bibliothèque complète va dans `integrations.state` ; seuls les
+    visionnages datés deviennent des entrées. Un jour où plus de 15 titres sont
+    cochés est une reprise d'historique : ses dates sont écartées, pour ne pas
+    inventer une journée de 240 visionnages.
 
 ## Dette assumée
 
@@ -88,6 +95,8 @@ d'applications sans aucun accès pour un particulier.
 - Smart Life : l'essai gratuit d'IoT Core expire et se prolonge à la main ; la
   connexion passe alors en erreur avec la marche à suivre. La moyenne porte sur
   les relevés envoyés, sans pondération par leur durée.
+- TV Time : seul le dernier épisode vu de chaque série est exporté ; les autres
+  ne sont pas comptés. Un titre absent de Wikidata s'affiche avec son numéro TMDB.
 - Home Connect : ni eau ni électricité. Un cycle de moins de 30 minutes dont
   l'appareil s'éteint aussitôt n'est pas vu.
 - Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un

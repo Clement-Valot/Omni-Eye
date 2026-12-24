@@ -19,7 +19,9 @@ export function FileImport({ info, provider }: { info: IntegrationInfo; provider
     return (
       <p role="status" className="text-sm text-emerald-600">
         {created + updated === 0
-          ? 'Rien de nouveau : tout était déjà importé.'
+          ? provider === 'tv_time'
+            ? 'Listes à jour, aucun nouveau visionnage daté.'
+            : 'Rien de nouveau : tout était déjà importé.'
           : `${created.toLocaleString('fr-FR')} entrée(s) ajoutée(s), ${updated.toLocaleString('fr-FR')} mise(s) à jour.`}
       </p>
     )
@@ -57,13 +59,16 @@ export function FileImport({ info, provider }: { info: IntegrationInfo; provider
       {read.data && (
         <div className="space-y-3 rounded-lg bg-gray-50 p-4">
           <p className="text-gray-800">
-            {read.data.summary}, du {day(read.data.items[0].date)} au{' '}
-            {day(read.data.items[read.data.items.length - 1].date)}.
+            {read.data.summary}
+            {read.data.items.length > 0 &&
+              `, du ${day(read.data.items[0].date)} au ${day(read.data.items[read.data.items.length - 1].date)}`}
+            .
           </p>
+          {read.data.warning && <p>{read.data.warning}</p>}
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => save.mutate(read.data.items)}
+              onClick={() => save.mutate(read.data)}
               disabled={save.isPending}
               className="btn-primary px-4 py-2"
             >

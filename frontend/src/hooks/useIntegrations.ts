@@ -1,4 +1,5 @@
 import type { CalendarEvent } from '@/utils/ics'
+import type { ParsedImport } from '@/utils/imports'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { integrationsApi, type ConnectIntegrationInput } from '@/services/integrations'
 import type { FileProvider, IntegrationProvider, IntegrationSyncResult } from '@/types'
@@ -28,6 +29,10 @@ export function useAgenda() {
     },
     staleTime: 5 * 60_000,
   })
+}
+
+export function useWatchLibrary() {
+  return useQuery({ queryKey: [...integrationsKey, 'watch-library'], queryFn: integrationsApi.watchLibrary })
 }
 
 export function useConnectIntegration() {
@@ -70,10 +75,14 @@ export function useImportFile(provider: FileProvider) {
   return useMutation({
     // Par lots : des années d'historique dépassent la taille d'une requête.
     // Relancer après une coupure ne crée pas de doublon.
-    mutationFn: async (items: unknown[]): Promise<IntegrationSyncResult> => {
+    mutationFn: async ({ items, library }: ParsedImport): Promise<IntegrationSyncResult> => {
       const total: IntegrationSyncResult = { created: 0, updated: 0 }
-      for (let i = 0; i < items.length; i += IMPORT_BATCH) {
-        const { created, updated } = await integrationsApi.importFile(provider, items.slice(i, i + IMPORT_BATCH))
+      // Un envoi au moins : la bibliothèque peut n'avoir aucun visionnage daté.
+      for (let i = 0; i === 0 || i < items.length; i += IMPORT_BATCH) {
+        const { created, updated } = await integrationsApi.importFile(provider, {
+          items: items.slice(i, i + IMPORT_BATCH),
+          ...(library && { library }),
+        })
         total.created += created
         total.updated += updated
       }

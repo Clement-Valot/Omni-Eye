@@ -7,6 +7,7 @@ import type {
   Integration,
   IntegrationProvider,
   IntegrationSyncResult,
+  WatchLibrary,
 } from '@/types'
 
 export interface ConnectIntegrationInput {
@@ -40,9 +41,17 @@ export const integrationsApi = {
     return data.data
   },
 
+  watchLibrary: async (): Promise<WatchLibrary | null> => {
+    const { data } = await api.get<{ data: WatchLibrary | null }>('/api/integrations/tv_time/library')
+    return data.data
+  },
+
   // Un lot de jours ou de commandes déjà lus dans l'export.
-  importFile: async (provider: FileProvider, items: unknown[]): Promise<IntegrationSyncResult> => {
-    const { data } = await api.post<{ data: IntegrationSyncResult }>(`/api/integrations/${provider}/import`, { items })
+  importFile: async (
+    provider: FileProvider,
+    batch: { items: unknown[]; library?: WatchLibrary },
+  ): Promise<IntegrationSyncResult> => {
+    const { data } = await api.post<{ data: IntegrationSyncResult }>(`/api/integrations/${provider}/import`, batch)
     return data.data
   },
 

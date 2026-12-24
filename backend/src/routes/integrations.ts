@@ -4,6 +4,7 @@ import {
   authorizeIntegration,
   connectIntegration,
   getAgenda,
+  getWatchLibrary,
   importIntegrationFile,
   ingestIntegration,
   listIntegrations,
@@ -23,6 +24,7 @@ router.use(authenticate)
 
 router.get('/', listIntegrations)
 router.get('/google_calendar/events', getAgenda)
+router.get('/tv_time/library', getWatchLibrary)
 router.put('/:provider', validate(ConnectIntegrationSchema), connectIntegration)
 router.post('/:provider/authorize', validate(ConnectIntegrationSchema), authorizeIntegration)
 router.post('/:provider/sync', syncIntegration)

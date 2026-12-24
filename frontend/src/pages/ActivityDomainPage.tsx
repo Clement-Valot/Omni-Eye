@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { ActivityEntryForm } from '@/components/domain/ActivityEntryForm'
 import { EntryList } from '@/components/domain/EntryList'
 import { asActivityMetrics, type ActivityDomainConfig } from '@/components/domain/activityDomains'
+import { WatchLibraryCard } from '@/components/domain/WatchLibraryCard'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
@@ -184,6 +185,8 @@ export function ActivityDomainPage({ config }: { config: ActivityDomainConfig })
       />
 
       <DomainTrends definitions={activityTrends(config)} />
+
+      {config.domain === 'LEISURE' && <WatchLibraryCard />}
 
       <ActivityEntryList config={config} />
 

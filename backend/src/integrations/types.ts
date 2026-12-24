@@ -58,5 +58,7 @@ export interface Connector<C> {
 // d'être relue : pas d'identifiants, mais un jeton d'envoi créé à la connexion.
 export interface PushConnector {
   accountLabel: string
+  // Contenu gardé à côté des entrées (integrations.state), relu par l'interface.
+  parseLibrary?(payload: unknown): unknown
   parse(payload: unknown): ExternalEntry[]
 }
