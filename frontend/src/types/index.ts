@@ -159,7 +159,7 @@ export interface Aspsp {
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
 // Applications dont on dépose l'export à la main.
-export type FileProvider = 'amazon' | 'discord' | 'youtube'
+export type FileProvider = 'amazon' | 'discord' | 'linkedin' | 'youtube'
 export type IntegrationProvider =
   | 'garmin'
   | 'github'
@@ -168,6 +168,10 @@ export type IntegrationProvider =
   | 'steam'
   | 'apple_health'
   | FileProvider
+
+// Un relevé automatique par jour : montrés dans les courbes, écartés des listes
+// d'activités qu'ils rempliraient à eux seuls.
+export const QUIET_SOURCES: readonly string[] = ['linky', 'youtube', 'discord', 'linkedin'] satisfies IntegrationProvider[]
 
 // Agendas tels que l'API les relaie : un export iCal complet chacun.
 export interface AgendaFeed {

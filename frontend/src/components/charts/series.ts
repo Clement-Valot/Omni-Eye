@@ -41,6 +41,12 @@ export function summarize(points: TrendPoint[], spec: SeriesSpec): number | null
   return n > 0 ? sum / n : null
 }
 
+// Historique complet : commence à la première mesure, pas 25 ans plus tôt.
+export function trimStart(series: SeriesPoint[]): SeriesPoint[] {
+  const first = series.findIndex((p) => p.value !== null && p.value !== 0)
+  return first === -1 ? [] : series.slice(first)
+}
+
 export function hasData(series: SeriesPoint[]): boolean {
   return series.some((p) => p.value !== null && p.value !== 0)
 }

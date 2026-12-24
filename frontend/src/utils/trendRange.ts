@@ -2,13 +2,22 @@
 import type { TrendBucket } from '@/types'
 import { formatDay, localIsoDate } from './date'
 
-export type TrendRange = '30d' | '12w' | '12m'
+export type TrendRange = '30d' | '12w' | '12m' | 'all'
 
 export const TREND_RANGE_LABELS: Record<TrendRange, string> = {
   '30d': '30 jours',
   '12w': '12 semaines',
   '12m': '12 mois',
+  all: 'Tout',
 }
+
+// « total sur 12 mois », « total sur tout l'historique ».
+export function rangeCaption(range: TrendRange): string {
+  return range === 'all' ? "tout l'historique" : TREND_RANGE_LABELS[range]
+}
+
+// Le serveur refuse plus de 400 périodes : 25 ans de mois en font 325 au plus.
+const HISTORY_YEARS = 25
 
 export const TREND_RANGES = Object.keys(TREND_RANGE_LABELS) as TrendRange[]
 
@@ -34,12 +43,14 @@ export function trendWindow(range: TrendRange, today: Date = new Date()): TrendW
     }
     case '12m':
       return { from: localIsoDate(new Date(today.getFullYear(), today.getMonth() - 11, 1)), to, bucket: 'month' }
+    case 'all':
+      return { from: `${today.getFullYear() - HISTORY_YEARS}-01-01`, to, bucket: 'month' }
   }
 }
 
-// Libellé court pour l'axe X.
-export function formatPeriodTick(period: string, bucket: TrendBucket): string {
-  if (bucket === 'month') return formatDay(period, { month: 'short' })
+// Libellé court pour l'axe X. L'année lève l'ambiguïté au-delà de 12 mois.
+export function formatPeriodTick(period: string, bucket: TrendBucket, withYear = false): string {
+  if (bucket === 'month') return formatDay(period, { month: 'short', ...(withYear && { year: '2-digit' }) })
   return formatDay(period, { day: 'numeric', month: 'short' })
 }
 

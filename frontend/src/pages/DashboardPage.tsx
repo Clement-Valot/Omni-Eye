@@ -13,7 +13,7 @@ import { formatNumber } from '@/utils/format'
 import { healthDetails, healthSummary } from '@/utils/health'
 import { trendWindow } from '@/utils/trendRange'
 import { formatDay, localIsoDate } from '@/utils/date'
-import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, type Domain, type Entry } from '@/types'
+import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, QUIET_SOURCES, type Domain, type Entry } from '@/types'
 
 function startOfWeekIso(): string {
   const now = new Date()
@@ -79,7 +79,10 @@ export function DashboardPage() {
   const activitySpan = trendWindow('12w')
   const activity = useTrends(activitySpan)
 
-  const recent = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5)
+  const recent = entries
+    .filter((e) => !e.source || !QUIET_SOURCES.includes(e.source))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5)
 
   return (
     <div className="space-y-8">

@@ -15,6 +15,8 @@ export interface ActivityMetrics {
   rating?: number // 1 à 5 (Loisirs)
   commits?: number // posé par la synchro GitHub (Développement)
   cost?: number // en euros (Appartement, commandes Amazon)
+  interactions?: number // posés par l'import LinkedIn (Développement)
+  connections?: number
   videos?: number // posés par l'import YouTube (Loisirs)
   tracks?: number
   messages?: number // posé par l'import Discord (Loisirs)
@@ -57,6 +59,7 @@ export const PERSONAL_DEVELOPMENT_CONFIG: ActivityDomainConfig = {
     practice: 'Pratique',
     project: 'Projet',
     content: 'Lecture / vidéo',
+    network: 'Réseau',
   },
   defaultCategory: 'practice',
   categoryBadges: {
@@ -64,6 +67,7 @@ export const PERSONAL_DEVELOPMENT_CONFIG: ActivityDomainConfig = {
     practice: 'bg-emerald-100 text-emerald-700',
     project: 'bg-amber-100 text-amber-700',
     content: 'bg-blue-100 text-blue-700',
+    network: 'bg-rose-100 text-rose-700',
   },
 }
 

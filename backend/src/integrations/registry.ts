@@ -3,7 +3,7 @@
 // Ajouter une application = un fichier connecteur + une ligne ici + sa fiche
 // dans frontend/src/components/domain/integrationCatalog.ts.
 import { appleHealthConnector } from './appleHealth'
-import { amazonImporter, discordImporter, youtubeImporter } from './fileImports'
+import { amazonImporter, discordImporter, linkedinImporter, youtubeImporter } from './fileImports'
 import { garminConnector } from './garmin'
 import { githubConnector } from './github'
 import { googleCalendarConnector } from './googleCalendar'
@@ -30,7 +30,7 @@ function register<C>(connector: Connector<C>): RegisteredConnector {
 
 const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'steam'] as const
 const PUSH_PROVIDERS = ['apple_health', 'linky'] as const
-const FILE_PROVIDERS = ['amazon', 'discord', 'youtube'] as const
+const FILE_PROVIDERS = ['amazon', 'discord', 'linkedin', 'youtube'] as const
 export type PullProvider = (typeof PULL_PROVIDERS)[number]
 export type PushProvider = (typeof PUSH_PROVIDERS)[number]
 export type FileProvider = (typeof FILE_PROVIDERS)[number]
@@ -52,6 +52,7 @@ export const PUSH_CONNECTORS: Record<PushProvider, PushConnector> = {
 export const FILE_IMPORTERS: Record<FileProvider, PushConnector> = {
   amazon: amazonImporter,
   discord: discordImporter,
+  linkedin: linkedinImporter,
   youtube: youtubeImporter,
 }
 

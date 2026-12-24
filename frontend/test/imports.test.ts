@@ -65,6 +65,32 @@ describe('Discord', () => {
   })
 })
 
+describe('LinkedIn', () => {
+  it('additionne les deux archives par jour, malgré les notes et les noms suffixés', async () => {
+    const basic = await zip({
+      'Connections.csv':
+        'Notes:\n"Certaines adresses, masquées, manquent."\n\nFirst Name,Last Name,URL,Email Address,Company,Position,Connected On\nAna,B,,,"X, Y",Z,01 Oct 2026\nBob,C,,,,,01 Oct 2026\n',
+    })
+    const complete = await zip({
+      'Shares_123456.csv':
+        'Date,ShareLink,ShareCommentary,SharedUrl,MediaUrl,Visibility\n2026-10-01 23:30:00,https://l,"deux\nlignes",,,PUBLIC\n',
+      'Reactions_123456.csv': 'Date,Type,Link\n2026-10-02 08:00:00,LIKE,https://l\n',
+      'messages.csv': 'DATE,CONTENT\n2026-10-03 08:00:00 UTC,secret\n',
+    })
+    const { items, summary } = await readExport('linkedin', [basic, complete, basic])
+    expect(items).toEqual([
+      { date: '2026-10-01', connections: 2 },
+      { date: '2026-10-02', interactions: 2 }, // 23 h 30 UTC : le lendemain à Paris
+    ])
+    expect(summary).toBe('2 interactions et 2 nouvelles relations')
+  })
+
+  it('signale des dates illisibles', async () => {
+    const file = new File(['Date,Type,Link\nhier,LIKE,x'], 'Reactions.csv')
+    await expect(readExport('linkedin', [file])).rejects.toThrow('format')
+  })
+})
+
 describe('Amazon', () => {
   const file = (name: string, ...lines: string[]) => new File([lines.join('\r\n')], name)
 

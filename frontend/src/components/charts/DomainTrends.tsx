@@ -2,10 +2,10 @@
 import { useState } from 'react'
 import { useTrends } from '@/hooks/useTrends'
 import type { Domain } from '@/types'
-import { BUCKET_UNIT, TREND_RANGE_LABELS, trendWindow, type TrendRange, type TrendWindow } from '@/utils/trendRange'
+import { BUCKET_UNIT, rangeCaption, trendWindow, type TrendRange, type TrendWindow } from '@/utils/trendRange'
 import { RangeSelector } from './RangeSelector'
 import { TrendCard } from './TrendCard'
-import { summarize, toSeries, type SeriesSpec } from './series'
+import { summarize, toSeries, trimStart, type SeriesSpec } from './series'
 
 export interface TrendDefinition {
   domain: Domain
@@ -36,17 +36,18 @@ function DomainTrendCard({
   const bucket = data?.bucket ?? span.bucket
   const total = summarize(points, definition.spec)
   if (definition.optional && !total) return null
+  const series = toSeries(points, definition.spec)
   const caption = definition.spec.kind === 'avg' ? 'moyenne' : 'total'
 
   return (
     <TrendCard
       title={definition.title(BUCKET_UNIT[bucket])}
       summary={total === null ? undefined : definition.formatValue(total)}
-      summaryCaption={`${caption} sur ${TREND_RANGE_LABELS[range]}`}
+      summaryCaption={`${caption} sur ${rangeCaption(range)}`}
       isLoading={isLoading}
       isError={isError}
       isFetching={isFetching}
-      data={toSeries(points, definition.spec)}
+      data={range === 'all' ? trimStart(series) : series}
       kind={definition.kind}
       bucket={bucket}
       seriesLabel={definition.seriesLabel}
