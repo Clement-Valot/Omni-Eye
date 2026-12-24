@@ -59,8 +59,9 @@ export function NutritionPage() {
         entries={data?.data}
         isLoading={isLoading}
         isError={isError}
-        onDelete={(id) => void deleteEntry.mutateAsync(id)}
+        onDelete={(id) => deleteEntry.mutate(id)}
         isDeleting={deleteEntry.isPending}
+        deleteFailed={deleteEntry.isError}
         onEdit={setEditing}
         emptyLabel="Aucune prise enregistrée"
         renderPrimary={(entry) => asNutritionMetrics(entry.metrics)?.meal ?? '—'}

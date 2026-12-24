@@ -163,8 +163,9 @@ export function FinancePage() {
         entries={data?.data}
         isLoading={isLoading}
         isError={isError}
-        onDelete={(id) => void deleteEntry.mutateAsync(id)}
+        onDelete={(id) => deleteEntry.mutate(id)}
         isDeleting={deleteEntry.isPending}
+        deleteFailed={deleteEntry.isError}
         onEdit={setEditing}
         // Soldes synchronisés : la banque fait foi, pas de modification manuelle.
         canEdit={(entry) => entry.metrics.source !== 'enable_banking'}

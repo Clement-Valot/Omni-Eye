@@ -213,10 +213,8 @@ export const bankConnectionsService = {
   },
 
   async remove(userId: string, id: string): Promise<boolean> {
-    const existing = await db().bankConnection.findFirst({ where: { id, userId } })
-    if (!existing) return false
-    await db().bankConnection.delete({ where: { id } })
-    return true
+    const { count } = await db().bankConnection.deleteMany({ where: { id, userId } })
+    return count > 0
   },
 
   // Tire le solde courant + l'historique de transactions (90 jours) de chaque

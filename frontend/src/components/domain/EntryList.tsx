@@ -17,6 +17,7 @@ export interface EntryListProps {
   isError: boolean
   onDelete: (id: string) => void
   isDeleting: boolean
+  deleteFailed: boolean
   emptyLabel: string
   // Contenu principal de la ligne (ex: nom de l'activité, du repas...)
   renderPrimary: (entry: Entry) => ReactNode
@@ -44,6 +45,7 @@ export function EntryList({
   isError,
   onDelete,
   isDeleting,
+  deleteFailed,
   emptyLabel,
   renderPrimary,
   renderSecondary,
@@ -75,6 +77,12 @@ export function EntryList({
 
       {isError && (
         <p className="text-sm text-red-600">Impossible de charger les données. Réessaie plus tard.</p>
+      )}
+
+      {deleteFailed && (
+        <p role="alert" className="mb-2 text-sm text-red-600">
+          La suppression a échoué. Réessaie dans un instant.
+        </p>
       )}
 
       {!isLoading && !isError && (entries?.length ?? 0) === 0 && (
