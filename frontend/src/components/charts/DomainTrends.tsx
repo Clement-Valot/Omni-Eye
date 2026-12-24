@@ -18,6 +18,8 @@ export interface TrendDefinition {
   formatValue: (value: number) => string
   yDomain?: [number | 'auto', number | 'auto']
   formatTick?: (value: number) => string
+  // Masqué sans donnée sur la période : source que tout le monde n'utilise pas.
+  optional?: boolean
 }
 
 function DomainTrendCard({
@@ -33,6 +35,7 @@ function DomainTrendCard({
   const points = data?.points ?? []
   const bucket = data?.bucket ?? span.bucket
   const total = summarize(points, definition.spec)
+  if (definition.optional && !total) return null
   const caption = definition.spec.kind === 'avg' ? 'moyenne' : 'total'
 
   return (

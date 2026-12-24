@@ -95,8 +95,15 @@ const PersonalDevelopmentMetrics = activityMetrics(['course', 'practice', 'proje
   .extend({ commits: z.number().int().positive().max(100_000).optional() }) // integrations/github.ts
   .strict()
 
-const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'creative', 'other'])
-  .extend({ rating: z.number().int().min(1).max(5).optional() })
+const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'creative', 'shopping', 'other'])
+  .extend({
+    rating: z.number().int().min(1).max(5).optional(),
+    // Posés par les imports de fichiers (integrations/fileImports.ts).
+    videos: z.number().int().positive().max(100_000).optional(),
+    tracks: z.number().int().positive().max(100_000).optional(),
+    messages: z.number().int().positive().max(100_000).optional(),
+    cost: z.number().finite().min(0).max(1_000_000).optional(), // en euros
+  })
   .strict()
 
 const ApartmentMetrics = activityMetrics(['cleaning', 'diy', 'improvement', 'tidying', 'admin', 'energy'])

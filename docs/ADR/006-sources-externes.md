@@ -57,6 +57,13 @@ d'applications sans aucun accès pour un particulier.
     consultable sans copie en base ni calcul dans le Worker. En contrepartie,
     l'agenda est retéléchargé en entier (au plus toutes les 5 minutes) et
     n'est pas lisible quand Google est en panne.
+12. **YouTube, Discord et Amazon par fichier exporté.** Leurs API de portabilité
+    exigent un audit ou coupent l'accès tous les 7 jours. L'export est lu dans
+    le navigateur, qui n'envoie que des totaux par jour (YouTube, Discord) ou
+    des commandes (Amazon) à `POST /api/integrations/:provider/import`, par
+    lots de 500. Titres, messages et adresses ne quittent pas l'appareil.
+    Réimporter ne duplique rien ; annuler un import supprime ses entrées, car
+    le fichier permet de le refaire. Ces sources ne comptent pas dans la série.
 
 ## Dette assumée
 
@@ -74,3 +81,8 @@ d'applications sans aucun accès pour un particulier.
 - Agenda : une invitation refusée s'affiche si Google la laisse dans l'export,
   et les pièces jointes ne sont pas affichées.
 - Poids attendu en kilogrammes : une autre unité n'est pas détectée.
+- Imports de fichiers : formats établis sur de la documentation, pas sur de
+  vrais exports. Historique YouTube en JSON seulement. Commandes Amazon en
+  euros seulement, remboursements non déduits. Les courbes s'arrêtent à 12 mois.
+- Un jour coupé en début ou fin d'export YouTube a un total partiel, qui
+  remplace le précédent à la réimportation.

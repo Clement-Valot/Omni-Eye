@@ -37,6 +37,21 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
       formatValue: (v) => `${formatNumber(v)} / 5`,
       yDomain: [1, 5],
     })
+    const imported = (metric: string, label: string, formatValue: (v: number) => string): TrendDefinition => ({
+      domain: config.domain,
+      title: (unit) => `${label} par ${unit}`,
+      spec: { kind: 'sum', metric },
+      kind: 'bar',
+      seriesLabel: label,
+      formatValue,
+      optional: true,
+    })
+    definitions.push(
+      imported('videos', 'Vidéos YouTube', formatNumber),
+      imported('tracks', 'Morceaux YouTube Music', formatNumber),
+      imported('messages', 'Messages Discord', formatNumber),
+      imported('cost', 'Achats Amazon', (v) => formatCurrency(v, 'EUR')),
+    )
   } else if (config.extra === 'cost') {
     definitions.push({
       domain: config.domain,
@@ -69,8 +84,8 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
 
 // Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
 export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
-  // Un relevé d'électricité par jour noierait les tâches : il n'est que dans la courbe.
-  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: 'linky' })
+  // Un relevé par jour noierait le reste : ces sources ne sont que dans les courbes.
+  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: 'linky,youtube,discord' })
   const deleteEntry = useDeleteEntry()
   const [editing, setEditing] = useState<Entry | null>(null)
 

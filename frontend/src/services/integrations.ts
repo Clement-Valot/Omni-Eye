@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { AgendaFeed, ConnectedIntegration, Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
+import type { AgendaFeed, ConnectedIntegration, FileProvider, Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
 
 export interface ConnectIntegrationInput {
   provider: IntegrationProvider
@@ -24,6 +24,12 @@ export const integrationsApi = {
 
   agenda: async (): Promise<AgendaFeed> => {
     const { data } = await api.get<{ data: AgendaFeed }>('/api/integrations/google_calendar/events')
+    return data.data
+  },
+
+  // Un lot de jours ou de commandes déjà lus dans l'export.
+  importFile: async (provider: FileProvider, items: unknown[]): Promise<IntegrationSyncResult> => {
+    const { data } = await api.post<{ data: IntegrationSyncResult }>(`/api/integrations/${provider}/import`, { items })
     return data.data
   },
 

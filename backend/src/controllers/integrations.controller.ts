@@ -1,6 +1,6 @@
 // backend/src/controllers/integrations.controller.ts
 import { Request, Response, NextFunction } from 'express'
-import { isProvider, isPushProvider, type Provider } from '../integrations/registry'
+import { isFileProvider, isProvider, isPullProvider, isPushProvider, type Provider } from '../integrations/registry'
 import { appError } from '../lib/errors'
 import { integrationsService } from '../services/integrations.service'
 import { type AuthenticatedRequest, routeParam } from '../types/express'
@@ -35,6 +35,7 @@ export async function connectIntegration(req: Request, res: Response, next: Next
   try {
     const { user } = req as AuthenticatedRequest
     const provider = providerParam(req)
+    if (isFileProvider(provider)) throw appError("Cette application s'importe par fichier", 409)
     const { credentials } = req.body as ConnectIntegrationDto
     const data = isPushProvider(provider)
       ? await integrationsService.connectPush(user.id, provider)
@@ -50,7 +51,7 @@ export async function syncIntegration(req: Request, res: Response, next: NextFun
   try {
     const { user } = req as AuthenticatedRequest
     const provider = providerParam(req)
-    if (isPushProvider(provider)) throw appError("Cette application envoie ses données elle-même", 409)
+    if (!isPullProvider(provider)) throw appError('Cette application ne peut pas être relue à la demande', 409)
     const result = await integrationsService.sync(user.id, provider)
     if (!result) throw appError('Application non connectée', 404)
     res.json({ data: result })
@@ -69,6 +70,17 @@ export async function ingestIntegration(req: Request, res: Response, next: NextF
     const result = token ? await integrationsService.ingest(provider, token.trim(), req.body) : null
     if (!result) throw appError("Jeton d'envoi refusé", 401)
     res.json({ data: result })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function importIntegrationFile(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const provider = providerParam(req)
+    if (!isFileProvider(provider)) throw appError("Cette application ne s'importe pas par fichier", 409)
+    res.json({ data: await integrationsService.importFile(user.id, provider, req.body) })
   } catch (err) {
     next(err)
   }

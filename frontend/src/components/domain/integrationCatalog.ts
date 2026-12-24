@@ -2,7 +2,7 @@
 //
 // Fiches des applications connectables. `provider` et les noms de champs
 // suivent les connecteurs du back (backend/src/integrations/).
-import type { Accent, IntegrationProvider } from '@/types'
+import type { Accent, FileProvider, IntegrationProvider } from '@/types'
 
 export interface IntegrationField {
   name: string
@@ -19,8 +19,17 @@ export interface IntegrationInfo {
   help: string
   helpUrl: string
   helpLabel: string
-  // Vide : l'application envoie elle-même ses données (PushSetup).
+  // Vide : l'application envoie elle-même ses données (PushSetup), ou son
+  // export est déposé à la main (FileImport).
   fields: IntegrationField[]
+  // Import de fichier : ce qui est enregistré dans Omni Eye.
+  privacy?: string
+}
+
+const FILE_PROVIDERS: readonly IntegrationProvider[] = ['amazon', 'discord', 'youtube']
+
+export function isFileProvider(provider: IntegrationProvider): provider is FileProvider {
+  return FILE_PROVIDERS.includes(provider)
 }
 
 export const INTEGRATIONS: IntegrationInfo[] = [
@@ -86,5 +95,38 @@ export const INTEGRATIONS: IntegrationInfo[] = [
       { name: 'apiKey', label: 'Clé Web API', secret: true },
       { name: 'steamId', label: 'SteamID64', placeholder: '7656119…', secret: false },
     ],
+  },
+  {
+    provider: 'youtube',
+    name: 'YouTube',
+    accents: ['LEISURE'],
+    imports: 'Nombre de vidéos et de morceaux par jour',
+    help: "Dans Google Takeout, clique sur « Tout désélectionner », puis coche « YouTube et YouTube Music ». Ouvre « Plusieurs formats » et choisis JSON pour l'historique : le format HTML, proposé par défaut, n'est pas lisible ici. Dans la liste des données YouTube, ne garde que l'historique.",
+    helpUrl: 'https://takeout.google.com',
+    helpLabel: 'Ouvrir Google Takeout',
+    fields: [],
+    privacy: 'Seul le nombre de vidéos par jour est enregistré, pas les titres.',
+  },
+  {
+    provider: 'discord',
+    name: 'Discord',
+    accents: ['LEISURE'],
+    imports: 'Nombre de messages envoyés par jour',
+    help: "Dans Discord, ouvre Paramètres, puis « Données et confidentialité », et demande tes données en gardant les messages. Le paquet arrive par e-mail, au plus tard sous 30 jours. Dépose-le sans le décompresser.",
+    helpUrl: 'https://support.discord.com/hc/en-us/articles/360004957991',
+    helpLabel: "Lire l'aide de Discord",
+    fields: [],
+    privacy: 'Seul le nombre de messages par jour est enregistré, ni leur contenu ni leurs destinataires.',
+  },
+  {
+    provider: 'amazon',
+    name: 'Amazon',
+    accents: ['LEISURE'],
+    imports: 'Commandes : date, articles et montant payé',
+    help: "Dans la page « Demander vos informations » d'Amazon, choisis « Vos commandes » dans la liste, puis confirme la demande dans l'e-mail reçu. L'archive arrive entre quelques heures et un mois plus tard. Dépose-la sans la décompresser.",
+    helpUrl: 'https://www.amazon.fr/hz/privacy-central/data-requests/preview.html',
+    helpLabel: 'Demander mes données à Amazon',
+    fields: [],
+    privacy: 'Seuls la date, les articles et le montant sont enregistrés, ni tes adresses ni tes moyens de paiement. Les remboursements ne sont pas déduits.',
   },
 ]

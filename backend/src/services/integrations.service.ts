@@ -3,10 +3,12 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { Prisma, type Integration } from '../generated/prisma/client'
 import {
   CONNECTORS,
-  isProvider,
-  isPushProvider,
+  FILE_IMPORTERS,
+  isFileProvider,
+  isPullProvider,
   PUSH_CONNECTORS,
   syncSlot,
+  type FileProvider,
   type Provider,
   type PullProvider,
   type PushProvider,
@@ -83,6 +85,7 @@ async function saveEntries(userId: string, source: Provider, incoming: ExternalE
     where: { userId, source, externalId: { in: incoming.map((e) => e.externalId) } },
   })
   const byExternalId = new Map(existing.map((e) => [e.externalId, e]))
+  const created: Prisma.EntryCreateManyInput[] = []
 
   for (const item of incoming) {
     const current = byExternalId.get(item.externalId)
@@ -102,21 +105,22 @@ async function saveEntries(userId: string, source: Provider, incoming: ExternalE
     const metrics = parsed.data as Prisma.InputJsonValue
 
     if (!current) {
-      await db().entry.create({
-        data: {
-          userId,
-          source,
-          externalId: item.externalId,
-          domain: item.domain,
-          date: new Date(item.date),
-          metrics,
-        },
+      created.push({
+        userId,
+        source,
+        externalId: item.externalId,
+        domain: item.domain,
+        date: new Date(item.date),
+        metrics,
       })
-      result.created += 1
     } else if (Object.entries(item.metrics).some(([key, value]) => currentMetrics[key] !== value)) {
       await db().entry.update({ where: { id: current.id }, data: { metrics } })
       result.updated += 1
     }
+  }
+  // Une seule requête : un export peut contenir des années de données.
+  if (created.length > 0) {
+    result.created = (await db().entry.createMany({ data: created, skipDuplicates: true })).count
   }
   return result
 }
@@ -124,7 +128,7 @@ async function saveEntries(userId: string, source: Provider, incoming: ExternalE
 async function syncIntegration(integration: Integration): Promise<SyncResult> {
   const { id, userId, provider } = integration
   try {
-    if (!isProvider(provider) || isPushProvider(provider)) {
+    if (!isPullProvider(provider)) {
       throw appError(`Connecteur inconnu : ${provider}`, 409)
     }
     const now = new Date()
@@ -205,6 +209,20 @@ export const integrationsService = {
     }
   },
 
+  // Enregistre un lot lu dans un export. La ligne `integrations` ne sert qu'à
+  // dater le dernier import : il n'y a aucun identifiant à garder.
+  async importFile(userId: string, provider: FileProvider, payload: unknown): Promise<SyncResult> {
+    const importer = FILE_IMPORTERS[provider]
+    const result = await saveEntries(userId, provider, importer.parse(payload))
+    const data = { status: 'ACTIVE' as const, lastError: null, lastSyncedAt: new Date() }
+    await db().integration.upsert({
+      where: { userId_provider: { userId, provider } },
+      create: { userId, provider, accountLabel: importer.accountLabel, encryptedCredentials: '', ...data },
+      update: data,
+    })
+    return result
+  },
+
   // Connecte, ou remplace la clé d'une application déjà connectée. Rien n'est
   // enregistré tant que la source n'a pas accepté les identifiants.
   async connect(userId: string, provider: PullProvider, credentials: Record<string, string>) {
@@ -248,8 +266,10 @@ export const integrationsService = {
     return { connected: true, calendars: await downloadCalendars(credentials) }
   },
 
-  // Efface la clé et le curseur ; les entrées déjà importées restent.
+  // Efface la clé et le curseur ; les entrées déjà importées restent. Un
+  // import de fichier, lui, s'annule en entier : le fichier permet de le refaire.
   async remove(userId: string, provider: Provider): Promise<boolean> {
+    if (isFileProvider(provider)) await db().entry.deleteMany({ where: { userId, source: provider } })
     const { count } = await db().integration.deleteMany({ where: { userId, provider } })
     return count > 0
   },
@@ -258,7 +278,7 @@ export const integrationsService = {
   // erreur est retentée chaque jour.
   async syncAll(slot: SyncSlot): Promise<void> {
     for (const integration of await db().integration.findMany()) {
-      if (isPushProvider(integration.provider) || syncSlot(integration.provider) !== slot) continue
+      if (!isPullProvider(integration.provider) || syncSlot(integration.provider) !== slot) continue
       try {
         const { created, updated } = await syncIntegration(integration)
         console.log(`[integrations] ${integration.provider} : ${created} créée(s), ${updated} mise(s) à jour`)

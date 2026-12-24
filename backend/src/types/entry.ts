@@ -52,8 +52,13 @@ export const EntryQuerySchema = z.object({
   domain: DomainSchema.optional(),
   from: z.string().date().optional(),
   to: z.string().date().optional(),
-  // Écarte une source automatique d'une liste qu'elle remplirait à elle seule.
-  excludeSource: z.string().max(50).optional(),
+  // Écarte d'une liste les sources automatiques qui la rempliraient à elles
+  // seules, séparées par des virgules.
+  excludeSource: z
+    .string()
+    .max(200)
+    .transform((value) => value.split(','))
+    .optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),
   offset: z.coerce.number().int().min(0).default(0),
 })
