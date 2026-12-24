@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
+import { ClaudeCard } from '@/components/domain/ClaudeCard'
 import { ChromeSetup } from '@/components/domain/ChromeSetup'
 import { FileImport } from '@/components/domain/FileImport'
 import { LinkySetup } from '@/components/domain/LinkySetup'
@@ -132,6 +133,8 @@ export function IntegrationsPage() {
           Tes applications sont lues chaque jour ou par fichier, sans jamais être modifiées. Les clés sont chiffrées.
         </p>
       </div>
+
+      <ClaudeCard />
 
       {isError && <p className="text-sm text-red-600">Impossible de charger les connexions. Réessaie plus tard.</p>}
       {isLoading && <div className="h-40 animate-pulse rounded-xl bg-gray-100" />}

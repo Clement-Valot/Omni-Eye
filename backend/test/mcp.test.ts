@@ -1,0 +1,149 @@
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import express from 'express'
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWTVerifyGetKey, type KeyLike } from 'jose'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const services = vi.hoisted(() => ({
+  entries: vi.fn(),
+  goals: vi.fn(),
+  publication: vi.fn(),
+  publish: vi.fn(),
+}))
+const auth = vi.hoisted(() => ({ keys: undefined as JWTVerifyGetKey | undefined }))
+vi.mock('jose', async (original) => ({
+  ...(await original<typeof import('jose')>()),
+  createRemoteJWKSet: (): JWTVerifyGetKey => (header, token) => auth.keys!(header, token),
+}))
+vi.mock('../src/lib/env', () => ({
+  env: { NODE_ENV: 'production', SUPABASE_URL: 'http://auth.test', APP_URL: 'https://app.test' },
+}))
+vi.mock('../src/services/entries.service', () => ({ entriesService: { list: services.entries } }))
+vi.mock('../src/services/goals.service', () => ({ goalsService: { list: services.goals } }))
+vi.mock('../src/services/agents.service', () => ({
+  agentsService: { publication: services.publication, publish: services.publish },
+}))
+
+const publication = {
+  bilan: { resume: 'Bonne semaine', points: ['Dormir plus'] },
+  programme: {
+    objectif: '10 km en mars',
+    seances: [{ date: '2026-12-26', titre: 'Footing', dureeMin: 40, intensite: 'low', details: 'Allure facile' }],
+  },
+}
+
+let server: Server
+let base: string
+let key: KeyLike
+const token = (claims: Record<string, unknown>) =>
+  new SignJWT({ sub: 'user-1', role: 'authenticated', ...claims })
+    .setProtectedHeader({ alg: 'ES256', kid: 'k' })
+    .setExpirationTime('5m')
+    .sign(key)
+
+async function rpc(method: string, params?: unknown, claims: Record<string, unknown> = { client_id: 'claude' }) {
+  const res = await fetch(`${base}/api/mcp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${await token(claims)}` },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  })
+  return { status: res.status, headers: res.headers, body: (await res.json()) as any }
+}
+
+beforeAll(async () => {
+  const pair = await generateKeyPair('ES256')
+  key = pair.privateKey
+  const jwks = { keys: [{ ...(await exportJWK(pair.publicKey)), kid: 'k', alg: 'ES256' }] }
+  auth.keys = createLocalJWKSet(jwks)
+  const { default: mcpRouter } = await import('../src/routes/mcp')
+  const { authenticate } = await import('../src/middleware/auth')
+  const app = express()
+  app.use(express.json())
+  app.use(mcpRouter)
+  app.get('/api/entries', authenticate, (_req, res) => void res.json({ ok: true }))
+  await new Promise<void>((resolve) => (server = app.listen(0, resolve)))
+  base = `http://localhost:${(server.address() as AddressInfo).port}`
+})
+
+afterAll(() => {
+  server.close()
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  services.entries.mockResolvedValue({ data: [], total: 0 })
+  services.goals.mockResolvedValue([])
+  services.publication.mockResolvedValue(null)
+})
+
+describe('connecteur Claude', () => {
+  it('sépare les jetons de Claude et les sessions Omni Eye', async () => {
+    const entries = async (claims: Record<string, unknown>) =>
+      (await fetch(`${base}/api/entries`, { headers: { authorization: `Bearer ${await token(claims)}` } })).status
+    expect(await entries({})).toBe(200)
+    expect(await entries({ client_id: 'claude' })).toBe(401)
+    expect((await rpc('ping')).status).toBe(200)
+    expect((await rpc('ping', {}, {})).status).toBe(401)
+  })
+
+  it("indique où demander l'accès", async () => {
+    const res = await fetch(`${base}/api/mcp`, { method: 'POST' })
+    expect(res.status).toBe(401)
+    const path = '/.well-known/oauth-protected-resource/api/mcp'
+    expect(res.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="https://app.test${path}"`)
+    expect(await (await fetch(base + path)).json()).toMatchObject({
+      resource: 'https://app.test/api/mcp',
+      authorization_servers: ['http://auth.test/auth/v1'],
+    })
+  })
+
+  it('négocie la version et décrit les outils', async () => {
+    const init = async (protocolVersion: string) =>
+      (await rpc('initialize', { protocolVersion })).body.result.protocolVersion
+    expect(await init('2025-06-18')).toBe('2025-06-18')
+    expect(await init('1999-01-01')).toBe('2025-11-25')
+    const { tools } = (await rpc('tools/list')).body.result
+    expect(tools.map((t: any) => [t.name, t.annotations.readOnlyHint])).toEqual([
+      ['turabdos_lire_sport', true],
+      ['turabdos_publier', false],
+    ])
+    expect(tools[0].inputSchema.required ?? []).toEqual([])
+    expect((await rpc('inconnue')).body.error.code).toBe(-32601)
+  })
+
+  it('ne transmet que le sport et la récupération', async () => {
+    services.entries.mockImplementation(async (_user: string, { domain }: { domain: string }) => ({
+      data: [
+        domain === 'SPORT'
+          ? { date: new Date('2026-12-20'), metrics: { activity: 'Course' }, notes: null }
+          : { date: new Date('2026-12-20'), metrics: { sleepHours: 7, weightKg: 70, bodyFatPct: 15 }, notes: 'privé' },
+      ],
+    }))
+    const { body } = await rpc('tools/call', { name: 'turabdos_lire_sport' })
+    const read = JSON.parse(body.result.content[0].text)
+    expect(read.seances).toEqual([{ date: '2026-12-20', activity: 'Course' }])
+    expect(read.recuperation).toEqual([{ date: '2026-12-20', sleepHours: 7 }])
+    expect(services.entries.mock.calls.map(([user, query]) => [user, query.domain])).toEqual([
+      ['user-1', 'SPORT'],
+      ['user-1', 'HEALTH'],
+    ])
+  })
+
+  it('publie, et explique un refus sans rien enregistrer', async () => {
+    await rpc('tools/call', { name: 'turabdos_publier', arguments: publication })
+    expect(services.publish).toHaveBeenCalledWith('user-1', 'turabdos', publication)
+    services.publish.mockClear()
+    const { body } = await rpc('tools/call', { name: 'turabdos_publier', arguments: { bilan: publication.bilan } })
+    expect(body.result.isError).toBe(true)
+    expect(body.result.content[0].text).toContain('programme')
+    expect(services.publish).not.toHaveBeenCalled()
+  })
+
+  it("n'expose pas le détail d'une erreur imprévue", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    services.entries.mockRejectedValue(new Error('column secret_x does not exist'))
+    const { body } = await rpc('tools/call', { name: 'turabdos_lire_sport', arguments: {} })
+    expect(body.result.isError).toBe(true)
+    expect(JSON.stringify(body)).not.toContain('secret_x')
+  })
+})

@@ -6,6 +6,7 @@ import { watchSystemTheme } from '@/store/themeStore'
 import { LoginPage } from '@/pages/LoginPage'
 import { AgendaPage } from '@/pages/AgendaPage'
 import { BookmarksPage } from '@/pages/BookmarksPage'
+import { ConsentPage } from '@/pages/ConsentPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { SportPage } from '@/pages/SportPage'
 import { HealthPage } from '@/pages/HealthPage'
@@ -43,6 +44,14 @@ export default function App() {
             URL) — cf. décision agrégation Finance. */}
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route
+          path="/oauth/consent"
+          element={
+            <ProtectedRoute>
+              <ConsentPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/"
           element={

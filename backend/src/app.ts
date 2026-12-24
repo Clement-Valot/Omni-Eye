@@ -2,8 +2,8 @@
 //
 // Front et API sont servis par le même Worker (même origine) : plus de CORS.
 // Les assets statiques sont servis par Cloudflare avant d'atteindre ce code ;
-// seules les requêtes /api/* arrivent ici (cf. run_worker_first dans
-// wrangler.jsonc).
+// seules les requêtes /api/* et la découverte OAuth du connecteur Claude
+// arrivent ici (cf. run_worker_first dans wrangler.jsonc).
 import express from 'express'
 import { prismaScope } from './lib/prisma'
 import { errorHandler, notFound } from './middleware/errorHandler'
@@ -16,6 +16,8 @@ import transactionsRouter from './routes/transactions'
 import goalsRouter from './routes/goals'
 import statsRouter from './routes/stats'
 import integrationsRouter from './routes/integrations'
+import agentsRouter from './routes/agents'
+import mcpRouter from './routes/mcp'
 
 const app = express()
 
@@ -37,6 +39,8 @@ app.use('/api/transactions', transactionsRouter) // authenticate est appliqué d
 app.use('/api/goals', goalsRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/integrations', integrationsRouter)
+app.use('/api/agents', agentsRouter)
+app.use(mcpRouter) // connecteur Claude : jetons OAuth, refusés partout ailleurs
 
 // ── Error handling ──────────────────────────────────────────────────────────
 app.use(notFound)

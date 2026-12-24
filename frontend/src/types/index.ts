@@ -266,3 +266,22 @@ export interface BalancePoint {
   period: string
   totals: Record<string, number> // dernier solde connu par compte, sommé par devise
 }
+
+// ── Agents IA (backend/src/agents/registry.ts) ──────────────────────────────
+export interface AgentPublication<T> {
+  publication: T
+  publishedAt: string
+}
+
+export interface PlannedSession {
+  date: string // "YYYY-MM-DD"
+  titre: string
+  dureeMin: number
+  intensite: 'low' | 'medium' | 'high'
+  details: string
+}
+
+export interface TurabdosPublication {
+  bilan: { resume: string; points: string[] }
+  programme: { objectif: string; seances: PlannedSession[] }
+}
