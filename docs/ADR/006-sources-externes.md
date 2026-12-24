@@ -83,6 +83,18 @@ d'applications sans aucun accès pour un particulier.
     visionnages datés deviennent des entrées. Un jour où plus de 15 titres sont
     cochés est une reprise d'historique : ses dates sont écartées, pour ne pas
     inventer une journée de 240 visionnages.
+16. **Favoris Chrome par une extension privée.** Google n'a pas d'API web pour
+    les favoris ni l'historique, et un fichier exporté serait à refaire à la main
+    sans donner les visites. L'extension (`frontend/src/extension/`) est zippée
+    dans le navigateur avec la clé d'envoi, et chargée en mode développeur : pas
+    de Chrome Web Store, payant. Elle n'a accès qu'à Omni Eye et n'envoie que les
+    visites des favoris, par jour. Un jour renvoyé remplace le précédent (le plus
+    grand nombre l'emporte) : rien n'est compté deux fois. Tout est dans
+    `integrations.state` : 100 jours en détail, le reste en total.
+17. **Aperçus des sites relayés par le Worker** : image de partage de la page,
+    sinon icône, sinon initiale. Aucun service de capture d'écran tiers ne reçoit
+    les favoris, et la CSP n'autorise que `blob:` en plus. Réservé aux adresses
+    enregistrées, mis en cache 30 jours par le navigateur.
 
 ## Dette assumée
 
@@ -97,6 +109,9 @@ d'applications sans aucun accès pour un particulier.
   les relevés envoyés, sans pondération par leur durée.
 - TV Time : seul le dernier épisode vu de chaque série est exporté ; les autres
   ne sont pas comptés. Un titre absent de Wikidata s'affiche avec son numéro TMDB.
+- Favoris : l'historique de Chrome ne remonte qu'à 90 jours ; le total commence
+  là. Un site qui bloque les robots, ou demande une connexion, n'a pas d'image.
+  Une mise à jour de l'extension se réinstalle à la main.
 - Home Connect : ni eau ni électricité. Un cycle de moins de 30 minutes dont
   l'appareil s'éteint aussitôt n'est pas vu.
 - Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un

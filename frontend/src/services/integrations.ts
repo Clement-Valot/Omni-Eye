@@ -1,6 +1,8 @@
 import { api } from './api'
 import type {
   AgendaFeed,
+  Bookmark,
+  BookmarkPreview,
   ConnectedIntegration,
   DeviceAuthorization,
   FileProvider,
@@ -44,6 +46,21 @@ export const integrationsApi = {
   watchLibrary: async (): Promise<WatchLibrary | null> => {
     const { data } = await api.get<{ data: WatchLibrary | null }>('/api/integrations/tv_time/library')
     return data.data
+  },
+
+  bookmarks: async (): Promise<Bookmark[] | null> => {
+    const { data } = await api.get<{ data: Bookmark[] | null }>('/api/integrations/chrome_bookmarks/library')
+    return data.data
+  },
+
+  // null : le site n'a aucune image à montrer.
+  bookmarkPreview: async (url: string): Promise<BookmarkPreview | null> => {
+    const res = await api.get<Blob>('/api/integrations/chrome_bookmarks/preview', {
+      params: { url },
+      responseType: 'blob',
+    })
+    if (res.status === 204) return null
+    return { kind: res.headers['x-preview-kind'] === 'cover' ? 'cover' : 'icon', image: res.data }
   },
 
   // Un lot de jours ou de commandes déjà lus dans l'export.

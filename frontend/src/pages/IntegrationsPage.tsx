@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
+import { ChromeSetup } from '@/components/domain/ChromeSetup'
 import { FileImport } from '@/components/domain/FileImport'
 import { LinkySetup } from '@/components/domain/LinkySetup'
 import { IntegrationForm } from '@/components/domain/IntegrationForm'
@@ -23,6 +24,8 @@ function IntegrationCard({
   const sync = useSyncIntegration()
   const remove = useRemoveIntegration()
   const isFile = isFileProvider(info.provider)
+  // Rien n'est gardé ailleurs que dans la connexion : la couper efface tout.
+  const erases = isFile || info.provider === 'chrome_bookmarks'
   const isPush = info.fields.length === 0 && !isFile
   const failure = sync.error?.message ?? remove.error?.message ?? integration?.lastError
 
@@ -94,14 +97,13 @@ function IntegrationCard({
             <button
               type="button"
               onClick={() => {
-                // Annuler un import supprime ses entrées : demander d'abord.
-                if (isFile && !window.confirm(`Supprimer toutes les données importées de ${info.name} ?`)) return
+                if (erases && !window.confirm(`Supprimer toutes les données importées de ${info.name} ?`)) return
                 remove.mutate(info.provider)
               }}
               disabled={remove.isPending}
               className={SECONDARY_BUTTON}
               title={
-                isFile ? 'Toutes les entrées importées sont supprimées' : 'La clé est effacée, les entrées déjà importées restent'
+                erases ? 'Toutes les données importées sont supprimées' : 'La clé est effacée, les entrées déjà importées restent'
               }
             >
               {isFile ? "Annuler l'import" : 'Déconnecter'}
@@ -153,6 +155,7 @@ export function IntegrationsPage() {
         title={connecting ? `${isFileProvider(connecting.provider) ? 'Importer' : 'Connecter'} ${connecting.name}` : ''}
       >
         {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
+        {connecting?.provider === 'chrome_bookmarks' && <ChromeSetup info={connecting} />}
         {connecting?.provider === 'linky' && <LinkySetup info={connecting} />}
         {connecting && isFileProvider(connecting.provider) && (
           <FileImport key={connecting.provider} info={connecting} provider={connecting.provider} />

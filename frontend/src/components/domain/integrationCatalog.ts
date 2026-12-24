@@ -76,6 +76,16 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     fields: [{ name: 'urls', label: 'Adresse secrète au format iCal', secret: true }],
   },
   {
+    provider: 'chrome_bookmarks',
+    name: 'Favoris Chrome',
+    accents: [], // aucun domaine : page Favoris
+    imports: 'Sites enregistrés et nombre de visites, dans la page Favoris',
+    help: "À faire sur ton ordinateur. Google ne laisse lire les favoris et l'historique que par une extension : Omni Eye en prépare une, privée et gratuite. Seules les visites de tes favoris sont envoyées, le reste de ton historique ne quitte pas ton ordinateur.",
+    helpUrl: 'https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world?hl=fr#load-unpacked',
+    helpLabel: 'Aide de Google pour charger une extension',
+    fields: [],
+  },
+  {
     provider: 'linky',
     name: 'Linky (TotalEnergies)',
     accents: ['APARTMENT'],

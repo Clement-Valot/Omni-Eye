@@ -14,7 +14,9 @@ import {
   type PushProvider,
   type SyncSlot,
 } from '../integrations/registry'
+import { visitedBookmarks, type VisitedBookmark } from '../integrations/chromeBookmarks'
 import { downloadCalendars } from '../integrations/googleCalendar'
+import { fetchSitePreview, type SitePreview } from '../integrations/sitePreview'
 import type { DeviceAuthorization, ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -201,10 +203,18 @@ export const integrationsService = {
 
     const { userId } = integration
     try {
-      const result = await saveEntries(userId, provider, PUSH_CONNECTORS[provider].parse(payload))
+      const connector = PUSH_CONNECTORS[provider]
+      const now = new Date()
+      const state = connector.mergeState?.(integration.state, payload, now)
+      const result = await saveEntries(userId, provider, connector.parse(payload))
       await db().integration.update({
         where: { id },
-        data: { status: 'ACTIVE', lastError: null, lastSyncedAt: new Date() },
+        data: {
+          status: 'ACTIVE',
+          lastError: null,
+          lastSyncedAt: now,
+          ...(state !== undefined && { state: state as Prisma.InputJsonValue }),
+        },
       })
       return result
     } catch (err) {
@@ -249,6 +259,27 @@ export const integrationsService = {
       select: { state: true },
     })
     return integration?.state ?? null
+  },
+
+  // null : extension Chrome pas encore connectée, ou aucun envoi reçu.
+  async bookmarks(userId: string): Promise<VisitedBookmark[] | null> {
+    const provider: PushProvider = 'chrome_bookmarks'
+    const integration = await db().integration.findUnique({
+      where: { userId_provider: { userId, provider } },
+      select: { state: true },
+    })
+    return integration?.state ? visitedBookmarks(integration.state, new Date()) : null
+  },
+
+  // Limité aux favoris enregistrés : le Worker ne va pas lire une adresse
+  // quelconque pour le compte du navigateur.
+  async bookmarkPreview(userId: string, url: string): Promise<SitePreview | null> {
+    const provider: PushProvider = 'chrome_bookmarks'
+    const known = await db().integration.count({
+      where: { userId, provider, state: { path: ['bookmarks'], array_contains: [{ url }] } },
+    })
+    if (known === 0) throw appError('Favori inconnu', 404)
+    return fetchSitePreview(url)
   },
 
   // Connecte, ou remplace la clé d'une application déjà connectée. Rien n'est

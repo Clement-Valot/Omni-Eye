@@ -23,6 +23,8 @@ const app = express()
 app.disable('x-powered-by')
 app.use(securityHeaders)
 app.use(rateLimit) // avant le parsing du body
+// Des milliers de favoris dépassent 1 Mo ; un corps déjà lu est ignoré ensuite.
+app.use('/api/integrations/chrome_bookmarks/ingest', express.json({ limit: '5mb' }))
 app.use(express.json({ limit: '1mb' }))
 app.use(express.urlencoded({ extended: true }))
 app.use(prismaScope)

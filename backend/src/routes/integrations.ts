@@ -4,6 +4,8 @@ import {
   authorizeIntegration,
   connectIntegration,
   getAgenda,
+  getBookmarkPreview,
+  getBookmarks,
   getWatchLibrary,
   importIntegrationFile,
   ingestIntegration,
@@ -25,6 +27,8 @@ router.use(authenticate)
 router.get('/', listIntegrations)
 router.get('/google_calendar/events', getAgenda)
 router.get('/tv_time/library', getWatchLibrary)
+router.get('/chrome_bookmarks/library', getBookmarks)
+router.get('/chrome_bookmarks/preview', getBookmarkPreview)
 router.put('/:provider', validate(ConnectIntegrationSchema), connectIntegration)
 router.post('/:provider/authorize', validate(ConnectIntegrationSchema), authorizeIntegration)
 router.post('/:provider/sync', syncIntegration)

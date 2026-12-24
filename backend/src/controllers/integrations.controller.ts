@@ -40,6 +40,39 @@ export async function getWatchLibrary(req: Request, res: Response, next: NextFun
   }
 }
 
+export async function getBookmarks(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    res.json({ data: await integrationsService.bookmarks(user.id) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getBookmarkPreview(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const { url } = req.query
+    if (typeof url !== 'string') throw appError('Adresse manquante', 422)
+    const preview = await integrationsService.bookmarkPreview(user.id, url)
+    // Gardé par le navigateur seul : un site n'est relu qu'une fois par mois,
+    // ou le lendemain s'il n'avait rien à montrer.
+    if (!preview) {
+      res.set('Cache-Control', 'private, max-age=86400').status(204).send()
+      return
+    }
+    res
+      .set({
+        'Cache-Control': 'private, max-age=2592000',
+        'Content-Type': preview.type,
+        'X-Preview-Kind': preview.kind,
+      })
+      .send(preview.body)
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function connectIntegration(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest

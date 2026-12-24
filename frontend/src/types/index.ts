@@ -169,6 +169,7 @@ export type IntegrationProvider =
   | 'smart_life'
   | 'steam'
   | 'apple_health'
+  | 'chrome_bookmarks'
   | FileProvider
 
 // Un relevé automatique par jour : montrés dans les courbes, écartés des listes
@@ -207,6 +208,22 @@ export interface WatchLibrary {
   series: { id: number; title?: string; season: number; episode: number; date?: string }[]
   movies: { id: number; title?: string; date?: string }[]
   toWatch: { id: number; type: 'movie' | 'tv'; title?: string }[]
+}
+
+// Favori Chrome et ses visites, comptées depuis 90 jours avant la connexion.
+export interface Bookmark {
+  url: string
+  title: string
+  folder: string // « Barre de favoris / Recettes »
+  addedAt: string | null
+  visits: number
+  recentVisits: number // sur 30 jours
+  lastVisit: string | null
+}
+
+export interface BookmarkPreview {
+  kind: 'cover' | 'icon' // image de partage du site, ou simple icône
+  image: Blob
 }
 
 export interface IntegrationSyncResult {
