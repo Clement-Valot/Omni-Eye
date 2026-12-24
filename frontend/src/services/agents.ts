@@ -1,13 +1,10 @@
 // frontend/src/services/agents.ts
 import { api } from './api'
-import type { AgentPublication, TurabdosPublication } from '@/types'
+import type { AgentPublication } from '@/types'
 
 export const agentsApi = {
-  turabdos: async (): Promise<AgentPublication<TurabdosPublication> | null> => {
-    const { data } = await api.get<{ data: AgentPublication<TurabdosPublication> | null }>('/api/agents/turabdos')
+  turabdos: async (): Promise<AgentPublication | null> => {
+    const { data } = await api.get<{ data: AgentPublication | null }>('/api/agents/turabdos')
     return data.data
-  },
-  clearTurabdos: async (): Promise<void> => {
-    await api.delete('/api/agents/turabdos')
   },
 }

@@ -37,8 +37,8 @@ export function ConsentPage() {
           <>
             <p className="mt-4 text-sm text-gray-600">Claude pourra, avec le compte {request.data.account} :</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
-              <li>lire tes séances, tes objectifs sportifs et ta récupération (sommeil, stress, fréquence cardiaque, pas) ;</li>
-              <li>publier le bilan et le programme de Turabdos dans la page Sport.</li>
+              <li>lire tes séances et leurs commentaires, tes objectifs sportifs et ta récupération (sommeil, stress, fréquence cardiaque, pas) ;</li>
+              <li>publier le programme de Turabdos dans la page Sport.</li>
             </ul>
             <p className="mt-4 text-sm text-gray-600">
               Les outils du connecteur ne donnent ni tes finances ni tes autres pages, et ne modifient pas tes saisies. Tu peux couper l'accès dans Connexions.

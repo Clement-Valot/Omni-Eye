@@ -19,13 +19,3 @@ export async function getPublication(req: Request, res: Response, next: NextFunc
     next(err)
   }
 }
-
-export async function clearPublication(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const { user } = req as AuthenticatedRequest
-    await agentsService.clear(user.id, agentParam(req))
-    res.status(204).end()
-  } catch (err) {
-    next(err)
-  }
-}

@@ -11,6 +11,10 @@ export function localIsoDate(date: Date = new Date()): string {
   return `${y}-${m}-${d}`
 }
 
+export function addDays(isoDate: string, days: number): string {
+  return new Date(Date.parse(isoDate) + days * 86_400_000).toISOString().slice(0, 10)
+}
+
 // Nombre de jours calendaires entre aujourd'hui et `isoDate` (négatif si passé).
 export function daysUntil(isoDate: string, today: Date = new Date()): number {
   const [y, m, d] = isoDate.slice(0, 10).split('-').map(Number)

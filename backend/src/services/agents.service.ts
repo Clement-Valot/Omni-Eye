@@ -34,8 +34,4 @@ export const agentsService = {
       update: data,
     })
   },
-
-  async clear(userId: string, agent: AgentId): Promise<void> {
-    await db().integration.deleteMany({ where: { userId, provider: AGENT_PROVIDER_PREFIX + agent } })
-  },
 }

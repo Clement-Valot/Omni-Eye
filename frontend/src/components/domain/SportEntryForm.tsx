@@ -59,6 +59,7 @@ export function SportEntryForm({
     }
 
     const metrics: SportMetrics = {
+      ...m, // séries cochées d'une séance de Turabdos, non saisissables ici
       activity: activity.trim(),
       durationMin: duration,
       intensity,
@@ -154,13 +155,15 @@ export function SportEntryForm({
 
       <div>
         <label htmlFor="sport-notes" className="block text-sm font-medium text-gray-700">
-          Notes (optionnel)
+          Commentaire (optionnel)
         </label>
         <textarea
           id="sport-notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          rows={2}
+          rows={4}
+          maxLength={2000}
+          placeholder="Ressenti, douleurs, séries réduites, exercices adaptés…"
           className="mt-1 block w-full form-field"
         />
       </div>

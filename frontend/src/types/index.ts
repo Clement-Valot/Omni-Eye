@@ -268,9 +268,15 @@ export interface BalancePoint {
 }
 
 // ── Agents IA (backend/src/agents/registry.ts) ──────────────────────────────
-export interface AgentPublication<T> {
-  publication: T
+export interface AgentPublication {
+  publication: unknown // lue par utils/programme.ts
   publishedAt: string
+}
+
+export interface SessionBlock {
+  nom: string
+  series: string[]
+  consigne?: string
 }
 
 export interface PlannedSession {
@@ -278,10 +284,13 @@ export interface PlannedSession {
   titre: string
   dureeMin: number
   intensite: 'low' | 'medium' | 'high'
-  details: string
+  blocs: SessionBlock[]
+  commentaire?: string
 }
 
-export interface TurabdosPublication {
-  bilan: { resume: string; points: string[] }
-  programme: { objectif: string; seances: PlannedSession[] }
+// Séance de Turabdos terminée, rangée dans metrics.programme d'une entrée SPORT.
+export interface CompletedProgramme {
+  date: string
+  titre: string
+  blocs: Array<{ nom: string; series: Array<{ texte: string; fait: boolean }> }>
 }

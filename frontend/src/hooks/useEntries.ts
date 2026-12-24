@@ -5,8 +5,9 @@ import type { CreateEntryInput, Entry, UpdateEntryInput } from '@/types'
 
 const entriesKey = (query: EntriesQuery) => ['entries', query] as const
 
-export function useEntries(query: EntriesQuery = {}) {
+export function useEntries(query: EntriesQuery = {}, { enabled = true } = {}) {
   return useQuery({
+    enabled,
     queryKey: entriesKey(query),
     queryFn: () => entriesApi.list(query),
   })

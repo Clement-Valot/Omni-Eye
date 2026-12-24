@@ -3,6 +3,7 @@ import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useState } from 'react'
 import { SportEntryForm, type SportMetrics } from '@/components/domain/SportEntryForm'
+import { CompletedSession } from '@/components/domain/CompletedSession'
 import { INTENSITY_BADGE, INTENSITY_LABELS } from '@/components/domain/sportIntensity'
 import { TurabdosCard } from '@/components/domain/TurabdosCard'
 import { EntryList } from '@/components/domain/EntryList'
@@ -61,12 +62,14 @@ export function SportPage() {
         onAction={() => setFormOpen(true)}
       />
 
-      <TurabdosCard entries={data?.data ?? []} />
+      <TurabdosCard />
 
       <DomainTrends definitions={SPORT_TRENDS} />
 
       <EntryList
         title="Séances récentes"
+        initialCount={5}
+        renderDetails={(entry) => <CompletedSession entry={entry} />}
         entries={data?.data}
         isLoading={isLoading}
         isError={isError}

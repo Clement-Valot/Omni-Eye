@@ -25,11 +25,15 @@ vi.mock('../src/services/agents.service', () => ({
 }))
 
 const publication = {
-  bilan: { resume: 'Bonne semaine', points: ['Dormir plus'] },
-  programme: {
-    objectif: '10 km en mars',
-    seances: [{ date: '2026-12-26', titre: 'Footing', dureeMin: 40, intensite: 'low', details: 'Allure facile' }],
-  },
+  seances: [
+    {
+      date: '2026-12-26',
+      titre: 'Force',
+      dureeMin: 40,
+      intensite: 'low',
+      blocs: [{ nom: 'Squat', series: ['60 kg x 6', '60 kg x 6'], consigne: 'Repos 2 min' }],
+    },
+  ],
 }
 
 let server: Server
@@ -133,9 +137,9 @@ describe('connecteur Claude', () => {
     await rpc('tools/call', { name: 'turabdos_publier', arguments: publication })
     expect(services.publish).toHaveBeenCalledWith('user-1', 'turabdos', publication)
     services.publish.mockClear()
-    const { body } = await rpc('tools/call', { name: 'turabdos_publier', arguments: { bilan: publication.bilan } })
+    const { body } = await rpc('tools/call', { name: 'turabdos_publier', arguments: { seances: [{ ...publication.seances[0], blocs: undefined, details: 'Squat' }] } })
     expect(body.result.isError).toBe(true)
-    expect(body.result.content[0].text).toContain('programme')
+    expect(body.result.content[0].text).toContain('blocs')
     expect(services.publish).not.toHaveBeenCalled()
   })
 
