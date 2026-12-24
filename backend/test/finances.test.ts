@@ -66,6 +66,7 @@ describe('libellés bancaires', () => {
     // IBAN d'exemple public de la norme.
     expect(maskNumbers('VIR FR14 2004 1010 0505 0001 3M02 606 LOYER')).toBe('VIR …2606 LOYER')
     expect(maskNumbers('Banque · GB82WEST12345698765432')).toBe('Banque · …5432')
+    expect(maskNumbers('vir gb82west12345698765432')).toBe('vir …5432')
     expect(maskNumbers('REF 123456789012')).toBe('REF …9012')
     expect(maskNumbers('CB12 CAFE SHOP PARIS 20/12/2026')).toBe('CB12 CAFE SHOP PARIS 20/12/2026')
   })

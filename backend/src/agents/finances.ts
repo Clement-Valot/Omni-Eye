@@ -18,7 +18,7 @@ const cents = (value: number): number => Math.round(value * 100) / 100
 // pour distinguer deux comptes.
 export function maskNumbers(label: string): string {
   return label
-    .replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b/g, (match) =>
+    .replace(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){2,7}(?:\s?[A-Z0-9]{1,3})?\b/gi, (match) =>
       match.replace(/\D/g, '').length >= 10 ? `…${match.replace(/\s/g, '').slice(-4)}` : match,
     )
     .replace(/\d{9,}/g, (match) => `…${match.slice(-4)}`)
@@ -29,7 +29,7 @@ export async function readFinances(userId: string, months: number, today: string
   const from = day(new Date(Date.UTC(year, month - months, 1)))
   const [balances, operations, latest, connections, budget, goals, previous, journal] = await Promise.all([
     // Sans borne de date : le dernier solde connu d'un compte peut être ancien.
-    entriesService.list(userId, { domain: 'FINANCE', limit: 1000, offset: 0 }),
+    entriesService.list(userId, { domain: 'FINANCE', limit: 5000, offset: 0 }),
     transactionsService.list(userId, { from, to: today, limit: MAX_OPERATIONS, offset: 0 }),
     transactionsService.list(userId, { limit: 1, offset: 0 }),
     bankConnectionsService.list(userId),
