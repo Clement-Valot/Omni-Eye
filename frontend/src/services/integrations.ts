@@ -1,5 +1,13 @@
 import { api } from './api'
-import type { AgendaFeed, ConnectedIntegration, FileProvider, Integration, IntegrationProvider, IntegrationSyncResult } from '@/types'
+import type {
+  AgendaFeed,
+  ConnectedIntegration,
+  DeviceAuthorization,
+  FileProvider,
+  Integration,
+  IntegrationProvider,
+  IntegrationSyncResult,
+} from '@/types'
 
 export interface ConnectIntegrationInput {
   provider: IntegrationProvider
@@ -14,6 +22,11 @@ export const integrationsApi = {
 
   connect: async ({ provider, credentials }: ConnectIntegrationInput): Promise<ConnectedIntegration> => {
     const { data } = await api.put<{ data: ConnectedIntegration }>(`/api/integrations/${provider}`, { credentials })
+    return data.data
+  },
+
+  authorize: async ({ provider, credentials }: ConnectIntegrationInput): Promise<DeviceAuthorization> => {
+    const { data } = await api.post<{ data: DeviceAuthorization }>(`/api/integrations/${provider}/authorize`, { credentials })
     return data.data
   },
 

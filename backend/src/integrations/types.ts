@@ -25,6 +25,8 @@ export interface SyncContext<C> {
   now: Date
   // Curseur rendu par la synchro précédente, null à la première.
   state: unknown
+  // Remplace les identifiants stockés : jetons OAuth renouvelés en cours de synchro.
+  saveCredentials(credentials: C): Promise<void>
 }
 
 export interface SyncOutput {
@@ -33,8 +35,20 @@ export interface SyncOutput {
   state?: unknown
 }
 
+// Autorisation à valider sur le site de la source (OAuth, « device flow »).
+export interface DeviceAuthorization {
+  deviceCode: string
+  userCode: string
+  verificationUrl: string
+  expiresInSeconds: number
+}
+
 export interface Connector<C> {
   credentialsSchema: z.ZodType<C>
+  // Sources OAuth : ouvre la demande d'accès, puis échange le code validé
+  // contre les jetons à stocker.
+  authorize?(credentials: unknown): Promise<DeviceAuthorization>
+  exchange?(credentials: C): Promise<C>
   // Vérifie les identifiants auprès de la source et rend le nom du compte.
   verify(credentials: C): Promise<string>
   sync(context: SyncContext<C>): Promise<SyncOutput>

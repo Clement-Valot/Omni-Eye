@@ -25,8 +25,9 @@ d'applications sans aucun accès pour un particulier.
    du Worker, contexte utilisateur + application authentifié). La table
    `integrations` n'est accessible ni à `anon` ni à `authenticated`.
    Alternative écartée : Supabase Vault, dont la clé vit à côté des données.
-5. **Crons quotidiens dans le même Worker** : 02:00 UTC, et 07:41 UTC pour
-   Garmin, dont les données de la nuit arrivent le matin. Une connexion en erreur
+5. **Crons dans le même Worker** : 02:00 UTC, 07:41 UTC pour Garmin, dont les
+   données de la nuit arrivent le matin, et Smart Life, et toutes les 30 minutes
+   pour Home Connect. Une connexion en erreur
    reste synchronisable et est retentée chaque jour.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
@@ -45,8 +46,7 @@ d'applications sans aucun accès pour un particulier.
    d'intermédiaire. Il bloque l'adresse IP partagée des Workers (constaté en
    production) : l'iPhone lit le relevé et le transmet tel quel, par le même
    canal qu'Apple Health. Le jeton Conso API ne passe pas par Omni Eye.
-   Alternative écartée : MyElectricalData, plus lent. Siemens Home Connect est
-   écarté : son contrat développeur exclut les consommateurs.
+   Alternative écartée : MyElectricalData, plus lent.
 10. **Les mesures de santé et d'électricité importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
 11. **Google Agenda par son adresse iCal secrète** : gratuit, en lecture seule,
@@ -65,6 +65,17 @@ d'applications sans aucun accès pour un particulier.
     lots de 500. Titres, messages et adresses ne quittent pas l'appareil.
     Réimporter ne duplique rien ; annuler un import supprime ses entrées, car
     le fichier permet de le refaire. Ces sources ne comptent pas dans la série.
+13. **Lave-vaisselle Siemens par l'API Home Connect.** Écartée au départ, son
+    contrat développeur visant les professionnels ; l'accès prévu par le Data Act
+    est gratuit et ouvert aux particuliers. OAuth par « device flow » : aucune
+    adresse de retour à enregistrer, l'accès se valide sur leur site. Portée
+    limitée à la consultation. Les jetons renouvelés sont enregistrés dès leur
+    réception (`saveCredentials`), avant toute lecture. L'API ne donne que
+    l'état présent : les cycles sont déduits de lectures successives.
+14. **Thermomètre Smart Life par le cloud de Tuya**, avec les clés d'un projet
+    développeur gratuit. Une entrée par journée finie : moyenne, extrêmes,
+    humidité. Le journal est lu une seule fois par jour, pour ménager le quota.
+    Température et cycles ne comptent pas dans la série.
 
 ## Dette assumée
 
@@ -74,7 +85,11 @@ d'applications sans aucun accès pour un particulier.
   jour de la synchro suivante.
 - Une nuit saisie à la main et importée le même jour donne deux entrées.
 - Synchro séquentielle : à découper (Queues) au-delà d'une dizaine de sources.
-- Pas encore d'OAuth : à ajouter avec la première source qui l'exige.
+- Smart Life : l'essai gratuit d'IoT Core expire et se prolonge à la main ; la
+  connexion passe alors en erreur avec la marche à suivre. La moyenne porte sur
+  les relevés envoyés, sans pondération par leur durée.
+- Home Connect : ni eau ni électricité. Un cycle de moins de 30 minutes dont
+  l'appareil s'éteint aussitôt n'est pas vu.
 - Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un
   déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
   7 jours, un trou plus long est perdu.

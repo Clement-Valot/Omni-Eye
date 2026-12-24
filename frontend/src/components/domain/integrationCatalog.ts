@@ -22,6 +22,8 @@ export interface IntegrationInfo {
   // Vide : l'application envoie elle-même ses données (PushSetup), ou son
   // export est déposé à la main (FileImport).
   fields: IntegrationField[]
+  // Accès à valider sur le site de l'application, après la saisie des champs.
+  needsApproval?: boolean
   // Import de fichier : ce qui est enregistré dans Omni Eye.
   privacy?: string
 }
@@ -82,6 +84,33 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     helpUrl: 'https://conso.boris.sh',
     helpLabel: 'Obtenir le jeton Conso API',
     fields: [],
+  },
+  {
+    provider: 'smart_life',
+    name: 'Smart Life',
+    accents: ['APARTMENT'],
+    imports: 'Température et humidité par jour',
+    help: "Sur platform.tuya.com, crée un projet cloud avec le centre de données Europe et active IoT Core dans « Service API ». Dans « Devices », relie ton compte en scannant le QR code avec l'app Smart Life. Copie ensuite les deux clés de la page « Overview ». L'essai gratuit dure environ un mois : prolonge-le dans « Cloud Services » avant sa fin.",
+    helpUrl: 'https://platform.tuya.com/cloud',
+    helpLabel: 'Ouvrir la plateforme Tuya',
+    fields: [
+      { name: 'accessId', label: 'Access ID', secret: false },
+      { name: 'accessSecret', label: 'Access Secret', secret: true },
+    ],
+  },
+  {
+    provider: 'home_connect',
+    name: 'Siemens Home Connect',
+    accents: ['APARTMENT'],
+    imports: 'Cycles du lave-vaisselle, à partir de la connexion',
+    help: "Crée un compte développeur individuel gratuit avec l'e-mail de ton app Home Connect, en minuscules, et coche l'option Data Act. Enregistre une application de type « Device Flow », puis attends 15 minutes avant de copier ses deux clés ici.",
+    helpUrl: 'https://developer.home-connect.com/applications',
+    helpLabel: 'Ouvrir le portail Home Connect',
+    fields: [
+      { name: 'clientId', label: 'Client ID', secret: false },
+      { name: 'clientSecret', label: 'Client Secret', secret: true },
+    ],
+    needsApproval: true,
   },
   {
     provider: 'steam',

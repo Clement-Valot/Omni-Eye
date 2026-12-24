@@ -46,7 +46,7 @@ export function BalanceTrends() {
                 isLoading={false}
                 isError={false}
                 isFetching={isFetching}
-                data={range === 'all' ? trimStart(series) : series}
+                data={range === 'all' ? trimStart(series, 'line') : series}
                 kind="line"
                 bucket={bucket}
                 seriesLabel={`Patrimoine ${currency}`}

@@ -18,7 +18,7 @@ interface TrendCardProps extends TrendChartProps {
 export function TrendCard({ title, summary, summaryCaption, isLoading, isError, isFetching, ...chart }: TrendCardProps) {
   const [showTable, setShowTable] = useState(false)
   const tableId = useId()
-  const empty = !hasData(chart.data)
+  const empty = !hasData(chart.data, chart.kind)
 
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">

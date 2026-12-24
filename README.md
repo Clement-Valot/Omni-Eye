@@ -22,7 +22,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [ ] Domaines restants : Santé, Nutrition, Développement personnel, Lecture, Loisirs, Finance, Appartement
 - [ ] API Goals (objectifs par domaine)
 - [x] Domaine Finance (saisie manuelle + agrégation Enable Banking)
-- [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub et Steam en synchro quotidienne ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon et LinkedIn par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
+- [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub, Steam et thermomètre Smart Life en synchro quotidienne ; cycles du lave-vaisselle Siemens ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon et LinkedIn par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis

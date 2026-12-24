@@ -15,7 +15,7 @@ import {
   type SyncSlot,
 } from '../integrations/registry'
 import { downloadCalendars } from '../integrations/googleCalendar'
-import type { ExternalEntry } from '../integrations/types'
+import type { DeviceAuthorization, ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
 import { db } from '../lib/prisma'
@@ -137,6 +137,10 @@ async function syncIntegration(integration: Integration): Promise<SyncResult> {
       since: windowStart(integration.lastSyncedAt, now),
       now,
       state: integration.state,
+      saveCredentials: async (credentials) => {
+        const encryptedCredentials = await encryptJson(credentials, credentialsContext(userId, provider))
+        await db().integration.update({ where: { id }, data: { encryptedCredentials } })
+      },
     })
     const result = await saveEntries(userId, provider, output.entries)
     // Curseur enregistré après les entrées : une coupure entre les deux fait
@@ -223,6 +227,13 @@ export const integrationsService = {
     return result
   },
 
+  // Première étape des sources OAuth : l'accès se valide ensuite sur leur site.
+  async authorize(provider: PullProvider, credentials: Record<string, string>): Promise<DeviceAuthorization> {
+    const authorization = await CONNECTORS[provider].authorize(credentials)
+    if (!authorization) throw appError('Cette application se connecte directement avec sa clé', 409)
+    return authorization
+  },
+
   // Connecte, ou remplace la clé d'une application déjà connectée. Rien n'est
   // enregistré tant que la source n'a pas accepté les identifiants.
   async connect(userId: string, provider: PullProvider, credentials: Record<string, string>) {
@@ -236,8 +247,9 @@ export const integrationsService = {
       throw err
     }
 
-    const encryptedCredentials = await encryptJson(parsed.data, credentialsContext(userId, provider))
-    const accountLabel = await connector.verify(parsed.data)
+    const accepted = await connector.exchange(parsed.data)
+    const encryptedCredentials = await encryptJson(accepted, credentialsContext(userId, provider))
+    const accountLabel = await connector.verify(accepted)
     const data = { accountLabel, encryptedCredentials, status: 'ACTIVE' as const, lastError: null }
     return db().integration.upsert({
       where: { userId_provider: { userId, provider } },
@@ -275,7 +287,7 @@ export const integrationsService = {
   },
 
   // Cron : une source en panne n'empêche pas les suivantes, et une connexion en
-  // erreur est retentée chaque jour.
+  // erreur est retentée au passage suivant.
   async syncAll(slot: SyncSlot): Promise<void> {
     for (const integration of await db().integration.findMany()) {
       if (!isPullProvider(integration.provider) || syncSlot(integration.provider) !== slot) continue

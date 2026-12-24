@@ -41,12 +41,16 @@ export function summarize(points: TrendPoint[], spec: SeriesSpec): number | null
   return n > 0 ? sum / n : null
 }
 
+// Barres (cumuls) : 0 remplit les périodes vides. Courbes (niveaux) : 0 est une
+// vraie mesure, seul null signifie « rien ».
+const isMeasured = (kind: 'bar' | 'line') => (p: SeriesPoint) => p.value !== null && (kind === 'line' || p.value !== 0)
+
 // Historique complet : commence à la première mesure, pas 25 ans plus tôt.
-export function trimStart(series: SeriesPoint[]): SeriesPoint[] {
-  const first = series.findIndex((p) => p.value !== null && p.value !== 0)
+export function trimStart(series: SeriesPoint[], kind: 'bar' | 'line'): SeriesPoint[] {
+  const first = series.findIndex(isMeasured(kind))
   return first === -1 ? [] : series.slice(first)
 }
 
-export function hasData(series: SeriesPoint[]): boolean {
-  return series.some((p) => p.value !== null && p.value !== 0)
+export function hasData(series: SeriesPoint[], kind: 'bar' | 'line'): boolean {
+  return series.some(isMeasured(kind))
 }
