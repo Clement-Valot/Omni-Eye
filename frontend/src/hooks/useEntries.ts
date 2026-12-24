@@ -56,7 +56,8 @@ export function useDeleteEntry() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => entriesApi.remove(id),
-    onSuccess: () => {
+    // Même en cas d'échec : l'entrée a pu être supprimée depuis un autre écran.
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['entries'] })
     },
   })

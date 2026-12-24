@@ -28,6 +28,9 @@ export const entriesApi = {
   },
 
   remove: async (id: string): Promise<void> => {
-    await api.delete(`/api/entries/${id}`)
+    // 404 = déjà supprimée (autre onglet, double clic) : le but est atteint.
+    await api.delete(`/api/entries/${id}`, {
+      validateStatus: (status) => (status >= 200 && status < 300) || status === 404,
+    })
   },
 }

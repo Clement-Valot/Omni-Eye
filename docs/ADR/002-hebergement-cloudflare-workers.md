@@ -30,6 +30,10 @@ Un seul Worker Cloudflare (`omni-eye`) sert toute l'application :
 
 ## Conséquences
 
+- **Cache Hyperdrive désactivé** (2026-12-24) : actif par défaut (60 s + 15 s),
+  il n'est pas invalidé par les écritures et la page relisait l'ancienne liste.
+  Réglage porté par la configuration Hyperdrive, pas par le dépôt ; si elle est
+  recréée : `wrangler hyperdrive update <id> --caching-disabled`.
 - **Même origine** : plus de CORS, plus de `VITE_API_URL`, redirection du
   callback Enable Banking en relatif. `APP_URL` remplace `FRONTEND_URL` et
   `BACKEND_URL`.

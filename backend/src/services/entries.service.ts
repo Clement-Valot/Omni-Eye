@@ -92,10 +92,7 @@ export const entriesService = {
   },
 
   async remove(userId: string, id: string): Promise<boolean> {
-    const existing = await db().entry.findFirst({ where: { id, userId } })
-    if (!existing) return false
-
-    await db().entry.delete({ where: { id } })
-    return true
+    const { count } = await db().entry.deleteMany({ where: { id, userId } })
+    return count > 0
   },
 }
