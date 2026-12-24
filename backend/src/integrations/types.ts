@@ -61,4 +61,7 @@ export interface PushConnector {
   // Contenu gardé à côté des entrées (integrations.state), relu par l'interface.
   parseLibrary?(payload: unknown): unknown
   parse(payload: unknown): ExternalEntry[]
+  // Source dont les données restent dans integrations.state : fusionne l'envoi
+  // avec le contenu déjà gardé.
+  mergeState?(previous: unknown, payload: unknown, now: Date): unknown
 }

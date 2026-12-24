@@ -5,6 +5,7 @@ import { useAuthStore } from '@/store/authStore'
 import { watchSystemTheme } from '@/store/themeStore'
 import { LoginPage } from '@/pages/LoginPage'
 import { AgendaPage } from '@/pages/AgendaPage'
+import { BookmarksPage } from '@/pages/BookmarksPage'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { SportPage } from '@/pages/SportPage'
 import { HealthPage } from '@/pages/HealthPage'
@@ -53,6 +54,7 @@ export default function App() {
           <Route index element={<Navigate to="/dashboard" replace />} />
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="agenda" element={<AgendaPage />} />
+          <Route path="bookmarks" element={<BookmarksPage />} />
           <Route path="goals" element={<GoalsPage />} />
           <Route path="integrations" element={<IntegrationsPage />} />
           <Route path="sport" element={<SportPage />} />
