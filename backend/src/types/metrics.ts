@@ -91,8 +91,13 @@ function activityMetrics<const C extends readonly [string, ...string[]]>(categor
   })
 }
 
-const PersonalDevelopmentMetrics = activityMetrics(['course', 'practice', 'project', 'content'])
-  .extend({ commits: z.number().int().positive().max(100_000).optional() }) // integrations/github.ts
+const PersonalDevelopmentMetrics = activityMetrics(['course', 'practice', 'project', 'content', 'network'])
+  .extend({
+    commits: z.number().int().positive().max(100_000).optional(), // integrations/github.ts
+    // Posés par l'import LinkedIn (integrations/fileImports.ts).
+    interactions: z.number().int().positive().max(100_000).optional(),
+    connections: z.number().int().positive().max(100_000).optional(),
+  })
   .strict()
 
 const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'creative', 'shopping', 'other'])

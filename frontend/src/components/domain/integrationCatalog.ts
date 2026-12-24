@@ -26,7 +26,7 @@ export interface IntegrationInfo {
   privacy?: string
 }
 
-const FILE_PROVIDERS: readonly IntegrationProvider[] = ['amazon', 'discord', 'youtube']
+const FILE_PROVIDERS: readonly IntegrationProvider[] = ['amazon', 'discord', 'linkedin', 'youtube']
 
 export function isFileProvider(provider: IntegrationProvider): provider is FileProvider {
   return FILE_PROVIDERS.includes(provider)
@@ -128,5 +128,16 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     helpLabel: 'Demander mes données à Amazon',
     fields: [],
     privacy: 'Seuls la date, les articles et le montant sont enregistrés, ni tes adresses ni tes moyens de paiement. Les remboursements ne sont pas déduits.',
+  },
+  {
+    provider: 'linkedin',
+    name: 'LinkedIn',
+    accents: ['PERSONAL_DEVELOPMENT'],
+    imports: 'Publications, commentaires, réactions et nouvelles relations par jour',
+    help: "Sur ordinateur, ouvre Préférences et confidentialité, puis « Obtenir une copie de vos données », et demande l'archive complète. Un premier fichier arrive en quelques minutes avec tes relations, un second sous 24 à 48 heures avec tes publications. Dépose les deux, sans les décompresser. Les liens expirent au bout de 72 heures.",
+    helpUrl: 'https://www.linkedin.com/mypreferences/d/download-my-data',
+    helpLabel: 'Demander mes données à LinkedIn',
+    fields: [],
+    privacy: 'Seuls des nombres par jour sont enregistrés, ni les noms de tes relations ni tes textes.',
   },
 ]

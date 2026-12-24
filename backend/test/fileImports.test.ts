@@ -13,12 +13,14 @@ describe('imports de fichiers', () => {
       }),
       ...FILE_IMPORTERS.discord.parse({ items: [{ date: '2026-12-20', count: 40 }] }),
       ...FILE_IMPORTERS.amazon.parse({ items: [{ id: '408-1', date: '2026-12-01', label: 'Clavier', cost: 49.9 }] }),
+      ...FILE_IMPORTERS.linkedin.parse({ items: [{ date: '2026-12-20', connections: 2 }] }),
     ]
     expect(entries.map((e) => [e.externalId, e.metrics])).toEqual([
       ['video:2026-12-20', { videos: 12 }],
       ['music:2026-12-20', { tracks: 3 }],
       ['messages:2026-12-20', { messages: 40 }],
       ['order:408-1', { cost: 49.9 }],
+      ['day:2026-12-20', { connections: 2 }],
     ])
     for (const e of entries) {
       expect(METRICS_SCHEMAS[e.domain].safeParse({ ...e.defaults, ...e.metrics }).error).toBeUndefined()
@@ -29,6 +31,7 @@ describe('imports de fichiers', () => {
     const item = { date: '2026-12-20', count: 1 }
     expect(() => FILE_IMPORTERS.discord.parse({ items: [{ ...item, contents: 'secret' }] })).toThrow('illisible')
     expect(() => FILE_IMPORTERS.discord.parse({ items: [{ ...item, date: '20/12/2026' }] })).toThrow('illisible')
+    expect(() => FILE_IMPORTERS.linkedin.parse({ items: [{ date: '2026-12-20' }] })).toThrow('illisible')
     expect(() => FILE_IMPORTERS.discord.parse(null)).toThrow('illisible')
   })
 })

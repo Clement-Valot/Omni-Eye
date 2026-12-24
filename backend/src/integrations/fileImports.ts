@@ -66,3 +66,18 @@ export const amazonImporter = importer('Export Amazon', AmazonOrders, ({ id, dat
   metrics: { cost },
   defaults: { activity: label, category: 'shopping' },
 }))
+
+const LinkedinDays = z.array(
+  z
+    .object({ date: day, interactions: count.optional(), connections: count.optional() })
+    .strict()
+    .refine((d) => d.interactions !== undefined || d.connections !== undefined),
+)
+
+export const linkedinImporter = importer('Export LinkedIn', LinkedinDays, ({ date, ...metrics }) => ({
+  domain: 'PERSONAL_DEVELOPMENT',
+  externalId: `day:${date}`,
+  date,
+  metrics,
+  defaults: { activity: 'LinkedIn', category: 'network' },
+}))

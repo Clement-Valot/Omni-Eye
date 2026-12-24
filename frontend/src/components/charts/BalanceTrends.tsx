@@ -5,6 +5,7 @@ import { formatCurrency } from '@/utils/format'
 import { trendWindow, type TrendRange } from '@/utils/trendRange'
 import { RangeSelector } from './RangeSelector'
 import { TrendCard } from './TrendCard'
+import { trimStart } from './series'
 
 // Évolution du patrimoine : un graphique par devise (petits multiples), jamais
 // deux devises sur le même axe — pas de conversion de change (dette connue).
@@ -45,7 +46,7 @@ export function BalanceTrends() {
                 isLoading={false}
                 isError={false}
                 isFetching={isFetching}
-                data={series}
+                data={range === 'all' ? trimStart(series) : series}
                 kind="line"
                 bucket={bucket}
                 seriesLabel={`Patrimoine ${currency}`}

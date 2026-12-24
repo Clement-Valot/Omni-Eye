@@ -78,7 +78,7 @@ export function TrendChart({
       <CartesianGrid vertical={false} />
       <XAxis
         dataKey="period"
-        tickFormatter={(p: string) => formatPeriodTick(p, bucket)}
+        tickFormatter={(p: string) => formatPeriodTick(p, bucket, data.length > 12)}
         tickLine={false}
         minTickGap={16}
         tickMargin={8}

@@ -3,6 +3,7 @@ import type { FileProvider } from '@/types'
 import { parseAmazon } from './amazon'
 import { parseDiscord } from './discord'
 import { listFiles, type ExportFile } from './files'
+import { parseLinkedin } from './linkedin'
 import { parseYoutube } from './youtube'
 
 export interface ParsedImport {
@@ -14,6 +15,7 @@ export interface ParsedImport {
 const PARSERS: Record<FileProvider, (files: ExportFile[]) => Promise<ParsedImport>> = {
   amazon: parseAmazon,
   discord: parseDiscord,
+  linkedin: parseLinkedin,
   youtube: parseYoutube,
 }
 

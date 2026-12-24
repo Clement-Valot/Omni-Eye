@@ -43,6 +43,24 @@ const DEVELOPMENT_TRENDS: TrendDefinition[] = [
     seriesLabel: 'Pages lues',
     formatValue: formatNumber,
   },
+  {
+    domain: 'PERSONAL_DEVELOPMENT',
+    title: (unit) => `Activité LinkedIn par ${unit}`,
+    spec: { kind: 'sum', metric: 'interactions' },
+    kind: 'bar',
+    seriesLabel: 'Publications, commentaires et réactions',
+    formatValue: formatNumber,
+    optional: true,
+  },
+  {
+    domain: 'PERSONAL_DEVELOPMENT',
+    title: (unit) => `Nouvelles relations LinkedIn par ${unit}`,
+    spec: { kind: 'sum', metric: 'connections' },
+    kind: 'bar',
+    seriesLabel: 'Nouvelles relations',
+    formatValue: formatNumber,
+    optional: true,
+  },
 ]
 
 function StatCard({ label, value }: { label: string; value: string }) {

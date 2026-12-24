@@ -6,7 +6,7 @@ import { asActivityMetrics, type ActivityDomainConfig } from '@/components/domai
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
-import type { Entry } from '@/types'
+import { QUIET_SOURCES, type Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCurrency, formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
@@ -85,7 +85,7 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
 // Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
 export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
   // Un relevé par jour noierait le reste : ces sources ne sont que dans les courbes.
-  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: 'linky,youtube,discord' })
+  const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: QUIET_SOURCES.join(',') })
   const deleteEntry = useDeleteEntry()
   const [editing, setEditing] = useState<Entry | null>(null)
 
