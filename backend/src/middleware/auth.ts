@@ -16,46 +16,63 @@ import { AuthenticatedRequest } from '../types/express'
 // via un JWKS ; si le projet est encore en HS256 pur, voir le repli plus bas).
 const JWKS = createRemoteJWKSet(new URL(`${env.SUPABASE_URL}/auth/v1/.well-known/jwks.json`))
 
+export const MCP_PATH = '/api/mcp'
+// Emplacement imposé par la RFC 9728 pour la ressource MCP_PATH.
+export const RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`
+
 interface SupabaseJwtPayload {
   sub: string
-  email: string
-  role: string
-  exp: number
-  iat: number
+  email?: string
+  role?: string
+  // Posé par le serveur OAuth de Supabase : jeton remis à une application
+  // tierce (Claude), et non session ouverte dans Omni Eye.
+  client_id?: string
 }
 
-export async function authenticate(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-): Promise<void> {
-  const authHeader = req.headers.authorization
-  if (!authHeader?.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Missing or malformed Authorization header' })
-    return
-  }
-
-  const token = authHeader.slice(7)
-
-  try {
-    const { payload } = await jwtVerify(token, JWKS)
-
-    const claims = payload as unknown as SupabaseJwtPayload
-
-    ;(req as AuthenticatedRequest).user = {
-      id: claims.sub,
-      email: claims.email ?? '',
-      role: claims.role ?? 'authenticated',
+// Supabase signe les deux sortes de jetons avec la même clé et ne limite pas
+// leur portée : sans ce tri, le jeton confié à Claude ouvrirait toute l'API.
+function requireToken(kind: 'session' | 'application', challenge?: string) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const refuse = (error: string): void => {
+      if (challenge) res.set('WWW-Authenticate', challenge)
+      res.status(401).json({ error })
     }
 
+    const authHeader = req.headers.authorization
+    if (!authHeader?.startsWith('Bearer ')) {
+      refuse('Missing or malformed Authorization header')
+      return
+    }
+
+    try {
+      const { payload } = await jwtVerify<SupabaseJwtPayload>(authHeader.slice(7), JWKS)
+      if ((payload.client_id !== undefined) !== (kind === 'application')) {
+        refuse('Token not accepted here')
+        return
+      }
+      ;(req as AuthenticatedRequest).user = {
+        id: payload.sub,
+        email: payload.email ?? '',
+        role: payload.role ?? 'authenticated',
+      }
+    } catch (err) {
+      // Logué en dev/staging uniquement : la raison précise (signature
+      // invalide, alg non supporté, JWKS injoignable...) est utile pour
+      // diagnostiquer sans exposer de détail au client.
+      if (env.NODE_ENV !== 'production') {
+        console.error('JWT verification failed:', err instanceof Error ? err.message : err)
+      }
+      refuse('Invalid or expired token')
+      return
+    }
     next()
-  } catch (err) {
-    // Logué en dev/staging uniquement : la raison précise (signature
-    // invalide, alg non supporté, JWKS injoignable...) est utile pour
-    // diagnostiquer sans exposer de détail au client.
-    if (env.NODE_ENV !== 'production') {
-      console.error('JWT verification failed:', err instanceof Error ? err.message : err)
-    }
-    res.status(401).json({ error: 'Invalid or expired token' })
   }
 }
+
+export const authenticate = requireToken('session')
+
+// Le défi indique à Claude où demander l'accès.
+export const authenticateMcp = requireToken(
+  'application',
+  `Bearer resource_metadata="${env.APP_URL}${RESOURCE_METADATA_PATH}"`,
+)

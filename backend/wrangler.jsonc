@@ -15,7 +15,7 @@
   "assets": {
     "directory": "../frontend/dist",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/.well-known/oauth-protected-resource/*"]
   },
 
   // Servi sur https://omni-eye.omni-eye-app.workers.dev (pas de domaine

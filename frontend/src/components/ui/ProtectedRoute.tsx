@@ -1,6 +1,6 @@
 // frontend/src/components/ui/ProtectedRoute.tsx
 import { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 
 interface ProtectedRouteProps {
@@ -9,6 +9,7 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
   const { session, isLoading } = useAuthStore()
+  const { pathname, search } = useLocation()
 
   if (isLoading) {
     return (
@@ -19,7 +20,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
   }
 
   if (!session) {
-    return <Navigate to="/login" replace />
+    return <Navigate to="/login" replace state={{ from: pathname + search }} />
   }
 
   return <>{children}</>

@@ -1,17 +1,19 @@
 // frontend/src/pages/LoginPage.tsx
 import { FormEvent, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { AppVersion } from '@/components/ui/AppVersion'
 import { useAuthStore } from '@/store/authStore'
 
 export function LoginPage() {
   const { session, signIn } = useAuthStore()
+  // Posé par ProtectedRoute, donc toujours une page d'Omni Eye.
+  const from = (useLocation().state as { from?: string } | null)?.from
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  if (session) return <Navigate to="/dashboard" replace />
+  if (session) return <Navigate to={from ?? '/dashboard'} replace />
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()

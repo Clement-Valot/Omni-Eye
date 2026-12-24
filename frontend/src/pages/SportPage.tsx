@@ -3,24 +3,14 @@ import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useState } from 'react'
 import { SportEntryForm, type SportMetrics } from '@/components/domain/SportEntryForm'
+import { INTENSITY_BADGE, INTENSITY_LABELS } from '@/components/domain/sportIntensity'
+import { TurabdosCard } from '@/components/domain/TurabdosCard'
 import { EntryList } from '@/components/domain/EntryList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
 import { formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
-
-const INTENSITY_BADGE: Record<string, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-amber-100 text-amber-700',
-  high: 'bg-red-100 text-red-700',
-}
-
-const INTENSITY_LABELS: Record<string, string> = {
-  low: 'Faible',
-  medium: 'Modérée',
-  high: 'Élevée',
-}
 
 // Les metrics sont un Record<string, unknown> côté API (MVP, cf. types/index.ts).
 // On les valide superficiellement ici plutôt que de faire confiance au cast.
@@ -70,6 +60,8 @@ export function SportPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <TurabdosCard entries={data?.data ?? []} />
 
       <DomainTrends definitions={SPORT_TRENDS} />
 
