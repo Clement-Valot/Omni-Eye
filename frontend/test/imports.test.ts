@@ -1,5 +1,5 @@
 import { BlobWriter, TextReader, ZipWriter } from '@zip.js/zip.js/index-native.js'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readExport } from '../src/utils/imports'
 
 // Fuseau fixé à Europe/Paris par le script de test (package.json).
@@ -121,5 +121,53 @@ describe('Amazon', () => {
   it('signale un fichier sans commandes ou un format inconnu', async () => {
     await expect(readExport('amazon', [file('photo.csv', 'a,b')])).rejects.toThrow('Aucune commande')
     await expect(readExport('amazon', [file('Order History.csv', 'a,b', '1,2')])).rejects.toThrow('format')
+  })
+})
+
+describe('TV Time', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const bulk = Array.from({ length: 16 }, (_, i) => ({ tmdb_id: 100 + i, watched_at: '2026-07-26T13:29:03.626Z' }))
+  const backup = {
+    format: 'tvtime-export',
+    version: 1,
+    id_source: 'tmdb',
+    watchlist: [
+      { type: 'movie', tmdb_id: 7, added_at: '2026-07-26T13:29:03.194Z' },
+      { type: 'tv', tmdb_id: 7, added_at: '2026-07-26T13:29:03.194Z' },
+    ],
+    // 23 h 30 UTC = le lendemain à Paris.
+    watched_movies: [...bulk, { tmdb_id: 7, watched_at: '2026-09-26T23:30:00Z' }],
+    progress: [{ tmdb_id: 50, season: 3, episode: 21, watched_at: '2026-12-24T08:56:02Z' }],
+  }
+  const upload = (content: unknown) => [new File([JSON.stringify(content)], 'tvtime-backup.json')]
+
+  it('ne date pas une reprise en masse, et sépare films et séries de même numéro', async () => {
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      const isMovie = String(init.body).includes('P4947')
+      const label = (id: string, value: string) => ({ id: { value: id }, itemLabel: { value } })
+      return Response.json({
+        results: { bindings: isMovie ? [label('7', 'Un film'), label('100', 'Q42')] : [label('50', 'Une série')] },
+      })
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const { items, library, warning } = await readExport('tv_time', upload(backup))
+    expect(items).toEqual([
+      { type: 'movie', id: 7, title: 'Un film', date: '2026-09-27' },
+      { type: 'tv', id: 50, title: 'Une série', season: 3, episode: 21, date: '2026-12-24' },
+    ])
+    expect(library?.movies).toHaveLength(17)
+    expect(library?.movies[0]).toEqual({ id: 100 })
+    expect(library?.toWatch).toEqual([{ type: 'tv', id: 7 }])
+    expect(warning).toContain('17 titres')
+  })
+
+  it('reste importable sans Wikidata, et refuse un autre fichier', async () => {
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('réseau')))
+    const { items, warning } = await readExport('tv_time', upload(backup))
+    expect(items).toHaveLength(2)
+    expect(warning).toContain("n'ont pas pu")
+    await expect(readExport('tv_time', upload({ format: 'autre' }))).rejects.toThrow('Aucune sauvegarde')
+    await expect(readExport('tv_time', upload({ ...backup, version: 2 }))).rejects.toThrow('format')
   })
 })

@@ -31,6 +31,15 @@ export async function getAgenda(req: Request, res: Response, next: NextFunction)
   }
 }
 
+export async function getWatchLibrary(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    res.json({ data: await integrationsService.watchLibrary(user.id) })
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function connectIntegration(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest

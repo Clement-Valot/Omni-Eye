@@ -217,8 +217,15 @@ export const integrationsService = {
   // dater le dernier import : il n'y a aucun identifiant à garder.
   async importFile(userId: string, provider: FileProvider, payload: unknown): Promise<SyncResult> {
     const importer = FILE_IMPORTERS[provider]
+    // Validée avant toute écriture.
+    const library = importer.parseLibrary?.(payload)
     const result = await saveEntries(userId, provider, importer.parse(payload))
-    const data = { status: 'ACTIVE' as const, lastError: null, lastSyncedAt: new Date() }
+    const data = {
+      status: 'ACTIVE' as const,
+      lastError: null,
+      lastSyncedAt: new Date(),
+      ...(library !== undefined && { state: library as Prisma.InputJsonValue }),
+    }
     await db().integration.upsert({
       where: { userId_provider: { userId, provider } },
       create: { userId, provider, accountLabel: importer.accountLabel, encryptedCredentials: '', ...data },
@@ -232,6 +239,16 @@ export const integrationsService = {
     const authorization = await CONNECTORS[provider].authorize(credentials)
     if (!authorization) throw appError('Cette application se connecte directement avec sa clé', 409)
     return authorization
+  },
+
+  // Films et séries du dernier import TV Time, null si rien n'est importé.
+  async watchLibrary(userId: string): Promise<unknown> {
+    const provider: FileProvider = 'tv_time'
+    const integration = await db().integration.findUnique({
+      where: { userId_provider: { userId, provider } },
+      select: { state: true },
+    })
+    return integration?.state ?? null
   },
 
   // Connecte, ou remplace la clé d'une application déjà connectée. Rien n'est

@@ -28,7 +28,7 @@ export interface IntegrationInfo {
   privacy?: string
 }
 
-const FILE_PROVIDERS: readonly IntegrationProvider[] = ['amazon', 'discord', 'linkedin', 'youtube']
+const FILE_PROVIDERS: readonly IntegrationProvider[] = ['amazon', 'discord', 'linkedin', 'tv_time', 'youtube']
 
 export function isFileProvider(provider: IntegrationProvider): provider is FileProvider {
   return FILE_PROVIDERS.includes(provider)
@@ -135,6 +135,18 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     helpLabel: 'Ouvrir Google Takeout',
     fields: [],
     privacy: 'Seul le nombre de vidéos par jour est enregistré, pas les titres.',
+  },
+  {
+    provider: 'tv_time',
+    name: 'TV Time',
+    accents: ['LEISURE'],
+    imports: 'Films vus, séries en cours et titres à voir',
+    help: "Exporte ta sauvegarde depuis l'app TV Time, puis dépose ici le fichier tvtime-backup.json. Refais-le de temps en temps : la sauvegarde ne garde que le dernier épisode vu de chaque série.",
+    helpUrl: 'https://tv-time.org',
+    helpLabel: 'Ouvrir le site de TV Time',
+    fields: [],
+    privacy:
+      'Pour retrouver les titres, les identifiants des films et séries sont envoyés à Wikidata, sans rien sur toi. Un jour où plus de 15 titres ont été cochés est traité comme une reprise d’historique, sans date.',
   },
   {
     provider: 'discord',

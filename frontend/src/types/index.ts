@@ -159,7 +159,7 @@ export interface Aspsp {
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
 // Applications dont on dépose l'export à la main.
-export type FileProvider = 'amazon' | 'discord' | 'linkedin' | 'youtube'
+export type FileProvider = 'amazon' | 'discord' | 'linkedin' | 'tv_time' | 'youtube'
 export type IntegrationProvider =
   | 'garmin'
   | 'github'
@@ -199,6 +199,14 @@ export interface DeviceAuthorization {
   userCode: string
   verificationUrl: string
   expiresInSeconds: number
+}
+
+// Films et séries de TV Time. Sans `date` : vu avant la reprise de l'historique
+// dans l'app, dont seule la date de saisie est connue.
+export interface WatchLibrary {
+  series: { id: number; title?: string; season: number; episode: number; date?: string }[]
+  movies: { id: number; title?: string; date?: string }[]
+  toWatch: { id: number; type: 'movie' | 'tv'; title?: string }[]
 }
 
 export interface IntegrationSyncResult {

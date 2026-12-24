@@ -2,7 +2,7 @@
 //
 // Sources sans accès automatique : l'utilisateur dépose l'export de
 // l'application. Le navigateur lit le fichier (frontend/src/utils/imports/) et
-// n'envoie que ce qui est enregistré : ni titres de vidéos, ni messages, ni
+// n'envoie que ce qui est enregistré : ni titres de vidéos YouTube, ni messages, ni
 // adresses de livraison ne quittent son appareil.
 import { z } from 'zod'
 import { appError } from '../lib/errors'
@@ -81,3 +81,43 @@ export const linkedinImporter = importer('Export LinkedIn', LinkedinDays, ({ dat
   metrics,
   defaults: { activity: 'LinkedIn', category: 'network' },
 }))
+
+const tmdbId = z.number().int().positive()
+const title = z.string().trim().min(1).max(200).optional()
+const episode = z.number().int().min(0).max(100_000)
+
+const TvTimeViews = z.array(
+  z.discriminatedUnion('type', [
+    z.object({ type: z.literal('movie'), id: tmdbId, title, date: day }).strict(),
+    z.object({ type: z.literal('tv'), id: tmdbId, title, season: episode, episode, date: day }).strict(),
+  ]),
+)
+
+const WatchLibrary = z
+  .object({
+    series: z.array(z.object({ id: tmdbId, title, season: episode, episode, date: day.optional() }).strict()).max(10_000),
+    movies: z.array(z.object({ id: tmdbId, title, date: day.optional() }).strict()).max(10_000),
+    toWatch: z.array(z.object({ id: tmdbId, type: z.enum(['movie', 'tv']), title }).strict()).max(10_000),
+  })
+  .strict()
+
+export const tvTimeImporter: PushConnector = {
+  ...importer('Sauvegarde TV Time', TvTimeViews, (view) => {
+    const isMovie = view.type === 'movie'
+    const position = isMovie ? '' : ` S${view.season} E${view.episode}`
+    const known = view.title && `${view.title}${position}`
+    return {
+      domain: 'LEISURE',
+      externalId: isMovie ? `movie:${view.id}` : `episode:${view.id}:${view.season}:${view.episode}`,
+      date: view.date,
+      // Dans les mesures : un titre absent au premier import est complété au suivant.
+      metrics: known ? { activity: known } : {},
+      defaults: { activity: `${isMovie ? 'Film' : 'Série'} TMDB ${view.id}${position}`, category: 'screen' },
+    }
+  }),
+  parseLibrary(payload) {
+    const parsed = z.object({ library: WatchLibrary }).safeParse(payload)
+    if (!parsed.success) throw appError('Import illisible', 422)
+    return parsed.data.library
+  },
+}
