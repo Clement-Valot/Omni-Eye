@@ -216,7 +216,11 @@ export interface EnableBankingTransactionRaw {
   credit_debit_indicator?: 'DBIT' | 'CRDT'
   booking_date?: string
   value_date?: string
-  remittance_information_unstructured?: string | string[]
+  // Le client lisait `remittance_information_unstructured`, absent de l'API :
+  // toutes les opérations importées avant le 2026-12-24 sont sans libellé.
+  remittance_information?: string[] | null
+  creditor?: { name?: string | null } | null
+  debtor?: { name?: string | null } | null
   entry_reference?: string
   transaction_id?: string
 }
@@ -266,9 +270,11 @@ export function normalizeTransaction(
   else if (raw.credit_debit_indicator === 'CRDT') amount = magnitude
   else amount = Number(amountRaw) // pas d'indicateur fourni : on fait confiance au signe déjà présent
 
-  const description = Array.isArray(raw.remittance_information_unstructured)
-    ? raw.remittance_information_unstructured.join(' ')
-    : (raw.remittance_information_unstructured ?? null)
+  // L'autre partie d'abord (commerçant, employeur), puis le motif s'il ajoute quelque chose.
+  const counterparty = (amount < 0 ? raw.creditor : raw.debtor)?.name?.trim() ?? ''
+  const reason = (raw.remittance_information ?? []).join(' ').trim()
+  const description =
+    [counterparty, reason.toLowerCase() === counterparty.toLowerCase() ? '' : reason].filter(Boolean).join(' · ') || null
 
   const externalId =
     raw.entry_reference ??

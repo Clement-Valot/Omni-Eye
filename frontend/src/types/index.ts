@@ -269,7 +269,7 @@ export interface BalancePoint {
 
 // ── Agents IA (backend/src/agents/registry.ts) ──────────────────────────────
 export interface AgentPublication {
-  publication: unknown // lue par utils/programme.ts
+  publication: unknown // propre à chaque agent
   publishedAt: string
 }
 
@@ -293,4 +293,49 @@ export interface CompletedProgramme {
   date: string
   titre: string
   blocs: Array<{ nom: string; series: Array<{ texte: string; fait: boolean }> }>
+}
+
+// Action proposée par un agent, cochée étape par étape puis archivée.
+export interface AgentAction {
+  titre: string
+  echeance?: string // "YYYY-MM-DD"
+  etapes: string[]
+  commentaire?: string
+}
+
+export interface FinishActionInput {
+  titre: string
+  echeance?: string
+  etapes: Array<{ texte: string; fait: boolean }>
+  commentaire?: string // celui de l'utilisateur
+  date: string
+}
+
+export type FinishedAction = FinishActionInput & { id: string }
+
+export interface ProjectionScenario {
+  nom: string
+  versementMensuel: number
+  rendementAnnuelPct: number
+  hypothese: string
+}
+
+export interface Projection {
+  devise: string
+  capitalDepart: number
+  annees: number
+  scenarios: ProjectionScenario[]
+}
+
+export interface FinancePublication {
+  actions: AgentAction[]
+  budget?: unknown // suivi calculé par l'API (BudgetTracking)
+  projection?: Projection
+}
+
+export interface BudgetTracking {
+  mois: string // "YYYY-MM"
+  devise: string
+  categories: Array<{ nom: string; plafond: number; depense: number }>
+  nonClasse: number
 }

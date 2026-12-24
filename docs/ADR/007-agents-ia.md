@@ -36,6 +36,12 @@ dans Claude, sans coût en plus de l'abonnement existant.
 8. **Les cases cochées restent dans l'appareil jusqu'à la fin de la séance** :
    aucune attente ni perte en salle sans réseau. Contrepartie : une séance
    commencée sur le téléphone n'est pas visible en cours sur l'ordinateur.
+9. **Actions d'agent** (Gauthiériche, puis les suivants) : une action terminée
+   rejoint un journal par agent (`integrations`, `agent_<id>_journal`), relu par
+   l'agent avec le commentaire. Pas une entrée Finance : ce n'est pas un solde.
+10. **L'agent donne les hypothèses, Omni Eye calcule.** Totaux mensuels, dépenses
+    par catégorie du budget (mots-clés cherchés dans les libellés) et projection
+    ne dépendent jamais d'un calcul du modèle. Les numéros de compte sont masqués.
 
 ## Ajouter un agent
 

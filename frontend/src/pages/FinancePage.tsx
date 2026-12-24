@@ -8,6 +8,7 @@ import {
   type FinanceMetrics,
 } from '@/components/domain/FinanceEntryForm'
 import { EntryList } from '@/components/domain/EntryList'
+import { GauthiericheCard } from '@/components/domain/GauthiericheCard'
 import { BankConnections } from '@/components/domain/BankConnections'
 import { TransactionList } from '@/components/domain/TransactionList'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
@@ -134,6 +135,8 @@ export function FinancePage() {
           La connexion bancaire a échoué. Réessaie, ou vérifie la configuration Enable Banking.
         </div>
       )}
+
+      <GauthiericheCard />
 
       <BankConnections />
 

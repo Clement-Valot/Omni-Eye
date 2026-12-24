@@ -69,21 +69,11 @@ async function syncAccountTransactions(
       continuationKey,
     })
 
-    // Diagnostic temporaire (2026-08-23) : forme de /accounts/{id}/transactions
-    // jamais observée en conditions réelles avant ce sprint — même prudence
-    // que pour session.accounts et getAccountDetails avant eux. À retirer une
-    // fois confirmée sur Revolut ET Société Générale.
-    if (page === 0) {
-      console.log(
-        `[enable-banking][sync] connection=${connection.id} account=${accountId} transactions_count=${result.transactions.length} sample=${JSON.stringify(result.transactions.slice(0, 2))}`,
-      )
-    }
-
     for (let i = 0; i < result.transactions.length; i += 1) {
       const normalized = enableBanking.normalizeTransaction(result.transactions[i], page * 1000 + i, accountId)
       if (!normalized) {
         console.warn(
-          `[enable-banking][sync] connection=${connection.id} account=${accountId} transaction ignorée (montant/devise/date manquants) — raw=${JSON.stringify(result.transactions[i])}`,
+          `[enable-banking][sync] connection=${connection.id} account=${accountId} transaction ignorée (montant/devise/date manquants)`,
         )
         continue
       }
@@ -240,13 +230,6 @@ export const bankConnectionsService = {
       const createdEntries = []
       let transactionsUpserted = 0
 
-      // Diagnostic temporaire (2026-08-23) : confirmé live que session.accounts
-      // est un tableau de strings (uid), pas d'objets — voir avertissement en
-      // tête de enableBanking.ts. Log conservé pour les prochains ASPSP liés.
-      console.log(
-        `[enable-banking][sync] connection=${connection.id} aspsp=${connection.aspspName} accounts=${session.accounts.length} raw=${JSON.stringify(session.accounts)}`,
-      )
-
       for (const accountId of session.accounts) {
         // Libellé du compte : confort d'affichage, jamais bloquant — utilisé
         // à la fois pour le solde et pour les transactions de ce compte.
@@ -256,20 +239,12 @@ export const bankConnectionsService = {
           )
           return null
         })
-        if (details) {
-          console.log(
-            `[enable-banking][sync] connection=${connection.id} account=${accountId} details=${JSON.stringify(details)}`,
-          )
-        }
         const accountLabel = `${connection.aspspName} · ${
           details?.name ?? details?.product ?? details?.account_id?.iban ?? accountId.slice(0, 8)
         }`
 
         // Solde
         const balances = await enableBanking.getAccountBalances(accountId)
-        console.log(
-          `[enable-banking][sync] connection=${connection.id} account=${accountId} balances=${JSON.stringify(balances)}`,
-        )
         const primary = balances[0]
         if (!primary) {
           console.warn(
