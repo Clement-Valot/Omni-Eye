@@ -7,7 +7,7 @@
 // champs différents) et n'est volontairement PAS factorisé : le généraliser
 // reviendrait à réinventer un form-builder pour 3 formes assez différentes,
 // ce qui serait de la sur-ingénierie à ce stade.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Entry } from '@/types'
 
 export interface EntryListProps {
@@ -24,6 +24,13 @@ export interface EntryListProps {
   renderSecondary: (entry: Entry) => ReactNode
   // Badge optionnel à droite, avant le bouton supprimer (ex: intensité)
   renderBadge?: (entry: Entry) => ReactNode
+  // Contenu replié sous la ligne ; null = rien à déplier.
+  renderDetails?: (entry: Entry) => ReactNode
+  // Au-delà, la liste se déplie à la demande.
+  initialCount?: number
+  // Présent tant qu'il reste des entrées plus anciennes à charger.
+  onLoadMore?: () => void
+  isLoadingMore?: boolean
   // Ouvre le formulaire d'édition ; sans callback, pas de bouton Modifier.
   onEdit?: (entry: Entry) => void
   // Restreint l'édition (ex. soldes synchronisés par la banque).
@@ -41,9 +48,17 @@ export function EntryList({
   renderPrimary,
   renderSecondary,
   renderBadge,
+  renderDetails,
+  initialCount = Infinity,
+  onLoadMore,
+  isLoadingMore = false,
   onEdit,
   canEdit,
 }: EntryListProps) {
+  const [expanded, setExpanded] = useState(false)
+  const isFolded = !expanded && (entries?.length ?? 0) > initialCount
+  const visible = expanded ? entries : entries?.slice(0, initialCount)
+
   return (
     <div className="rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100">
       <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
@@ -69,9 +84,9 @@ export function EntryList({
         </div>
       )}
 
-      {!isLoading && !isError && entries && entries.length > 0 && (
+      {!isLoading && !isError && visible && visible.length > 0 && (
         <ul className="divide-y divide-gray-100">
-          {entries.map((entry) => (
+          {visible.map((entry) => (
             <li key={entry.id} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 break-words text-sm font-medium text-gray-800 sm:line-clamp-1">
@@ -81,6 +96,7 @@ export function EntryList({
                 {/* Mobile : le badge passe sous le texte pour laisser toute la
                     largeur au libellé (qui porte souvent la valeur clé, ex. un solde). */}
                 {renderBadge && <div className="mt-1 sm:hidden">{renderBadge(entry)}</div>}
+                {renderDetails?.(entry)}
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
@@ -124,6 +140,17 @@ export function EntryList({
             </li>
           ))}
         </ul>
+      )}
+
+      {!isLoading && !isError && (isFolded || onLoadMore) && (
+        <button
+          type="button"
+          onClick={() => (isFolded ? setExpanded(true) : onLoadMore?.())}
+          disabled={isLoadingMore}
+          className="mt-3 text-sm font-medium text-brand-700 underline"
+        >
+          {isLoadingMore ? 'Chargement…' : 'Afficher plus'}
+        </button>
       )}
     </div>
   )

@@ -23,6 +23,25 @@ const SportMetrics = z
     distanceKm: z.number().finite().min(0).max(2000).optional(),
     calories: z.number().finite().min(0).max(20000).optional(),
     averageHr: z.number().finite().min(20).max(260).optional(),
+    // Séance de Turabdos terminée dans l'application (agents/registry.ts) : ce
+    // qui était prévu, et ce qui a été coché.
+    programme: z
+      .object({
+        date: z.string().date(),
+        titre: label,
+        blocs: z
+          .array(
+            z
+              .object({
+                nom: label,
+                series: z.array(z.object({ texte: z.string().max(2000), fait: z.boolean() }).strict()).max(30),
+              })
+              .strict(),
+          )
+          .max(20),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
 

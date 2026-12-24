@@ -74,7 +74,7 @@ export function ClaudeCard() {
           )}
         </h2>
         <p className="mt-1 text-sm text-gray-500">
-          Turabdos lit ta page Sport et y publie son bilan et son programme.
+          Turabdos lit ta page Sport et y publie ton programme.
         </p>
         {revoke.error && (
           <p role="alert" className="mt-1 text-sm text-red-600">

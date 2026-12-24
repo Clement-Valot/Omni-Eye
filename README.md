@@ -24,7 +24,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Domaine Finance (saisie manuelle + agrégation Enable Banking)
 - [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub, Steam et thermomètre Smart Life en synchro quotidienne ; cycles du lave-vaisselle Siemens ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon, LinkedIn et TV Time par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
 - [x] Page Favoris : sites enregistrés dans Chrome, nombre de visites, recherche par mots-clés, dossiers et aperçus, par une extension privée
-- [x] Agents IA dans Claude : Turabdos (Sport) lit les séances et publie bilan et programme, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
+- [x] Agents IA dans Claude : Turabdos (Sport) publie les prochaines séances, cochées série par série puis archivées avec un commentaire, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis

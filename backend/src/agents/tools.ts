@@ -54,7 +54,7 @@ export const TOOLS: AgentTool[] = [
     name: 'turabdos_lire_sport',
     title: 'Lire le sport',
     description:
-      "Séances de sport, récupération quotidienne (sommeil en heures, body battery, stress, fréquence cardiaque, pas), objectifs sportifs et dernière publication de Turabdos. À appeler avant toute analyse. Une mesure absente n'a pas été relevée : ce n'est pas un zéro.",
+      "Séances de sport, récupération quotidienne (sommeil en heures, body battery, stress, fréquence cardiaque, pas), objectifs sportifs et dernière publication de Turabdos. Une séance du programme faite dans Omni Eye porte `programme` (chaque série avec `fait`) et `notes`, le commentaire de l'utilisateur : ressenti, douleurs, séries réduites, exercices adaptés. En tenir compte pour la suite. À appeler avant toute analyse. Une mesure absente n'a pas été relevée : ce n'est pas un zéro.",
     readOnly: true,
     input: z.strictObject({
       jours: z.number().int().min(1).max(365).default(30).describe("Profondeur d'historique, en jours"),
@@ -99,14 +99,14 @@ export const TOOLS: AgentTool[] = [
   }),
   tool({
     name: 'turabdos_publier',
-    title: 'Publier le bilan et le programme',
+    title: 'Publier le programme',
     description:
-      "Affiche le bilan et le programme dans la page Sport d'Omni Eye. Remplace toute la publication précédente : pour ne changer que le bilan, renvoyer aussi le programme en cours, lu avec turabdos_lire_sport. Texte simple, sans Markdown.",
+      "Affiche les prochaines séances dans la page Sport d'Omni Eye, une case à cocher par série. Remplace toute la publication précédente : renvoyer aussi les séances encore à faire, lues avec turabdos_lire_sport. Texte simple, sans Markdown.",
     readOnly: false,
     input: TurabdosPublication,
     run: async (userId, publication) => {
       await agentsService.publish(userId, 'turabdos', publication)
-      return { publie: true, seances: publication.programme.seances.length }
+      return { publie: true, seances: publication.seances.length }
     },
   }),
 ]

@@ -29,6 +29,13 @@ dans Claude, sans coût en plus de l'abonnement existant.
    Turabdos reçoit la récupération, mais ni le poids ni la masse grasse.
 6. **Une publication remplace la précédente en entier**, validée par Zod et
    affichée en texte brut.
+7. **Une séance terminée devient une entrée Sport** (`metrics.programme` : séries
+   prévues et cochées, commentaire dans `notes`). Elle quitte l'encart, se
+   retrouve dans l'historique, et Turabdos la relit. Supprimer l'entrée remet la
+   séance dans l'encart.
+8. **Les cases cochées restent dans l'appareil jusqu'à la fin de la séance** :
+   aucune attente ni perte en salle sans réseau. Contrepartie : une séance
+   commencée sur le téléphone n'est pas visible en cours sur l'ordinateur.
 
 ## Ajouter un agent
 
@@ -48,5 +55,5 @@ les nouveaux outils, il faut donc prévenir l'utilisateur.
   une policy restrictive refusant `client_id`, par migration.
 - Couper l'accès révoque le renouvellement ; un jeton déjà émis reste valable
   jusqu'à son expiration (une heure par défaut).
-- Une séance du programme est « Faite » dès qu'une séance est enregistrée le
-  même jour, quelle qu'elle soit.
+- Une séance terminée dans Omni Eye et enregistrée aussi par la montre compte
+  deux fois : l'une des deux est à supprimer à la main.
