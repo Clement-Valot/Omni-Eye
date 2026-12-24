@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
+import { LinkySetup } from '@/components/domain/LinkySetup'
 import { IntegrationForm } from '@/components/domain/IntegrationForm'
 import { INTEGRATIONS, type IntegrationInfo } from '@/components/domain/integrationCatalog'
 import { Modal } from '@/components/ui/Modal'
@@ -64,9 +65,11 @@ function IntegrationCard({
       )}
       {sync.isSuccess && (
         <p role="status" className="text-sm text-emerald-600">
-          {sync.data.created + sync.data.updated === 0
-            ? 'Rien de nouveau'
-            : `${sync.data.created} entrée(s) ajoutée(s), ${sync.data.updated} mise(s) à jour`}
+          {info.provider === 'google_calendar'
+            ? 'Agenda à jour'
+            : sync.data.created + sync.data.updated === 0
+              ? 'Rien de nouveau'
+              : `${sync.data.created} entrée(s) ajoutée(s), ${sync.data.updated} mise(s) à jour`}
         </p>
       )}
 
@@ -109,6 +112,7 @@ function IntegrationCard({
 export function IntegrationsPage() {
   const { data, isLoading, isError } = useIntegrations()
   const [connecting, setConnecting] = useState<IntegrationInfo | null>(null)
+  const firstSync = useSyncIntegration()
 
   return (
     <div className="space-y-6">
@@ -141,8 +145,17 @@ export function IntegrationsPage() {
         title={connecting ? `Connecter ${connecting.name}` : ''}
       >
         {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
-        {connecting && connecting.provider !== 'apple_health' && (
-          <IntegrationForm key={connecting.provider} info={connecting} onSuccess={() => setConnecting(null)} />
+        {connecting?.provider === 'linky' && <LinkySetup info={connecting} />}
+        {connecting && connecting.fields.length > 0 && (
+          <IntegrationForm
+            key={connecting.provider}
+            info={connecting}
+            onSuccess={() => {
+              // Premier import sans attendre le cron ; un échec s'affiche sur la carte.
+              firstSync.mutate(connecting.provider)
+              setConnecting(null)
+            }}
+          />
         )}
       </Modal>
     </div>

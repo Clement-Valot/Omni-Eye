@@ -26,7 +26,7 @@ d'applications sans aucun accès pour un particulier.
    `integrations` n'est accessible ni à `anon` ni à `authenticated`.
    Alternative écartée : Supabase Vault, dont la clé vit à côté des données.
 5. **Crons quotidiens dans le même Worker** : 02:00 UTC, et 07:41 UTC pour
-   Garmin et Linky, dont les données de la nuit arrivent le matin. Une connexion en erreur
+   Garmin, dont les données de la nuit arrivent le matin. Une connexion en erreur
    reste synchronisable et est retentée chaque jour.
 6. **Garmin plutôt que Strava** : API personnelle à clé, avec le sommeil en
    plus ; l'API Strava exige un abonnement depuis juin 2026.
@@ -40,14 +40,23 @@ d'applications sans aucun accès pour un particulier.
    cardiaque, calories, stress, minutes intensives et séances. Aucune
    action de Raccourcis trouvée pour lire les séances. Une journée Garmin = une entrée Santé ;
    la journée en cours est écartée tant qu'elle n'est pas finie.
-9. **Linky par Conso API** (conso.boris.sh), gratuit et open source : Enedis
-   n'ouvre ses API qu'aux entreprises. Le jeton passe par ce tiers, qui dit ne
-   rien stocker ; l'accord se révoque dans le compte Enedis. Une synchro à moins
-   de 6 h de la précédente ne rappelle pas le service.
+9. **Linky par Conso API et un raccourci iOS.** Enedis n'ouvre ses API qu'aux
+   entreprises ; Conso API (conso.boris.sh), gratuit et open source, sert
+   d'intermédiaire. Il bloque l'adresse IP partagée des Workers (constaté en
+   production) : l'iPhone lit le relevé et le transmet tel quel, par le même
+   canal qu'Apple Health. Le jeton Conso API ne passe pas par Omni Eye.
    Alternative écartée : MyElectricalData, plus lent. Siemens Home Connect est
    écarté : son contrat développeur exclut les consommateurs.
 10. **Les mesures de santé et d'électricité importées ne comptent pas dans la série de jours** :
    des pas arrivent chaque jour, la série serait automatique.
+11. **Google Agenda par son adresse iCal secrète** : gratuit, en lecture seule,
+    sans OAuth (une application OAuth en mode test perd son accès tous les
+    7 jours). Un rendez-vous prévu n'est pas une activité faite : rien ne va
+    dans `entries`. Le Worker relaie l'export complet, le navigateur l'analyse
+    et déroule les répétitions de la période affichée : tout l'historique est
+    consultable sans copie en base ni calcul dans le Worker. En contrepartie,
+    l'agenda est retéléchargé en entier (au plus toutes les 5 minutes) et
+    n'est pas lisible quand Google est en panne.
 
 ## Dette assumée
 
@@ -61,6 +70,7 @@ d'applications sans aucun accès pour un particulier.
 - Santé est illisible quand l'iPhone est verrouillé : l'envoi dépend d'un
   déclencheur téléphone en main (fermeture de FitGo). Chaque envoi relit
   7 jours, un trou plus long est perdu.
-- Conso API bloque par adresse IP, et un Worker partage la sienne : un abus
-  venu d'ailleurs peut couper Linky. L'erreur est alors affichée telle quelle.
+- Linky dépend d'une automatisation de l'iPhone ; chaque envoi relit 7 jours.
+- Agenda : une invitation refusée s'affiche si Google la laisse dans l'export,
+  et les pièces jointes ne sont pas affichées.
 - Poids attendu en kilogrammes : une autre unité n'est pas détectée.

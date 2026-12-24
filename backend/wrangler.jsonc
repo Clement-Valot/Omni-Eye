@@ -27,8 +27,7 @@
 
   // Synchro quotidienne des applications connectées (syncSlot, registry.ts) :
   // - 02:00 UTC (3 h ou 4 h à Paris), quand la journée de la veille est finie ;
-  // - 07:41 UTC (8 h 41 ou 9 h 41), quand la nuit et le relevé Linky sont
-  //   disponibles. Minute quelconque, comme le demande Conso API.
+  // - 07:41 UTC (8 h 41 ou 9 h 41), quand la nuit est dans Garmin.
   // Le second est aussi écrit dans src/worker.ts.
   "triggers": { "crons": ["0 2 * * *", "41 7 * * *"] },
 

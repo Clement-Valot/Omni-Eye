@@ -1,93 +1,64 @@
 // backend/src/integrations/linky.ts
 //
 // Enedis n'ouvre ses API qu'aux entreprises : Conso API (conso.boris.sh), un
-// service gratuit et open source, sert d'intermédiaire. Tout fournisseur
-// d'électricité convient, les relevés viennent du compteur.
+// service gratuit et open source, sert d'intermédiaire. Il bloque l'adresse IP
+// partagée des Workers : un raccourci iOS lit donc les relevés depuis l'iPhone
+// et transmet la réponse ici sans la modifier.
 //
-// Règles du service, sous peine de blocage par IP : 3 appels par jour au plus,
-// jamais de nouvelle tentative automatique.
+// Corps attendu : { "releves": <réponse de Conso API> }, en texte ou en objet.
+// Les étapes du raccourci sont dans frontend/src/components/domain/LinkySetup.tsx.
 import { z } from 'zod'
 import { appError } from '../lib/errors'
-import { externalFetch, unexpectedResponse } from './http'
-import type { Connector, ExternalEntry } from './types'
+import type { ExternalEntry, PushConnector } from './types'
 
-const SOURCE = 'Conso API'
-const URL_DAILY = 'https://conso.boris.sh/api/consommation_quotidienne'
-const MIN_INTERVAL_MS = 6 * 3_600_000
-
-const CredentialsSchema = z.object({ token: z.string().trim().min(1, 'Jeton manquant') }).strict()
-type Credentials = z.infer<typeof CredentialsSchema>
-
-const TokenPayloadSchema = z.object({ sub: z.array(z.string().regex(/^\d{14}$/)).min(1) })
+const PayloadSchema = z.object({ releves: z.union([z.string(), z.record(z.unknown())]) })
 
 const ConsumptionSchema = z.object({
   grandeur: z.array(
     z.object({
       unite: z.string(),
       // v : nombre en texte, null si le relevé manque.
-      points: z.array(z.object({ v: z.string().nullable(), d: z.string() })),
+      points: z.array(z.object({ v: z.string().nullable(), d: z.string().regex(/^\d{4}-\d{2}-\d{2}/) })),
     }),
   ),
 })
 
-const StateSchema = z.object({ meter: z.string(), fetchedAt: z.string().datetime() })
+const FailureSchema = z.object({ status: z.number() })
 
-// Le jeton contient le numéro du compteur (PRM). Lu sans vérifier la signature :
-// c'est Conso API qui le fait à chaque appel.
-function meterOf(token: string): string {
+const FAILURES: Record<number, string> = {
+  400: 'Conso API refuse la demande : vérifie les deux dates du raccourci, au format aaaa-MM-jj',
+  401: "Conso API refuse le jeton : vérifie l'en-tête Authorization de la première requête du raccourci",
+  404: 'Enedis ne trouve aucune mesure : active la collecte de ta consommation dans ton compte Enedis',
+}
+
+function parseJson(text: string): unknown {
   try {
-    const payload: unknown = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8'))
-    return TokenPayloadSchema.parse(payload).sub[0]
+    return JSON.parse(text)
   } catch {
-    throw appError('Jeton illisible : copie en entier celui que Conso API affiche après ton accord', 422)
+    return null // page d'erreur HTML, ou variable vide
   }
 }
 
-async function dailyConsumption(token: string, from: string, until: string) {
-  const params = new URLSearchParams({ pointId: meterOf(token), dateDebut: from, dateFin: until })
-  const res = await externalFetch(`${URL_DAILY}?${params}`, {
-    source: SOURCE,
-    acceptStatus: [403, 404],
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'User-Agent': 'linky-daily-sync' },
-  })
-  if (!res.ok) {
-    await res.body?.cancel()
-    throw res.status === 403
-      ? appError("Conso API bloque l'adresse du serveur, partagée avec d'autres sites : ton jeton n'est pas en cause", 502)
-      : appError('Enedis ne trouve aucune mesure : active la collecte de ta consommation dans ton compte Enedis', 422)
-  }
-  const parsed = ConsumptionSchema.safeParse(await res.json().catch(() => null))
-  const readings = parsed.data?.grandeur.find((g) => g.unite === 'Wh')
-  if (!readings) throw unexpectedResponse(SOURCE)
-  return readings.points
-}
+export const linkyConnector: PushConnector = {
+  accountLabel: 'iPhone',
 
-const parisDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' })
+  parse(payload) {
+    const body = PayloadSchema.safeParse(payload)
+    if (!body.success) throw appError('Envoi illisible : le corps doit être du JSON avec un champ releves', 422)
+    const { releves } = body.data
+    const response = typeof releves === 'string' ? parseJson(releves) : releves
 
-export const linkyConnector: Connector<Credentials> = {
-  credentialsSchema: CredentialsSchema,
-
-  async verify({ token }) {
-    const now = Date.now()
-    const weekAgo = parisDay.format(now - 7 * 86_400_000)
-    await dailyConsumption(token, weekAgo, parisDay.format(now))
-    return `Compteur …${meterOf(token).slice(-4)}`
-  },
-
-  async sync({ credentials: { token }, since, now, state }) {
-    const meter = meterOf(token)
-    const previous = StateSchema.safeParse(state)
-    if (
-      previous.success &&
-      previous.data.meter === meter &&
-      now.getTime() - Date.parse(previous.data.fetchedAt) < MIN_INTERVAL_MS
-    ) {
-      return { entries: [] } // Un relevé par jour : rien de neuf à demander.
+    const consumption = ConsumptionSchema.safeParse(response)
+    const readings = consumption.data?.grandeur.find((g) => g.unite === 'Wh')
+    if (!readings) {
+      const status = FailureSchema.safeParse(response).data?.status
+      throw appError(
+        FAILURES[status ?? 0] ?? "Le raccourci n'a pas transmis de relevé : Conso API est peut-être en panne",
+        422,
+      )
     }
 
-    // Date de fin exclue : la journée en cours n'est pas encore relevée.
-    const points = await dailyConsumption(token, since, parisDay.format(now))
-    const entries = points.flatMap(({ v, d }): ExternalEntry[] => {
+    return readings.points.flatMap(({ v, d }): ExternalEntry[] => {
       const wattHours = v === null || v.trim() === '' ? NaN : Number(v)
       if (!Number.isFinite(wattHours)) return []
       const date = d.slice(0, 10)
@@ -101,6 +72,5 @@ export const linkyConnector: Connector<Credentials> = {
         },
       ]
     })
-    return { entries, state: { meter, fetchedAt: now.toISOString() } }
   },
 }

@@ -1,6 +1,7 @@
 // frontend/src/store/authStore.ts
 import { create } from 'zustand'
 import { Session, User } from '@supabase/supabase-js'
+import { queryClient } from '@/lib/queryClient'
 import { supabase } from '@/lib/supabase'
 
 interface AuthState {
@@ -14,7 +15,7 @@ interface AuthState {
   initialize: () => Promise<() => void>
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   session: null,
   user: null,
   isLoading: true,
@@ -44,6 +45,9 @@ export const useAuthStore = create<AuthState>((set) => ({
 
     // Abonnement aux changements d'état auth
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Le cache appartient à un compte : jamais montré au suivant.
+      const previous = get().user
+      if (previous && previous.id !== session?.user.id) queryClient.clear()
       set({ session, user: session?.user ?? null, isLoading: false })
     })
 

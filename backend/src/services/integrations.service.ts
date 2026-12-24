@@ -12,6 +12,7 @@ import {
   type PushProvider,
   type SyncSlot,
 } from '../integrations/registry'
+import { downloadCalendars } from '../integrations/googleCalendar'
 import type { ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -34,6 +35,12 @@ const PUBLIC_FIELDS = {
   lastSyncedAt: true,
   lastError: true,
 } satisfies Prisma.IntegrationSelect
+
+export interface Agenda {
+  connected: boolean
+  // Un export iCal complet par agenda, analysé par le navigateur.
+  calendars: string[]
+}
 
 export interface SyncResult {
   created: number
@@ -217,7 +224,8 @@ export const integrationsService = {
     return db().integration.upsert({
       where: { userId_provider: { userId, provider } },
       create: { userId, provider, ...data },
-      update: data,
+      // Peut être un autre compte : tout l'historique récent est relu.
+      update: { ...data, lastSyncedAt: null },
       select: PUBLIC_FIELDS,
     })
   },
@@ -227,6 +235,17 @@ export const integrationsService = {
       where: { userId_provider: { userId, provider } },
     })
     return integration ? syncIntegration(integration) : null
+  },
+
+  // Agendas relus en direct : rien n'est stocké.
+  async agenda(userId: string): Promise<Agenda> {
+    const provider: PullProvider = 'google_calendar'
+    const integration = await db().integration.findUnique({
+      where: { userId_provider: { userId, provider } },
+    })
+    if (!integration) return { connected: false, calendars: [] }
+    const credentials = await decryptJson(integration.encryptedCredentials, credentialsContext(userId, provider))
+    return { connected: true, calendars: await downloadCalendars(credentials) }
   },
 
   // Efface la clé et le curseur ; les entrées déjà importées restent.

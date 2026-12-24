@@ -19,7 +19,7 @@ export interface IntegrationInfo {
   help: string
   helpUrl: string
   helpLabel: string
-  // Vide : l'application envoie elle-même ses données (AppleHealthSetup).
+  // Vide : l'application envoie elle-même ses données (PushSetup).
   fields: IntegrationField[]
 }
 
@@ -55,14 +55,24 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     fields: [{ name: 'token', label: "Jeton d'accès personnel", placeholder: 'github_pat_…', secret: true }],
   },
   {
+    provider: 'google_calendar',
+    name: 'Google Agenda',
+    accents: [], // aucun domaine : page Agenda
+    imports: 'Tous tes rendez-vous, passés et à venir, dans la page Agenda',
+    help: "Sur ordinateur, ouvre les paramètres de Google Agenda, choisis ton agenda à gauche, puis « Intégrer l'agenda ». Copie l'adresse SECRÈTE au format iCal, pas l'adresse publique. Pour plusieurs agendas, sépare les adresses par un espace.",
+    helpUrl: 'https://calendar.google.com/calendar/r/settings',
+    helpLabel: 'Ouvrir les paramètres Google Agenda',
+    fields: [{ name: 'urls', label: 'Adresse secrète au format iCal', secret: true }],
+  },
+  {
     provider: 'linky',
     name: 'Linky (TotalEnergies)',
     accents: ['APARTMENT'],
     imports: "Consommation d'électricité par jour",
-    help: "Active d'abord la collecte de ta consommation horaire dans ton compte Enedis. Donne ensuite ton accord sur Conso API, un service gratuit et indépendant qui relaie Enedis, et copie le jeton affiché. Fonctionne avec tous les fournisseurs.",
+    help: "Active d'abord la collecte de ta consommation horaire dans ton compte Enedis. Donne ensuite ton accord sur Conso API, un service gratuit et indépendant, et copie le jeton affiché. Un raccourci sur ton iPhone enverra le relevé chaque jour : Conso API bloque les serveurs comme celui d'Omni Eye.",
     helpUrl: 'https://conso.boris.sh',
     helpLabel: 'Obtenir le jeton Conso API',
-    fields: [{ name: 'token', label: 'Jeton Conso API', secret: true }],
+    fields: [],
   },
   {
     provider: 'steam',
