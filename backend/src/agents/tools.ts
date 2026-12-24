@@ -6,7 +6,8 @@ import { z } from 'zod/v4'
 import { agentsService } from '../services/agents.service'
 import { entriesService } from '../services/entries.service'
 import { goalsService } from '../services/goals.service'
-import { TurabdosPublication } from './registry'
+import { readFinances } from './finances'
+import { GauthierichePublication, TurabdosPublication } from './registry'
 
 const DAY_MS = 86_400_000
 
@@ -107,6 +108,29 @@ export const TOOLS: AgentTool[] = [
     run: async (userId, publication) => {
       await agentsService.publish(userId, 'turabdos', publication)
       return { publie: true, seances: publication.seances.length }
+    },
+  }),
+  tool({
+    name: 'gauthieriche_lire_finances',
+    title: 'Lire les finances',
+    description:
+      "Soldes par compte, revenus et dépenses par mois, opérations bancaires, état des connexions bancaires, suivi du budget, objectifs financiers, dernière publication de Gauthiériche et actions terminées avec le commentaire de l'utilisateur. À appeler avant toute analyse. Vérifier `banque.derniereOperation` : si elle est ancienne, les données ne décrivent pas la situation actuelle, le dire. Un libellé absent n'a pas été transmis par la banque : ne pas le deviner. `parMois` compte aussi les virements entre ses propres comptes ; le premier et le dernier mois peuvent être incomplets.",
+    readOnly: true,
+    input: z.strictObject({
+      mois: z.number().int().min(1).max(24).default(6).describe('Nombre de mois, mois en cours compris'),
+    }),
+    run: (userId, { mois }) => readFinances(userId, mois, parisDay(new Date())),
+  }),
+  tool({
+    name: 'gauthieriche_publier',
+    title: 'Publier les actions et le budget',
+    description:
+      "Affiche dans la page Finance d'Omni Eye les actions à faire, le budget mensuel et la projection. Remplace toute la publication précédente : renvoyer aussi les actions encore à faire, le budget et la projection à garder, lus avec gauthieriche_lire_finances. N'exécute aucun ordre ni virement. Texte simple, sans Markdown.",
+    readOnly: false,
+    input: GauthierichePublication,
+    run: async (userId, publication) => {
+      await agentsService.publish(userId, 'gauthieriche', publication)
+      return { publie: true, actions: publication.actions.length }
     },
   }),
 ]

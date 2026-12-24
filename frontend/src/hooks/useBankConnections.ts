@@ -41,6 +41,7 @@ export function useSyncBankConnection() {
       // nouvelles données.
       void queryClient.invalidateQueries({ queryKey: ['entries'] })
       void queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      void queryClient.invalidateQueries({ queryKey: ['agents', 'gauthieriche'] })
     },
     // Bug corrigé le 2026-08-23 : sans ce onError, une synchro qui échoue
     // (le backend passe la connexion en status ERROR + lastError) ne

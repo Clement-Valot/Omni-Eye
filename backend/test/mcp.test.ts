@@ -9,6 +9,9 @@ const services = vi.hoisted(() => ({
   goals: vi.fn(),
   publication: vi.fn(),
   publish: vi.fn(),
+  journal: vi.fn(),
+  transactions: vi.fn(),
+  connections: vi.fn(),
 }))
 const auth = vi.hoisted(() => ({ keys: undefined as JWTVerifyGetKey | undefined }))
 vi.mock('jose', async (original) => ({
@@ -21,8 +24,10 @@ vi.mock('../src/lib/env', () => ({
 vi.mock('../src/services/entries.service', () => ({ entriesService: { list: services.entries } }))
 vi.mock('../src/services/goals.service', () => ({ goalsService: { list: services.goals } }))
 vi.mock('../src/services/agents.service', () => ({
-  agentsService: { publication: services.publication, publish: services.publish },
+  agentsService: { publication: services.publication, publish: services.publish, journal: services.journal },
 }))
+vi.mock('../src/services/transactions.service', () => ({ transactionsService: { list: services.transactions } }))
+vi.mock('../src/services/bankConnections.service', () => ({ bankConnectionsService: { list: services.connections } }))
 
 const publication = {
   seances: [
@@ -78,6 +83,9 @@ beforeEach(() => {
   services.entries.mockResolvedValue({ data: [], total: 0 })
   services.goals.mockResolvedValue([])
   services.publication.mockResolvedValue(null)
+  services.journal.mockResolvedValue([])
+  services.transactions.mockResolvedValue({ data: [], total: 0 })
+  services.connections.mockResolvedValue([])
 })
 
 describe('connecteur Claude', () => {
@@ -110,6 +118,8 @@ describe('connecteur Claude', () => {
     expect(tools.map((t: any) => [t.name, t.annotations.readOnlyHint])).toEqual([
       ['turabdos_lire_sport', true],
       ['turabdos_publier', false],
+      ['gauthieriche_lire_finances', true],
+      ['gauthieriche_publier', false],
     ])
     expect(tools[0].inputSchema.required ?? []).toEqual([])
     expect((await rpc('inconnue')).body.error.code).toBe(-32601)
@@ -141,6 +151,31 @@ describe('connecteur Claude', () => {
     expect(body.result.isError).toBe(true)
     expect(body.result.content[0].text).toContain('blocs')
     expect(services.publish).not.toHaveBeenCalled()
+  })
+
+  it('résume les finances sans lire les autres pages ni donner les identifiants bancaires', async () => {
+    const solde = (date: string, balance: number) => ({
+      date: new Date(date),
+      metrics: { account: 'Banque', accountType: 'bank', balance, currency: 'EUR', externalAccountId: 'uid-secret' },
+    })
+    services.entries.mockResolvedValue({ data: [solde('2026-08-23', 900), solde('2026-08-01', 700)], total: 2 })
+    const operation = (amount: number) => ({
+      date: new Date('2026-08-20'), amount, currency: 'EUR', description: null, account: 'Banque', externalAccountId: 'uid-secret',
+    })
+    services.transactions.mockResolvedValue({ data: [operation(-0.1), operation(-0.2), operation(5)], total: 4 })
+    services.connections.mockResolvedValue([
+      { aspspName: 'Banque', status: 'ERROR', lastSyncedAt: new Date('2026-08-23'), sessionId: 'session-secrete' },
+    ])
+    const { body } = await rpc('tools/call', { name: 'gauthieriche_lire_finances', arguments: {} })
+    const text = body.result.content[0].text
+    expect(text).not.toContain('secret')
+    expect(JSON.parse(text)).toMatchObject({
+      comptes: [{ compte: 'Banque', solde: 900, date: '2026-08-23' }],
+      banque: { derniereOperation: '2026-08-20', connexions: [{ banque: 'Banque', etat: 'ERROR', derniereSynchro: '2026-08-23' }] },
+      parMois: [{ mois: '2026-08', revenus: 5, depenses: 0.3, operations: 3 }],
+      operationsNonLues: 1,
+    })
+    expect(services.entries.mock.calls.map(([user, query]) => [user, query.domain])).toEqual([['user-1', 'FINANCE']])
   })
 
   it("n'expose pas le détail d'une erreur imprévue", async () => {

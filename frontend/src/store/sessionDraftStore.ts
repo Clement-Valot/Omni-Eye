@@ -1,6 +1,6 @@
 // frontend/src/store/sessionDraftStore.ts
 //
-// Séance en cours : gardée dans l'appareil pour cocher sans réseau et survivre
+// Séance ou action d'agent en cours : gardée dans l'appareil pour cocher sans réseau et survivre
 // à une fermeture de l'application. Enregistrée en base à la fin de la séance.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
