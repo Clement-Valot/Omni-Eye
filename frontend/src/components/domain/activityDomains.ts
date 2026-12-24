@@ -21,6 +21,8 @@ export interface ActivityMetrics {
   tracks?: number
   messages?: number // posé par l'import Discord (Loisirs)
   energyKwh?: number // posé par la synchro Linky (Appartement)
+  cycles?: number // posés par Home Connect (Appartement)
+  cycleMin?: number
 }
 
 export type ActivityExtraField = 'rating' | 'cost'
@@ -107,7 +109,7 @@ export const APARTMENT_CONFIG: ActivityDomainConfig = {
   domain: 'APARTMENT',
   icon: '🏠',
   title: 'Appartement',
-  subtitle: 'Ménage, bricolage, améliorations et électricité',
+  subtitle: 'Ménage, bricolage, améliorations et mesures de la maison',
   formTitle: 'Nouvelle tâche',
   submitLabel: 'Enregistrer la tâche',
   listTitle: 'Tâches récentes',
@@ -121,6 +123,7 @@ export const APARTMENT_CONFIG: ActivityDomainConfig = {
     tidying: 'Rangement',
     admin: 'Administratif',
     energy: 'Énergie',
+    climate: 'Climat',
   },
   defaultCategory: 'cleaning',
   categoryBadges: {

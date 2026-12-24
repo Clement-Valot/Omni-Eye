@@ -38,6 +38,10 @@ export function useConnectIntegration() {
   })
 }
 
+export function useAuthorizeIntegration() {
+  return useMutation({ mutationFn: (input: ConnectIntegrationInput) => integrationsApi.authorize(input) })
+}
+
 export function useSyncIntegration() {
   const queryClient = useQueryClient()
   return useMutation({

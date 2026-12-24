@@ -47,6 +47,18 @@ export async function connectIntegration(req: Request, res: Response, next: Next
   }
 }
 
+export async function authorizeIntegration(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const provider = providerParam(req)
+    if (!isPullProvider(provider)) throw appError("Cette application ne demande pas d'autorisation", 409)
+    const { credentials } = req.body as ConnectIntegrationDto
+    // Contient un code d'accès : jamais en cache.
+    res.set('Cache-Control', 'no-store').json({ data: await integrationsService.authorize(provider, credentials) })
+  } catch (err) {
+    next(err)
+  }
+}
+
 export async function syncIntegration(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest

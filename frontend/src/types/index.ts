@@ -164,14 +164,16 @@ export type IntegrationProvider =
   | 'garmin'
   | 'github'
   | 'google_calendar'
+  | 'home_connect'
   | 'linky'
+  | 'smart_life'
   | 'steam'
   | 'apple_health'
   | FileProvider
 
 // Un relevé automatique par jour : montrés dans les courbes, écartés des listes
 // d'activités qu'ils rempliraient à eux seuls.
-export const QUIET_SOURCES: readonly string[] = ['linky', 'youtube', 'discord', 'linkedin'] satisfies IntegrationProvider[]
+export const QUIET_SOURCES: readonly string[] = ['linky', 'smart_life', 'youtube', 'discord', 'linkedin'] satisfies IntegrationProvider[]
 
 // Agendas tels que l'API les relaie : un export iCal complet chacun.
 export interface AgendaFeed {
@@ -190,6 +192,14 @@ export interface Integration {
 // `token` : jeton d'envoi, rendu une seule fois, pour les sources qui envoient
 // elles-mêmes leurs données.
 export type ConnectedIntegration = Integration & { token?: string }
+
+// Accès à valider sur le site de l'application avant de la connecter.
+export interface DeviceAuthorization {
+  deviceCode: string
+  userCode: string
+  verificationUrl: string
+  expiresInSeconds: number
+}
 
 export interface IntegrationSyncResult {
   created: number

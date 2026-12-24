@@ -35,7 +35,7 @@ function DomainTrendCard({
   const points = data?.points ?? []
   const bucket = data?.bucket ?? span.bucket
   const total = summarize(points, definition.spec)
-  if (definition.optional && !total) return null
+  if (definition.optional && (definition.spec.kind === 'avg' ? total === null : !total)) return null
   const series = toSeries(points, definition.spec)
   const caption = definition.spec.kind === 'avg' ? 'moyenne' : 'total'
 
@@ -47,7 +47,7 @@ function DomainTrendCard({
       isLoading={isLoading}
       isError={isError}
       isFetching={isFetching}
-      data={range === 'all' ? trimStart(series) : series}
+      data={range === 'all' ? trimStart(series, definition.kind) : series}
       kind={definition.kind}
       bucket={bucket}
       seriesLabel={definition.seriesLabel}

@@ -111,10 +111,18 @@ const LeisureMetrics = activityMetrics(['outing', 'game', 'screen', 'music', 'cr
   })
   .strict()
 
-const ApartmentMetrics = activityMetrics(['cleaning', 'diy', 'improvement', 'tidying', 'admin', 'energy'])
+const ApartmentMetrics = activityMetrics(['cleaning', 'diy', 'improvement', 'tidying', 'admin', 'energy', 'climate'])
   .extend({
     cost: z.number().finite().min(0).max(1_000_000).optional(),
     energyKwh: z.number().finite().min(0).max(10_000).optional(), // integrations/linky.ts
+    // Posés par Smart Life (integrations/smartLife.ts).
+    temperatureC: z.number().finite().min(-50).max(100).optional(),
+    temperatureMin: z.number().finite().min(-50).max(100).optional(),
+    temperatureMax: z.number().finite().min(-50).max(100).optional(),
+    humidityPct: z.number().finite().min(0).max(100).optional(),
+    // Posés par Home Connect (integrations/homeConnect.ts).
+    cycles: z.number().int().positive().max(100).optional(),
+    cycleMin: minutes.optional(),
   })
   .strict()
 

@@ -1,6 +1,7 @@
 // backend/src/routes/integrations.ts
 import { Router } from 'express'
 import {
+  authorizeIntegration,
   connectIntegration,
   getAgenda,
   importIntegrationFile,
@@ -23,6 +24,7 @@ router.use(authenticate)
 router.get('/', listIntegrations)
 router.get('/google_calendar/events', getAgenda)
 router.put('/:provider', validate(ConnectIntegrationSchema), connectIntegration)
+router.post('/:provider/authorize', validate(ConnectIntegrationSchema), authorizeIntegration)
 router.post('/:provider/sync', syncIntegration)
 router.post('/:provider/import', importIntegrationFile)
 router.delete('/:provider', removeIntegration)

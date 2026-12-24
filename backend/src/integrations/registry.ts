@@ -7,12 +7,16 @@ import { amazonImporter, discordImporter, linkedinImporter, youtubeImporter } fr
 import { garminConnector } from './garmin'
 import { githubConnector } from './github'
 import { googleCalendarConnector } from './googleCalendar'
+import { homeConnectConnector } from './homeConnect'
 import { linkyConnector } from './linky'
+import { smartLifeConnector } from './smartLife'
 import { steamConnector } from './steam'
-import type { Connector, PushConnector, SyncContext, SyncOutput } from './types'
+import type { Connector, DeviceAuthorization, PushConnector, SyncContext, SyncOutput } from './types'
 
 export interface RegisteredConnector {
   parseCredentials(raw: unknown): ReturnType<Connector<unknown>['credentialsSchema']['safeParse']>
+  authorize(credentials: unknown): Promise<DeviceAuthorization | null>
+  exchange(credentials: unknown): Promise<unknown>
   verify(credentials: unknown): Promise<string>
   sync(context: SyncContext<unknown>): Promise<SyncOutput>
 }
@@ -22,13 +26,18 @@ export interface RegisteredConnector {
 function register<C>(connector: Connector<C>): RegisteredConnector {
   return {
     parseCredentials: (raw) => connector.credentialsSchema.safeParse(raw),
+    authorize: async (raw) => (connector.authorize ? connector.authorize(raw) : null),
+    exchange: async (raw) => {
+      const credentials = connector.credentialsSchema.parse(raw)
+      return connector.exchange ? connector.exchange(credentials) : credentials
+    },
     verify: async (raw) => connector.verify(connector.credentialsSchema.parse(raw)),
     sync: async (context) =>
       connector.sync({ ...context, credentials: connector.credentialsSchema.parse(context.credentials) }),
   }
 }
 
-const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'steam'] as const
+const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'home_connect', 'smart_life', 'steam'] as const
 const PUSH_PROVIDERS = ['apple_health', 'linky'] as const
 const FILE_PROVIDERS = ['amazon', 'discord', 'linkedin', 'youtube'] as const
 export type PullProvider = (typeof PULL_PROVIDERS)[number]
@@ -40,6 +49,8 @@ export const CONNECTORS: Record<PullProvider, RegisteredConnector> = {
   garmin: register(garminConnector),
   github: register(githubConnector),
   google_calendar: register(googleCalendarConnector),
+  home_connect: register(homeConnectConnector),
+  smart_life: register(smartLifeConnector),
   steam: register(steamConnector),
 }
 
@@ -56,12 +67,13 @@ export const FILE_IMPORTERS: Record<FileProvider, PushConnector> = {
   youtube: youtubeImporter,
 }
 
-// Le matin, la nuit est dans Garmin. Les autres sources passent la nuit : Steam attribue à la veille ce qui s'est joué depuis.
-const MORNING_PROVIDERS: readonly string[] = ['garmin']
-export type SyncSlot = 'night' | 'morning'
+// Le matin, la nuit est dans Garmin ; Smart Life s'y joint pour répartir les appels. Les autres sources passent la nuit : Steam attribue à la veille ce qui s'est joué depuis.
+// Home Connect n'a pas d'historique : seule une lecture fréquente voit passer les cycles.
+export type SyncSlot = 'night' | 'morning' | 'frequent'
+const SLOTS: Record<string, SyncSlot> = { garmin: 'morning', smart_life: 'morning', home_connect: 'frequent' }
 
 export function syncSlot(provider: string): SyncSlot {
-  return MORNING_PROVIDERS.includes(provider) ? 'morning' : 'night'
+  return SLOTS[provider] ?? 'night'
 }
 
 export function isPullProvider(value: string): value is PullProvider {

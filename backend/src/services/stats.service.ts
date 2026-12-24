@@ -56,9 +56,9 @@ export const statsService = {
       where: {
         userId,
         date: { gte: from, lte: todayDate },
-        // Pas, sommeil et électricité arrivent seuls chaque jour, et regarder une
+        // Pas, sommeil, électricité et température arrivent seuls chaque jour, et regarder une
         // vidéo ou commander n'est pas un effort : la série serait automatique.
-        NOT: { source: { not: null }, OR: [{ domain: 'HEALTH' }, { source: { in: ['linky', 'youtube', 'discord', 'amazon', 'linkedin'] } }] },
+        NOT: { source: { not: null }, OR: [{ domain: 'HEALTH' }, { source: { in: ['linky', 'youtube', 'discord', 'amazon', 'linkedin', 'smart_life', 'home_connect'] } }] },
       },
       select: { date: true },
       distinct: ['date'],

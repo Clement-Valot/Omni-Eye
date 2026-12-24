@@ -69,6 +69,37 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
       seriesLabel: 'Électricité',
       formatValue: (v) => `${formatNumber(v)} kWh`,
     })
+    definitions.push(
+      {
+        domain: config.domain,
+        title: (unit) => `Température moyenne par ${unit}`,
+        spec: { kind: 'avg', metric: 'temperatureC' },
+        kind: 'line',
+        seriesLabel: 'Température',
+        formatValue: (v) => `${formatNumber(v)} °C`,
+        yDomain: ['auto', 'auto'],
+        optional: true,
+      },
+      {
+        domain: config.domain,
+        title: (unit) => `Humidité moyenne par ${unit}`,
+        spec: { kind: 'avg', metric: 'humidityPct' },
+        kind: 'line',
+        seriesLabel: 'Humidité',
+        formatValue: (v) => `${formatNumber(v)} %`,
+        yDomain: ['auto', 'auto'],
+        optional: true,
+      },
+      {
+        domain: config.domain,
+        title: (unit) => `Cycles de lave-vaisselle par ${unit}`,
+        spec: { kind: 'sum', metric: 'cycles' },
+        kind: 'bar',
+        seriesLabel: 'Cycles',
+        formatValue: formatNumber,
+        optional: true,
+      },
+    )
   } else {
     definitions.push({
       domain: config.domain,
@@ -105,6 +136,7 @@ export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) 
           const m = asActivityMetrics(entry.metrics)
           const parts = [formatDay(entry.date)]
           if (m?.durationMin !== undefined) parts.push(formatDuration(m.durationMin))
+          if (m?.cycleMin !== undefined) parts.push(formatDuration(m.cycleMin))
           if (m?.commits !== undefined) parts.push(`${m.commits} commit${m.commits > 1 ? 's' : ''}`)
           if (m?.rating !== undefined) parts.push(`${'★'.repeat(m.rating)}${'☆'.repeat(5 - m.rating)}`)
           if (m?.cost !== undefined) parts.push(euro.format(m.cost))
