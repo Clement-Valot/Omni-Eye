@@ -7,7 +7,7 @@ import { CompletedSession } from '@/components/domain/CompletedSession'
 import { INTENSITY_BADGE, INTENSITY_LABELS } from '@/components/domain/sportIntensity'
 import { TurabdosCard } from '@/components/domain/TurabdosCard'
 import { EntryList } from '@/components/domain/EntryList'
-import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
+import { useDeleteEntry, useEntryHistory } from '@/hooks/useEntries'
 import type { Entry } from '@/types'
 import { formatDay } from '@/utils/date'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
@@ -49,7 +49,7 @@ const SPORT_TRENDS: TrendDefinition[] = [
 export function SportPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Entry | null>(null)
-  const { data, isLoading, isError } = useEntries({ domain: 'SPORT', limit: 50 })
+  const history = useEntryHistory('SPORT')
   const deleteEntry = useDeleteEntry()
 
   return (
@@ -70,9 +70,11 @@ export function SportPage() {
         title="Séances récentes"
         initialCount={5}
         renderDetails={(entry) => <CompletedSession entry={entry} />}
-        entries={data?.data}
-        isLoading={isLoading}
-        isError={isError}
+        entries={history.data}
+        isLoading={history.isLoading}
+        isError={history.isError && !history.data}
+        onLoadMore={history.hasNextPage ? () => void history.fetchNextPage() : undefined}
+        isLoadingMore={history.isFetchingNextPage}
         onDelete={(id) => void deleteEntry.mutateAsync(id)}
         isDeleting={deleteEntry.isPending}
         onEdit={setEditing}

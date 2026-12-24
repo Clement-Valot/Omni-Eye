@@ -28,6 +28,9 @@ export interface EntryListProps {
   renderDetails?: (entry: Entry) => ReactNode
   // Au-delà, la liste se déplie à la demande.
   initialCount?: number
+  // Présent tant qu'il reste des entrées plus anciennes à charger.
+  onLoadMore?: () => void
+  isLoadingMore?: boolean
   // Ouvre le formulaire d'édition ; sans callback, pas de bouton Modifier.
   onEdit?: (entry: Entry) => void
   // Restreint l'édition (ex. soldes synchronisés par la banque).
@@ -47,10 +50,13 @@ export function EntryList({
   renderBadge,
   renderDetails,
   initialCount = Infinity,
+  onLoadMore,
+  isLoadingMore = false,
   onEdit,
   canEdit,
 }: EntryListProps) {
   const [expanded, setExpanded] = useState(false)
+  const isFolded = !expanded && (entries?.length ?? 0) > initialCount
   const visible = expanded ? entries : entries?.slice(0, initialCount)
 
   return (
@@ -136,13 +142,14 @@ export function EntryList({
         </ul>
       )}
 
-      {!isLoading && !isError && !expanded && (entries?.length ?? 0) > initialCount && (
+      {!isLoading && !isError && (isFolded || onLoadMore) && (
         <button
           type="button"
-          onClick={() => setExpanded(true)}
+          onClick={() => (isFolded ? setExpanded(true) : onLoadMore?.())}
+          disabled={isLoadingMore}
           className="mt-3 text-sm font-medium text-brand-700 underline"
         >
-          Afficher plus
+          {isLoadingMore ? 'Chargement…' : 'Afficher plus'}
         </button>
       )}
     </div>

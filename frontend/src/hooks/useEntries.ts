@@ -1,7 +1,7 @@
 // frontend/src/hooks/useEntries.ts
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { entriesApi, type EntriesQuery } from '@/services/entries'
-import type { CreateEntryInput, Entry, UpdateEntryInput } from '@/types'
+import type { CreateEntryInput, Domain, Entry, UpdateEntryInput } from '@/types'
 
 const entriesKey = (query: EntriesQuery) => ['entries', query] as const
 
@@ -10,6 +10,22 @@ export function useEntries(query: EntriesQuery = {}, { enabled = true } = {}) {
     enabled,
     queryKey: entriesKey(query),
     queryFn: () => entriesApi.list(query),
+  })
+}
+
+const PAGE_SIZE = 50
+
+// Tout l'historique d'un domaine, page par page.
+export function useEntryHistory(domain: Domain) {
+  return useInfiniteQuery({
+    queryKey: ['entries', 'history', domain],
+    queryFn: ({ pageParam }) => entriesApi.list({ domain, limit: PAGE_SIZE, offset: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.data.length, 0)
+      return last.data.length > 0 && loaded < (last.total ?? 0) ? loaded : undefined
+    },
+    select: ({ pages }) => pages.flatMap((page) => page.data),
   })
 }
 

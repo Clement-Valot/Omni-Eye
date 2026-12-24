@@ -19,8 +19,8 @@ export function useProgramme(): { sessions: PlannedSession[] | null | undefined;
     refetchOnWindowFocus: true,
   })
   const planned = publication.data ? plannedSessions(publication.data.publication) : []
-  // Une séance peut être faite en avance ; au-delà de deux semaines, non.
-  const first = planned.map((session) => session.date).sort()[0]
+  // Une séance peut être faite en avance ou en retard sur sa date.
+  const first = planned.length > 0 ? [localIsoDate(), ...planned.map((session) => session.date)].sort()[0] : undefined
   const entries = useEntries(
     { domain: 'SPORT', from: first && addDays(first, -14), limit: 500 },
     { enabled: first !== undefined },
