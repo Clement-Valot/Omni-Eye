@@ -1,0 +1,23 @@
+// frontend/src/utils/imports/index.ts
+import type { FileProvider } from '@/types'
+import { parseAmazon } from './amazon'
+import { parseDiscord } from './discord'
+import { listFiles, type ExportFile } from './files'
+import { parseYoutube } from './youtube'
+
+export interface ParsedImport {
+  // Un jour ou une commande, au format de backend/src/integrations/fileImports.ts.
+  items: { date: string }[]
+  summary: string
+}
+
+const PARSERS: Record<FileProvider, (files: ExportFile[]) => Promise<ParsedImport>> = {
+  amazon: parseAmazon,
+  discord: parseDiscord,
+  youtube: parseYoutube,
+}
+
+export async function readExport(provider: FileProvider, uploads: File[]): Promise<ParsedImport> {
+  const { items, summary } = await PARSERS[provider](await listFiles(uploads))
+  return { items: items.sort((a, b) => a.date.localeCompare(b.date)), summary }
+}

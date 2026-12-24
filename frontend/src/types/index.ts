@@ -158,7 +158,16 @@ export interface Aspsp {
 }
 
 // ── Integrations (applications connectées, /api/integrations) ────────────────
-export type IntegrationProvider = 'garmin' | 'github' | 'google_calendar' | 'linky' | 'steam' | 'apple_health'
+// Applications dont on dépose l'export à la main.
+export type FileProvider = 'amazon' | 'discord' | 'youtube'
+export type IntegrationProvider =
+  | 'garmin'
+  | 'github'
+  | 'google_calendar'
+  | 'linky'
+  | 'steam'
+  | 'apple_health'
+  | FileProvider
 
 // Agendas tels que l'API les relaie : un export iCal complet chacun.
 export interface AgendaFeed {

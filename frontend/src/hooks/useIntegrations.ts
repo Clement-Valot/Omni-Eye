@@ -1,7 +1,7 @@
 import type { CalendarEvent } from '@/utils/ics'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { integrationsApi, type ConnectIntegrationInput } from '@/services/integrations'
-import type { IntegrationProvider } from '@/types'
+import type { FileProvider, IntegrationProvider, IntegrationSyncResult } from '@/types'
 
 const integrationsKey = ['integrations'] as const
 // Sous-clé : connecter, synchroniser ou déconnecter recharge aussi l'agenda.
@@ -51,10 +51,39 @@ export function useSyncIntegration() {
   })
 }
 
+// Lit l'export dans le navigateur, sans rien envoyer.
+export function useReadExport(provider: FileProvider) {
+  return useMutation({
+    // Lecteur de zip chargé seulement ici.
+    mutationFn: async (files: File[]) => (await import('@/utils/imports')).readExport(provider, files),
+  })
+}
+
+const IMPORT_BATCH = 500
+
+export function useImportFile(provider: FileProvider) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    // Par lots : des années d'historique dépassent la taille d'une requête.
+    // Relancer après une coupure ne crée pas de doublon.
+    mutationFn: async (items: unknown[]): Promise<IntegrationSyncResult> => {
+      const total: IntegrationSyncResult = { created: 0, updated: 0 }
+      for (let i = 0; i < items.length; i += IMPORT_BATCH) {
+        const { created, updated } = await integrationsApi.importFile(provider, items.slice(i, i + IMPORT_BATCH))
+        total.created += created
+        total.updated += updated
+      }
+      return total
+    },
+    onSettled: () => queryClient.invalidateQueries(),
+  })
+}
+
 export function useRemoveIntegration() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (provider: IntegrationProvider) => integrationsApi.remove(provider),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: integrationsKey }),
+    // Tout : annuler un import supprime aussi ses entrées.
+    onSettled: () => queryClient.invalidateQueries(),
   })
 }

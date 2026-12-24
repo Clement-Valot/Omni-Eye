@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { AppleHealthSetup } from '@/components/domain/AppleHealthSetup'
+import { FileImport } from '@/components/domain/FileImport'
 import { LinkySetup } from '@/components/domain/LinkySetup'
 import { IntegrationForm } from '@/components/domain/IntegrationForm'
-import { INTEGRATIONS, type IntegrationInfo } from '@/components/domain/integrationCatalog'
+import { INTEGRATIONS, isFileProvider, type IntegrationInfo } from '@/components/domain/integrationCatalog'
 import { Modal } from '@/components/ui/Modal'
 import { useIntegrations, useRemoveIntegration, useSyncIntegration } from '@/hooks/useIntegrations'
 import type { Integration } from '@/types'
@@ -21,7 +22,8 @@ function IntegrationCard({
 }) {
   const sync = useSyncIntegration()
   const remove = useRemoveIntegration()
-  const isPush = info.fields.length === 0
+  const isFile = isFileProvider(info.provider)
+  const isPush = info.fields.length === 0 && !isFile
   const failure = sync.error?.message ?? remove.error?.message ?? integration?.lastError
 
   return (
@@ -42,7 +44,7 @@ function IntegrationCard({
               integration.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
             }`}
           >
-            {integration.status === 'ACTIVE' ? 'Connecté' : 'Erreur'}
+            {integration.status === 'ERROR' ? 'Erreur' : isFile ? 'Importé' : 'Connecté'}
           </span>
         )}
       </div>
@@ -51,7 +53,7 @@ function IntegrationCard({
         <p className="break-words text-xs text-gray-500">
           {integration.accountLabel} ·{' '}
           {integration.lastSyncedAt
-            ? `${isPush ? 'dernier envoi' : 'dernière synchro'} le ${new Date(integration.lastSyncedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
+            ? `${isPush ? 'dernier envoi' : isFile ? 'dernier import' : 'dernière synchro'} le ${new Date(integration.lastSyncedAt).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`
             : isPush
               ? 'aucun envoi reçu'
               : 'jamais synchronisé'}
@@ -76,7 +78,7 @@ function IntegrationCard({
       <div className="mt-auto flex flex-wrap gap-2">
         {integration ? (
           <>
-            {!isPush && (
+            {!isPush && !isFile && (
               <button
                 type="button"
                 onClick={() => sync.mutate(info.provider)}
@@ -87,21 +89,27 @@ function IntegrationCard({
               </button>
             )}
             <button type="button" onClick={onConnect} className={SECONDARY_BUTTON}>
-              {isPush ? 'Refaire le réglage' : 'Changer la clé'}
+              {isFile ? 'Importer un fichier' : isPush ? 'Refaire le réglage' : 'Changer la clé'}
             </button>
             <button
               type="button"
-              onClick={() => remove.mutate(info.provider)}
+              onClick={() => {
+                // Annuler un import supprime ses entrées : demander d'abord.
+                if (isFile && !window.confirm(`Supprimer toutes les données importées de ${info.name} ?`)) return
+                remove.mutate(info.provider)
+              }}
               disabled={remove.isPending}
               className={SECONDARY_BUTTON}
-              title="La clé est effacée, les entrées déjà importées restent"
+              title={
+                isFile ? 'Toutes les entrées importées sont supprimées' : 'La clé est effacée, les entrées déjà importées restent'
+              }
             >
-              Déconnecter
+              {isFile ? "Annuler l'import" : 'Déconnecter'}
             </button>
           </>
         ) : (
           <button type="button" onClick={onConnect} className="btn-primary px-3 py-1.5">
-            Connecter
+            {isFile ? 'Importer un fichier' : 'Connecter'}
           </button>
         )}
       </div>
@@ -119,7 +127,7 @@ export function IntegrationsPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">🔌 Connexions</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Tes applications sont lues chaque jour, sans jamais être modifiées. Les clés sont chiffrées.
+          Tes applications sont lues chaque jour ou par fichier, sans jamais être modifiées. Les clés sont chiffrées.
         </p>
       </div>
 
@@ -142,10 +150,13 @@ export function IntegrationsPage() {
       <Modal
         open={connecting !== null}
         onClose={() => setConnecting(null)}
-        title={connecting ? `Connecter ${connecting.name}` : ''}
+        title={connecting ? `${isFileProvider(connecting.provider) ? 'Importer' : 'Connecter'} ${connecting.name}` : ''}
       >
         {connecting?.provider === 'apple_health' && <AppleHealthSetup info={connecting} />}
         {connecting?.provider === 'linky' && <LinkySetup info={connecting} />}
+        {connecting && isFileProvider(connecting.provider) && (
+          <FileImport key={connecting.provider} info={connecting} provider={connecting.provider} />
+        )}
         {connecting && connecting.fields.length > 0 && (
           <IntegrationForm
             key={connecting.provider}
