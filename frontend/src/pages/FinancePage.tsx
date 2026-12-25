@@ -4,6 +4,7 @@ import { WealthTrends } from '@/components/charts/WealthTrends'
 import { BankConnections } from '@/components/domain/BankConnections'
 import { BudgetCard } from '@/components/domain/BudgetCard'
 import { GauthiericheCard } from '@/components/domain/GauthiericheCard'
+import { PortfolioCard } from '@/components/domain/PortfolioCard'
 import { ProjectionPanel } from '@/components/domain/ProjectionPanel'
 import { RecurringTimeline } from '@/components/domain/RecurringTimeline'
 import { TransactionList } from '@/components/domain/TransactionList'
@@ -83,6 +84,8 @@ export function FinancePage() {
           </>
         }
       />
+
+      <PortfolioCard />
 
       <BudgetCard />
 

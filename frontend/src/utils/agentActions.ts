@@ -17,6 +17,14 @@ export function projectedCapital(start: number, monthly: number, annualPct: numb
   return start * growth + (monthly * (growth - 1)) / rate
 }
 
+// Moyenne des vingt inflations annuelles 2006 à 2025 publiées par l'Insee.
+export const AVERAGE_INFLATION_PCT = 1.6
+
+// Pouvoir d'achat, en euros d'aujourd'hui, d'une somme détenue dans `years` années.
+export function realValue(amount: number, inflationPct: number, years: number): number {
+  return amount / (1 + inflationPct / 100) ** years
+}
+
 // Seul le scénario équilibré est affiché. À défaut de ce nom, celui du milieu.
 export function balancedScenario({ scenarios }: Projection): ProjectionScenario | undefined {
   return scenarios.find(({ nom }) => /équilibr/i.test(nom)) ?? scenarios[Math.floor((scenarios.length - 1) / 2)]

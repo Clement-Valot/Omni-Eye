@@ -28,7 +28,7 @@ vi.mock('../src/services/agents.service', () => ({
 }))
 vi.mock('../src/services/transactions.service', () => ({ transactionsService: { list: services.transactions } }))
 vi.mock('../src/services/categories.service', () => ({ categoriesService: { list: async () => ['Courses'] } }))
-vi.mock('../src/services/budget.service', () => ({ budgetService: { month: async () => null, recurring: async () => [] } }))
+vi.mock('../src/services/budget.service', () => ({ budgetService: { period: async () => null, recurring: async () => [] } }))
 vi.mock('../src/services/bankConnections.service', () => ({ bankConnectionsService: { list: services.connections } }))
 
 const publication = {

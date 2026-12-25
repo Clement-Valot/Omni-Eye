@@ -7,8 +7,8 @@ import { maskNumbers } from '../src/agents/finances'
 import { GauthierichePublication } from '../src/agents/registry'
 import { normalizeTransaction } from '../src/lib/enableBanking'
 import { counterparty, INTERNAL_TRANSFER, labelKey, suggestCategories } from '../src/lib/categories'
-import { recurringExpenses } from '../src/lib/recurring'
-import { readCeilings, trackBudget } from '../src/services/budget.service'
+import { payday, recurringExpenses } from '../src/lib/recurring'
+import { inPeriod, readCeilings, trackBudget } from '../src/services/budget.service'
 
 describe('suivi du budget', () => {
   it('totalise par catégorie, déduit les remboursements et ignore les virements internes', () => {
@@ -130,6 +130,17 @@ describe('dépenses mensuelles', () => {
     ])
   })
 
+  it('repère la paye malgré un montant variable', () => {
+    const employer = 'VIR RECU 12S DE: EMPLOYEUR MOTIF: PAIE'
+    const operations = [
+      op('2026-12-23', -5, 'Autre'), op('2026-12-10', 40, employer),
+      op('2026-11-27', 3300, employer), op('2026-10-30', 3000, employer), op('2026-09-29', 2500, employer),
+      op('2026-11-05', 9000, 'VIR MOI', INTERNAL_TRANSFER), op('2026-10-05', 9000, 'VIR MOI', INTERNAL_TRANSFER),
+    ]
+    expect(payday(operations, '2026-12-25')).toMatchObject({ nom: 'Employeur', montant: 3300, jour: 29, prochaine: '2026-12-29' })
+    expect(payday(operations.slice(0, 1), '2026-12-25')).toBeNull()
+  })
+
   it('ignore les achats irréguliers, les virements internes et les abonnements arrêtés', () => {
     expect(
       find([
@@ -176,5 +187,15 @@ describe('libellés bancaires', () => {
     expect(maskNumbers('vir gb82west12345698765432')).toBe('vir …5432')
     expect(maskNumbers('REF 123456789012')).toBe('REF …9012')
     expect(maskNumbers('CB12 CAFE SHOP PARIS 20/12/2026')).toBe('CB12 CAFE SHOP PARIS 20/12/2026')
+  })
+})
+
+describe('périodes du budget', () => {
+  it('reconnaît un mois, un trimestre et une année', () => {
+    const months = ['2025-12', '2026-09', '2026-10', '2026-12']
+    const kept = (periode: string) => months.filter((mois) => inPeriod(mois, periode))
+    expect(kept('2026-12')).toEqual(['2026-12'])
+    expect(kept('2026-T4')).toEqual(['2026-10', '2026-12'])
+    expect(kept('2026')).toEqual(['2026-09', '2026-10', '2026-12'])
   })
 })

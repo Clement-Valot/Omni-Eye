@@ -1,14 +1,14 @@
 // backend/src/services/budget.service.ts
 //
-// Dépenses du mois par catégorie, revenus par source et dépenses mensuelles. Les catégories sont celles de l'utilisateur
-// (transactions.category) ; Gauthiériche peut leur fixer un plafond.
+// Dépenses d'une période par catégorie, revenus par source, dépenses mensuelles
+// et paye. Les catégories sont celles de l'utilisateur (transactions.category) ; Gauthiériche peut leur fixer un plafond.
 import { counterparty, fold, INTERNAL_TRANSFER, isRefund, labelKey } from '../lib/categories'
-import { recurringExpenses, type RecurringExpense } from '../lib/recurring'
+import { payday, recurringExpenses, type Payday, type RecurringExpense } from '../lib/recurring'
 import { agentsService } from './agents.service'
 import { categoriesService } from './categories.service'
 
 export interface BudgetTracking {
-  mois: string // "YYYY-MM"
+  periode: string // "2026-12", "2026-T4" ou "2026"
   moisDisponibles: string[] // du plus récent au plus ancien
   devise: string
   categories: Array<{ nom: string; depense: number; plafond?: number }> // par montant décroissant
@@ -36,6 +36,13 @@ export function readCeilings(publication: unknown): Map<string, number> {
     if (typeof nom === 'string' && typeof plafondMensuel === 'number') ceilings.set(fold(nom), plafondMensuel)
   }
   return ceilings
+}
+
+// Mois « YYYY-MM » compris dans la période ?
+export function inPeriod(mois: string, periode: string): boolean {
+  const quarter = /^(\d{4})-T(\d)$/.exec(periode)
+  if (!quarter) return mois.startsWith(periode)
+  return mois.startsWith(quarter[1]) && Math.ceil(Number(mois.slice(5)) / 3) === Number(quarter[2])
 }
 
 export function trackBudget(
@@ -78,27 +85,35 @@ export function trackBudget(
 }
 
 export const budgetService = {
-  // Sans mois demandé : le dernier qui a des opérations. null : aucune opération.
-  async month(userId: string, today: string, requested?: string): Promise<BudgetTracking | null> {
+  // Sans période demandée : le dernier mois qui a des opérations. null : aucune opération.
+  async period(userId: string, today: string, requested?: string): Promise<BudgetTracking | null> {
     const [published, all] = await Promise.all([
       agentsService.publication(userId, 'gauthieriche'),
       categoriesService.operations(userId),
     ])
     const operations = all.filter(({ date }) => day(date) <= today)
     const moisDisponibles = [...new Set(operations.map(({ date }) => month(date)))]
-    const mois = requested ?? moisDisponibles[0]
-    if (!mois) return null
+    const periode = requested ?? moisDisponibles[0]
+    if (!periode) return null
+    // Plafonds mensuels : multipliés par le nombre de mois qui ont des opérations.
+    const months = moisDisponibles.filter((mois) => inPeriod(mois, periode)).length
+    const ceilings = [...readCeilings(published?.publication)].map(([nom, plafond]) => [nom, plafond * months] as const)
     return {
-      mois,
+      periode,
       moisDisponibles,
       ...trackBudget(
-        operations.filter(({ date }) => month(date) === mois),
-        readCeilings(published?.publication),
+        operations.filter(({ date }) => inPeriod(month(date), periode)),
+        new Map(ceilings),
       ),
     }
   },
 
   async recurring(userId: string, today: string): Promise<RecurringExpense[]> {
     return recurringExpenses(await categoriesService.operations(userId), today)
+  },
+
+  async calendar(userId: string, today: string): Promise<{ depenses: RecurringExpense[]; paye: Payday | null }> {
+    const operations = await categoriesService.operations(userId)
+    return { depenses: recurringExpenses(operations, today), paye: payday(operations, today) }
   },
 }

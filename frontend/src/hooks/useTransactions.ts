@@ -16,11 +16,11 @@ export function useCategories() {
   return useQuery({ queryKey: [...transactionsKey, 'categories'], queryFn: transactionsApi.categories })
 }
 
-// Sans mois : le dernier qui a des opérations.
-export function useBudget(mois?: string) {
+// Sans période : le dernier mois qui a des opérations.
+export function useBudget(periode?: string) {
   return useQuery({
-    queryKey: [...transactionsKey, 'budget', mois ?? 'latest'],
-    queryFn: () => transactionsApi.budget(mois),
+    queryKey: [...transactionsKey, 'budget', periode ?? 'latest'],
+    queryFn: () => transactionsApi.budget(periode),
     placeholderData: keepPreviousData,
   })
 }

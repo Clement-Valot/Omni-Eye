@@ -35,7 +35,7 @@ export async function readFinances(userId: string, months: number, today: string
     transactionsService.list(userId, { from, to: today, limit: MAX_OPERATIONS, offset: 0 }),
     transactionsService.list(userId, { limit: 1, offset: 0 }),
     bankConnectionsService.list(userId),
-    budgetService.month(userId, today),
+    budgetService.period(userId, today),
     categoriesService.list(userId),
     budgetService.recurring(userId, today),
     goalsService.list(userId, { domain: 'FINANCE', status: 'all' }),

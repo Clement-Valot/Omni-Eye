@@ -47,8 +47,8 @@ export async function assignCategory(req: Request, res: Response, next: NextFunc
 export async function getBudget(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    const { mois } = req.query as unknown as BudgetQuery
-    res.json({ data: await budgetService.month(user.id, parisDay(new Date()), mois) })
+    const { periode } = req.query as unknown as BudgetQuery
+    res.json({ data: await budgetService.period(user.id, parisDay(new Date()), periode) })
   } catch (err) {
     next(err)
   }
@@ -57,7 +57,7 @@ export async function getBudget(req: Request, res: Response, next: NextFunction)
 export async function getRecurring(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest
-    res.json({ data: await budgetService.recurring(user.id, parisDay(new Date())) })
+    res.json({ data: await budgetService.calendar(user.id, parisDay(new Date())) })
   } catch (err) {
     next(err)
   }

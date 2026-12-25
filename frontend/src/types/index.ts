@@ -336,7 +336,7 @@ export interface FinancePublication {
 }
 
 export interface BudgetTracking {
-  mois: string // "YYYY-MM"
+  periode: string // "2026-12", "2026-T4" ou "2026"
   moisDisponibles: string[]
   devise: string
   categories: Array<{ nom: string; depense: number; plafond?: number }>
@@ -352,4 +352,33 @@ export interface RecurringExpense {
   jour: number // jour du mois
   derniere: string
   prochaine: string
+}
+
+export interface RecurringCalendar {
+  depenses: RecurringExpense[]
+  paye: Omit<RecurringExpense, 'categorie'> | null
+}
+
+export interface Position {
+  placement: string
+  valeur: string
+  symbole: string // Yahoo Finance : « MC.PA », « NVDA »
+  nombre: number
+  prixAchat: number // en euros, par action
+}
+
+export interface PortfolioLine extends Position {
+  cours: number | null // en euros, null : pas encore reçu
+  heure: string | null
+}
+
+export interface PortfolioPoint {
+  semaine: string
+  valeur: number
+}
+
+export interface Portfolio {
+  lignes: PortfolioLine[]
+  historique: PortfolioPoint[]
+  erreur: string | null
 }

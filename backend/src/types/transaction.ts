@@ -10,9 +10,10 @@ export const TransactionQuerySchema = z.object({
 })
 
 export const BudgetQuerySchema = z.object({
-  mois: z
+  // Mois « 2026-12 », trimestre « 2026-T4 » ou année « 2026 ».
+  periode: z
     .string()
-    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .regex(/^\d{4}(-(0[1-9]|1[0-2])|-T[1-4])?$/)
     .optional(),
 })
 
