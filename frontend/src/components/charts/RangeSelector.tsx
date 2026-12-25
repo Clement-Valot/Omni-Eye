@@ -4,13 +4,14 @@ import { TREND_RANGES, TREND_RANGE_LABELS, type TrendRange } from '@/utils/trend
 interface RangeSelectorProps {
   value: TrendRange
   onChange: (range: TrendRange) => void
+  ranges?: TrendRange[]
 }
 
 // Un seul sélecteur par page, au-dessus des graphiques qu'il pilote tous.
-export function RangeSelector({ value, onChange }: RangeSelectorProps) {
+export function RangeSelector({ value, onChange, ranges = TREND_RANGES }: RangeSelectorProps) {
   return (
     <div role="radiogroup" aria-label="Période affichée" className="inline-flex rounded-lg bg-gray-100 p-1">
-      {TREND_RANGES.map((range) => (
+      {ranges.map((range) => (
         <button
           key={range}
           type="button"

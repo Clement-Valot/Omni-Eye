@@ -61,18 +61,6 @@ export function useFinancePlan(): {
   }
 }
 
-// Clé sous celle de la publication : une nouvelle publication ou une synchro
-// bancaire (useBankConnections) relit aussi le suivi.
-export function useBudget(enabled: boolean) {
-  return useQuery({
-    queryKey: ['agents', 'gauthieriche', 'budget'],
-    queryFn: agentsApi.budget,
-    enabled,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-  })
-}
-
 export function useFinishAction(agent: AgentId) {
   const queryClient = useQueryClient()
   return useMutation({

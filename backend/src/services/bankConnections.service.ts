@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { Prisma } from '../generated/prisma/client'
 import { db } from '../lib/prisma'
+import { categoriesService } from './categories.service'
 import { env } from '../lib/env'
 import * as enableBanking from '../lib/enableBanking'
 import type { StartAuthorizationDto } from '../types/bankConnection'
@@ -295,6 +296,12 @@ export const bankConnectionsService = {
           )
         }
       }
+
+      // Une dépense qui revient reprend sa catégorie. Best-effort : le
+      // classement sera refait à la prochaine synchro.
+      await categoriesService.applyKnown(userId).catch((err: unknown) => {
+        console.warn(`[enable-banking][sync] classement échoué : ${err instanceof Error ? err.message : String(err)}`)
+      })
 
       await db().bankConnection.update({
         where: { id: connection.id },

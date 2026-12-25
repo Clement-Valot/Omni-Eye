@@ -1,4 +1,4 @@
-import type { AgentAction, FinishedAction, Projection } from '@/types'
+import type { AgentAction, FinishedAction, Projection, ProjectionScenario } from '@/types'
 
 export const actionKey = ({ titre, echeance }: { titre: string; echeance?: string }): string => `${titre}|${echeance ?? ''}`
 
@@ -17,8 +17,7 @@ export function projectedCapital(start: number, monthly: number, annualPct: numb
   return start * growth + (monthly * (growth - 1)) / rate
 }
 
-// Quatre échéances au plus, la dernière toujours comprise.
-export function projectionYears({ annees }: Projection): number[] {
-  const step = annees / 4
-  return [...new Set([1, 2, 3, 4].map((n) => Math.max(1, Math.round(step * n))))]
+// Seul le scénario équilibré est affiché. À défaut de ce nom, celui du milieu.
+export function balancedScenario({ scenarios }: Projection): ProjectionScenario | undefined {
+  return scenarios.find(({ nom }) => /équilibr/i.test(nom)) ?? scenarios[Math.floor((scenarios.length - 1) / 2)]
 }

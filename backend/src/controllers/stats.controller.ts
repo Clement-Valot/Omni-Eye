@@ -33,3 +33,13 @@ export async function getBalances(req: Request, res: Response, next: NextFunctio
     next(err)
   }
 }
+
+export async function getSpending(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const query = req.query as unknown as BalancesQuery
+    res.json({ data: await statsService.spending(user.id, query) })
+  } catch (err) {
+    next(err)
+  }
+}

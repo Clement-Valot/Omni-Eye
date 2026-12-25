@@ -6,41 +6,80 @@ vi.mock('../src/lib/prisma', () => ({ db: vi.fn() }))
 import { maskNumbers } from '../src/agents/finances'
 import { GauthierichePublication } from '../src/agents/registry'
 import { normalizeTransaction } from '../src/lib/enableBanking'
-import { trackBudget } from '../src/services/budget.service'
+import { INTERNAL_TRANSFER, labelKey, suggestCategories } from '../src/lib/categories'
+import { readCeilings, trackBudget } from '../src/services/budget.service'
 
 describe('suivi du budget', () => {
-  it('classe par mots-clés, déduit les remboursements et ignore les virements internes', () => {
-    const { budget } = GauthierichePublication.parse({
-      actions: [],
-      budget: {
-        categories: [
-          { nom: 'Courses', plafondMensuel: 300, motsCles: ['épicerie', 'marché'] },
-          { nom: 'Transport', plafondMensuel: 80, motsCles: ['metro'] },
-        ],
-        exclusions: ['vers livret'],
-      },
-    })
-    const op = (amount: number, description: string | null, currency = 'EUR') => ({ amount, description, currency })
+  it('totalise par catégorie, déduit les remboursements et ignore les virements internes', () => {
+    const op = (amount: number, category: string | null, currency = 'EUR') => ({ amount, category, currency })
+    // Publication d'avant les catégories de l'utilisateur : encore lisible.
+    const ceilings = readCeilings({ budget: { categories: [{ nom: 'courses', plafondMensuel: 300, motsCles: ['marché'] }] } })
     expect(
-      trackBudget(budget!, '2026-12', [
-        op(-20.1, 'EPICERIE DU COIN'),
-        op(-10.2, 'Marché bio'),
-        op(5, 'Épicerie · remboursement'),
-        op(-2.5, 'MÉTRO'),
-        op(-200, 'Vers Livret A'),
-        op(-7, null),
-        op(1500, 'Salaire'),
-        op(-99, 'epicerie', 'USD'),
-      ]),
+      trackBudget(
+        [
+          op(-2.5, 'Transport'),
+          op(-20.1, 'Courses'),
+          op(-10.2, 'Courses'),
+          op(5, 'Courses'),
+          op(-200, INTERNAL_TRANSFER),
+          op(-7, null),
+          op(1500, null),
+          op(-99, 'Courses', 'USD'),
+        ],
+        ceilings,
+      ),
     ).toEqual({
-      mois: '2026-12',
       devise: 'EUR',
       categories: [
-        { nom: 'Courses', plafond: 300, depense: 25.3 },
-        { nom: 'Transport', plafond: 80, depense: 2.5 },
+        { nom: 'Courses', depense: 25.3, plafond: 300 },
+        { nom: 'Transport', depense: 2.5 },
       ],
       nonClasse: 7,
     })
+  })
+
+  it("accepte une ancienne publication renvoyée par l'agent", () => {
+    const { budget } = GauthierichePublication.parse({
+      actions: [],
+      budget: { categories: [{ nom: 'Courses', plafondMensuel: 300, motsCles: ['marché'] }], exclusions: ['livret'] },
+    })
+    expect(budget).toEqual({ devise: 'EUR', categories: [{ nom: 'Courses', plafondMensuel: 300 }] })
+  })
+})
+
+describe('catégories mémorisées', () => {
+  it("reconnaît une dépense d'un mois sur l'autre", () => {
+    expect(labelKey('CARTE X1234 03/12 EXEMPLE.COM')).toBe(labelKey('CARTE X1234 05/11 EXEMPLE.COM'))
+    expect(labelKey('Épicerie       1234567 · Epicerie')).toBe('epicerie')
+    expect(labelKey('MOI · Refund from Epicerie')).toBe('epicerie')
+    expect(labelKey('PRELEVEMENT 123 DE: ASSUREUR A')).not.toBe(labelKey('PRELEVEMENT 123 DE: ASSUREUR B'))
+    expect(labelKey('1664')).toBe('1664')
+    expect(labelKey(null)).toBeNull()
+  })
+
+  it('classe les dépenses connues et les virements entre ses comptes, sans deviner le reste', () => {
+    let n = 0
+    const op = (day: string, amount: number, description: string | null, category: string | null = null, externalAccountId = 'a') => ({
+      id: String(++n),
+      date: new Date(day),
+      amount,
+      currency: 'EUR',
+      externalAccountId,
+      description,
+      category,
+    })
+    const result = suggestCategories([
+      op('2026-12-10', -30, 'Epicerie 222'), // 1
+      op('2026-12-09', -50, 'VIR INSTANTANE EMIS POUR: MOI REF: 1'), // 2
+      op('2026-12-08', 50, 'MOI · topup from MOI', null, 'b'), // 3
+      op('2026-12-07', -20, 'Train'), // 4 : même montant que le virement reçu d'un ami
+      op('2026-12-06', 20, 'VIR INST RE DE: AMI', null, 'b'), // 5
+      op('2026-11-09', -70, 'VIR INSTANTANE EMIS POUR: MOI REF: 2'), // 6 : sans contrepartie, même libellé
+      op('2026-11-08', -10, null), // 7
+      op('2026-11-07', -28, 'Epicerie 111', 'Courses'), // 8
+      op('2026-10-07', -28, 'Epicerie 111', 'Loisirs'), // 9 : choix plus ancien
+    ])
+    expect(Object.fromEntries(result)).toEqual({ Courses: ['1'], [INTERNAL_TRANSFER]: ['2', '3', '6'] })
   })
 })
 

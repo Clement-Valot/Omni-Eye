@@ -51,8 +51,8 @@ const currency = z
   .default('EUR')
 const amount = z.number().min(0).max(100_000_000)
 
-// Forme commune aux agents qui proposent des actions : une seule est affichée,
-// cochée étape par étape, puis archivée avec un commentaire (services/agents.service.ts).
+// Forme commune aux agents qui proposent des actions, cochées étape par
+// étape, puis archivées avec un commentaire (services/agents.service.ts).
 const AgentAction = z.strictObject({
   titre: text(120).describe("Ce qu'il faut faire, verbe en tête. Différent des actions déjà terminées."),
   echeance: day.optional().describe('Date limite, AAAA-MM-JJ, seulement si elle est réelle'),
@@ -60,37 +60,27 @@ const AgentAction = z.strictObject({
   commentaire: text(1500).optional().describe('Pourquoi, chiffres et sources, repliés. Rester bref.'),
 })
 
-export const BudgetPlan = z.strictObject({
+// z.object et non strictObject : les mots-clés et exclusions d'une ancienne
+// publication, que l'agent peut renvoyer, sont ignorés au lieu d'être refusés.
+const BudgetPlan = z.object({
   devise: currency,
   categories: z
     .array(
-      z.strictObject({
-        nom: text(60),
+      z.object({
+        nom: text(60).describe("Nom exact d'une catégorie de l'utilisateur, lue dans `categories`"),
         plafondMensuel: amount,
-        motsCles: z
-          .array(text(60).min(3))
-          .max(60)
-          .describe(
-            "Fragments des libellés bancaires de cette catégorie, sans tenir compte des majuscules ni des accents. La première catégorie qui correspond l'emporte.",
-          ),
       }),
     )
     .min(1)
     .max(20),
-  exclusions: z
-    .array(text(60).min(3))
-    .max(60)
-    .default([])
-    .describe('Fragments des libellés à ne pas compter : virements entre ses propres comptes, épargne'),
 })
-export type BudgetPlan = z.output<typeof BudgetPlan>
 
 export const GauthierichePublication = z.strictObject({
   actions: z
     .array(AgentAction)
     .max(10)
     .describe('Par ordre de priorité. Une action terminée est archivée par Omni Eye : ne pas la renvoyer.'),
-  budget: BudgetPlan.optional().describe('Omni Eye calcule lui-même les dépenses du mois par catégorie'),
+  budget: BudgetPlan.optional().describe("Plafonds mensuels. L'utilisateur classe lui-même ses dépenses ; Omni Eye calcule les montants."),
   projection: z
     .strictObject({
       devise: currency,
@@ -106,7 +96,8 @@ export const GauthierichePublication = z.strictObject({
           }),
         )
         .min(1)
-        .max(3),
+        .max(3)
+        .describe('Seul « Équilibré » est affiché, en courbe : ne donner que celui-là'),
     })
     .optional()
     .describe('Omni Eye calcule lui-même les montants : ne donner que les hypothèses'),

@@ -114,7 +114,7 @@ export const TOOLS: AgentTool[] = [
     name: 'gauthieriche_lire_finances',
     title: 'Lire les finances',
     description:
-      "Soldes par compte, revenus et dépenses par mois, opérations bancaires, état des connexions bancaires, suivi du budget, objectifs financiers, dernière publication de Gauthiériche et actions terminées avec le commentaire de l'utilisateur. À appeler avant toute analyse. Vérifier `banque.derniereOperation` : si elle est ancienne, les données ne décrivent pas la situation actuelle, le dire. Un libellé absent n'a pas été transmis par la banque : ne pas le deviner. `parMois` compte aussi les virements entre ses propres comptes ; le premier et le dernier mois peuvent être incomplets.",
+      "Soldes par compte, revenus et dépenses par mois, opérations bancaires, état des connexions bancaires, catégories de l'utilisateur, dépenses du dernier mois par catégorie, objectifs financiers, dernière publication de Gauthiériche et actions terminées avec le commentaire de l'utilisateur. À appeler avant toute analyse. Vérifier `banque.derniereOperation` : si elle est ancienne, les données ne décrivent pas la situation actuelle, le dire. Un libellé absent n'a pas été transmis par la banque : ne pas le deviner. L'utilisateur classe ses opérations dans Omni Eye : `categorie` null veut dire pas encore classée, l'inviter à le faire si cela fausse l'analyse. `parMois` ignore les opérations classées « Virement interne » ; le premier et le dernier mois peuvent être incomplets.",
     readOnly: true,
     input: z.strictObject({
       mois: z.number().int().min(1).max(24).default(6).describe('Nombre de mois, mois en cours compris'),
@@ -125,7 +125,7 @@ export const TOOLS: AgentTool[] = [
     name: 'gauthieriche_publier',
     title: 'Publier les actions et le budget',
     description:
-      "Affiche dans la page Finance d'Omni Eye les actions à faire, le budget mensuel et la projection. Remplace toute la publication précédente : renvoyer aussi les actions encore à faire, le budget et la projection à garder, lus avec gauthieriche_lire_finances. N'exécute aucun ordre ni virement. Texte simple, sans Markdown.",
+      "Affiche dans la page Finance d'Omni Eye les actions à faire, les plafonds de budget et la projection. Remplace toute la publication précédente : renvoyer aussi les actions encore à faire, le budget et la projection à garder, lus avec gauthieriche_lire_finances. N'exécute aucun ordre ni virement. Texte simple, sans Markdown.",
     readOnly: false,
     input: GauthierichePublication,
     run: async (userId, publication) => {

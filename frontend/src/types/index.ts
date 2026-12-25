@@ -232,6 +232,9 @@ export interface IntegrationSyncResult {
 }
 
 // ── Transactions (historique de paiements, tiré par sync() côté BankConnection) ──
+// Catégorie réservée (backend/src/lib/categories.ts) : ni dépense ni revenu.
+export const INTERNAL_TRANSFER = 'Virement interne'
+
 export interface Transaction {
   id: string
   userId: string
@@ -264,7 +267,7 @@ export interface TrendPoint {
 
 export interface BalancePoint {
   period: string
-  totals: Record<string, number> // dernier solde connu par compte, sommé par devise
+  totals: Record<string, number> // par devise : soldes connus, ou dépenses de la période
 }
 
 // ── Agents IA (backend/src/agents/registry.ts) ──────────────────────────────
@@ -329,13 +332,13 @@ export interface Projection {
 
 export interface FinancePublication {
   actions: AgentAction[]
-  budget?: unknown // suivi calculé par l'API (BudgetTracking)
   projection?: Projection
 }
 
 export interface BudgetTracking {
   mois: string // "YYYY-MM"
+  moisDisponibles: string[]
   devise: string
-  categories: Array<{ nom: string; plafond: number; depense: number }>
+  categories: Array<{ nom: string; depense: number; plafond?: number }>
   nonClasse: number
 }

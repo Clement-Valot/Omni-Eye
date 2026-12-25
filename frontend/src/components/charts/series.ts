@@ -1,5 +1,5 @@
 // frontend/src/components/charts/series.ts
-import type { TrendPoint } from '@/types'
+import type { BalancePoint, TrendPoint } from '@/types'
 
 export interface SeriesPoint {
   period: string
@@ -53,4 +53,28 @@ export function trimStart(series: SeriesPoint[], kind: 'bar' | 'line'): SeriesPo
 
 export function hasData(series: SeriesPoint[], kind: 'bar' | 'line'): boolean {
   return series.some(isMeasured(kind))
+}
+
+export interface WealthPoint {
+  period: string
+  wealth: number | null
+  spending: number
+}
+
+// Patrimoine et dépenses réunis par devise, à partir du premier jour connu.
+export function wealthSeries(
+  balances: BalancePoint[],
+  spending: BalancePoint[],
+): Array<{ currency: string; points: WealthPoint[] }> {
+  const spent = new Map(spending.map(({ period, totals }) => [period, totals]))
+  const currencies = [...new Set([...balances, ...spending].flatMap(({ totals }) => Object.keys(totals)))].sort()
+  return currencies.map((currency) => {
+    const points = balances.map(({ period, totals }) => ({
+      period,
+      wealth: totals[currency] ?? null,
+      spending: spent.get(period)?.[currency] ?? 0,
+    }))
+    const first = points.findIndex((point) => point.wealth !== null || point.spending > 0)
+    return { currency, points: first === -1 ? [] : points.slice(first) }
+  })
 }
