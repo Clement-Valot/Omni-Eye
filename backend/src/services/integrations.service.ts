@@ -24,6 +24,7 @@ import { db } from '../lib/prisma'
 import type { AppError } from '../middleware/errorHandler'
 import { METRICS_SCHEMAS } from '../types/metrics'
 import { AGENT_PROVIDER_PREFIX } from './agents.service'
+import { PORTFOLIO_PROVIDERS } from './portfolio.service'
 
 const DAY_MS = 86_400_000
 // Première synchro : un mois d'historique (31 jours au plus par appel Garmin).
@@ -170,7 +171,11 @@ async function syncIntegration(integration: Integration): Promise<SyncResult> {
 export const integrationsService = {
   async list(userId: string) {
     return db().integration.findMany({
-      where: { userId, NOT: { provider: { startsWith: AGENT_PROVIDER_PREFIX } } },
+      where: {
+        userId,
+        provider: { notIn: PORTFOLIO_PROVIDERS },
+        NOT: { provider: { startsWith: AGENT_PROVIDER_PREFIX } },
+      },
       select: PUBLIC_FIELDS,
       orderBy: { createdAt: 'asc' },
     })

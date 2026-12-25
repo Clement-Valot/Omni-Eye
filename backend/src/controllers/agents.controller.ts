@@ -2,9 +2,7 @@
 import type { NextFunction, Request, Response } from 'express'
 import { isAgentId, type AgentId } from '../agents/registry'
 import { appError } from '../lib/errors'
-import { parisDay } from '../agents/tools'
 import { agentsService } from '../services/agents.service'
-import { budgetService } from '../services/budget.service'
 import type { FinishActionDto } from '../types/agent'
 import { type AuthenticatedRequest, routeParam } from '../types/express'
 
@@ -47,15 +45,6 @@ export async function reopenAction(req: Request, res: Response, next: NextFuncti
     const { user } = req as AuthenticatedRequest
     await agentsService.reopenAction(user.id, agentParam(req), routeParam(req, 'id'))
     res.status(204).send()
-  } catch (err) {
-    next(err)
-  }
-}
-
-export async function getBudget(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const { user } = req as AuthenticatedRequest
-    res.json({ data: await budgetService.current(user.id, parisDay(new Date())) })
   } catch (err) {
     next(err)
   }

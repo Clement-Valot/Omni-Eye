@@ -29,6 +29,11 @@ export function formatCurrency(value: number, currency: string): string {
   }
 }
 
+// Montant sans centimes, pour une vue d'ensemble.
+export function formatWholeCurrency(value: number, currency: string): string {
+  return formatCurrency(Math.round(value), currency).replace(/[,.]00(?=\D*$)/, '')
+}
+
 // Graduation d'un axe de durées en minutes, courte pour tenir dans 44 px :
 // « 45m », « 1,5h » plutôt que « 90 ».
 export function formatHoursTick(min: number): string {

@@ -40,8 +40,16 @@ dans Claude, sans coût en plus de l'abonnement existant.
    rejoint un journal par agent (`integrations`, `agent_<id>_journal`), relu par
    l'agent avec le commentaire. Pas une entrée Finance : ce n'est pas un solde.
 10. **L'agent donne les hypothèses, Omni Eye calcule.** Totaux mensuels, dépenses
-    par catégorie du budget (mots-clés cherchés dans les libellés) et projection
-    ne dépendent jamais d'un calcul du modèle. Les numéros de compte sont masqués.
+    par catégorie et projection ne dépendent jamais d'un calcul du modèle. Les
+    numéros de compte sont masqués.
+11. **L'utilisateur classe ses dépenses, pas l'agent** (25/12/2026, remplace les
+    mots-clés publiés par Gauthiériche). La catégorie est posée sur
+    `transactions.category` pour toutes les opérations du même libellé, une fois
+    retirés dates, références et numéros (`lib/categories.ts`). Il n'y a pas de
+    table de règles : à la synchro, une nouvelle opération reprend la catégorie
+    de la plus récente du même libellé. Contrepartie : pas d'exception pour un
+    seul achat chez un commerçant déjà classé. Les virements entre ses propres
+    comptes sont reconnus par paire et sortent des dépenses.
 
 ## Ajouter un agent
 
@@ -51,6 +59,17 @@ les nouveaux outils, il faut donc prévenir l'utilisateur.
 
 ## Dette assumée
 
+- Les dépenses récurrentes sont déduites des opérations (`lib/recurring.ts`), sans
+  saisie : deux mois au moins, même bénéficiaire, montant à 10 % près, jour à
+  4 jours près. Une dépense annuelle ou à montant très variable n'apparaît pas.
+- Les revenus sont les rentrées hors virements internes et remboursements. Le
+  virement d'un proche compte comme revenu, sauf s'il est classé dans une
+  catégorie : il réduit alors cette dépense.
+- Reconnecter une banque crée un nouveau compte : les 90 derniers jours et
+  l'ancien solde comptent alors deux fois. À traiter avant le prochain
+  renouvellement de consentement, avec l'identifiant stable d'Enable Banking.
+- Les soldes d'avant la première synchro sont reconstitués à partir des
+  opérations (`stats.service.ts`) : justes si la banque les a toutes transmises.
 - La publication est rangée dans `integrations.state` (`agent_<id>`) pour éviter
   une migration : pas d'historique. Une table dédiée si le besoin apparaît.
 - Un seul connecteur pour tous les agents : c'est la consigne de chaque projet

@@ -1,0 +1,69 @@
+// backend/src/lib/quotes.ts
+//
+// Cours de bourse par Yahoo Finance : gratuit et sans clé, mais non officiel.
+// L'accès peut être coupé ou changer sans préavis, d'où les cours gardés en
+// base (portfolio.service.ts). Seul le symbole est envoyé, jamais les quantités.
+import { z } from 'zod'
+import { externalFetch, unexpectedResponse } from '../integrations/http'
+
+const SOURCE = 'Yahoo Finance'
+const DAY_S = 86_400
+const HISTORY_DAYS = 3 * 365 + 7
+
+export interface Quote {
+  devise: string
+  cours: number
+  heure: string // dernière cotation, ISO
+  semaines: Array<[lundi: string, cloture: number]> // de la plus ancienne à la plus récente
+}
+
+const ChartSchema = z.object({
+  chart: z.object({
+    result: z
+      .array(
+        z.object({
+          meta: z.object({ currency: z.string(), regularMarketPrice: z.number(), regularMarketTime: z.number() }),
+          timestamp: z.array(z.number()),
+          indicators: z.object({ quote: z.array(z.object({ close: z.array(z.number().nullable()) })).min(1) }),
+        }),
+      )
+      .min(1),
+  }),
+})
+
+// Lundi de la semaine. Une semaine commence dimanche soir en temps universel
+// pour Paris, lundi matin pour New York : douze heures de plus les réunissent.
+export function weekOf(seconds: number): string {
+  const date = new Date((seconds + DAY_S / 2) * 1000)
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7))
+  return date.toISOString().slice(0, 10)
+}
+
+export function parseQuote(payload: unknown): Quote {
+  const parsed = ChartSchema.safeParse(payload)
+  if (!parsed.success) throw unexpectedResponse(SOURCE)
+  const { meta, timestamp, indicators } = parsed.data.chart.result[0]
+  // Londres cote en pence.
+  const scale = meta.currency === 'GBp' ? 0.01 : 1
+  const weeks = new Map<string, number>()
+  timestamp.forEach((seconds, index) => {
+    const close = indicators.quote[0].close[index]
+    if (close != null) weeks.set(weekOf(seconds), close * scale)
+  })
+  return {
+    devise: meta.currency.toUpperCase(),
+    cours: meta.regularMarketPrice * scale,
+    heure: new Date(meta.regularMarketTime * 1000).toISOString(),
+    semaines: [...weeks],
+  }
+}
+
+export async function fetchQuote(symbol: string, now: Date): Promise<Quote> {
+  const end = Math.floor(now.getTime() / 1000)
+  const query = new URLSearchParams({ interval: '1wk', period1: String(end - HISTORY_DAYS * DAY_S), period2: String(end) })
+  const res = await externalFetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?${query}`, {
+    source: SOURCE,
+    headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' }, // refusé sans user-agent
+  })
+  return parseQuote(await res.json().catch(() => null))
+}

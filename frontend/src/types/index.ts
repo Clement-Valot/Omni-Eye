@@ -232,6 +232,9 @@ export interface IntegrationSyncResult {
 }
 
 // ── Transactions (historique de paiements, tiré par sync() côté BankConnection) ──
+// Catégorie réservée (backend/src/lib/categories.ts) : ni dépense ni revenu.
+export const INTERNAL_TRANSFER = 'Virement interne'
+
 export interface Transaction {
   id: string
   userId: string
@@ -264,7 +267,7 @@ export interface TrendPoint {
 
 export interface BalancePoint {
   period: string
-  totals: Record<string, number> // dernier solde connu par compte, sommé par devise
+  totals: Record<string, number> // par devise : soldes connus, ou dépenses de la période
 }
 
 // ── Agents IA (backend/src/agents/registry.ts) ──────────────────────────────
@@ -329,13 +332,53 @@ export interface Projection {
 
 export interface FinancePublication {
   actions: AgentAction[]
-  budget?: unknown // suivi calculé par l'API (BudgetTracking)
   projection?: Projection
 }
 
 export interface BudgetTracking {
-  mois: string // "YYYY-MM"
+  periode: string // "2026-12", "2026-T4" ou "2026"
+  moisDisponibles: string[]
   devise: string
-  categories: Array<{ nom: string; plafond: number; depense: number }>
+  categories: Array<{ nom: string; depense: number; plafond?: number }>
   nonClasse: number
+  revenus: Array<{ nom: string; montant: number }>
+}
+
+export interface RecurringExpense {
+  nom: string
+  montant: number
+  devise: string
+  categorie: string | null
+  jour: number // jour du mois
+  derniere: string
+  prochaine: string
+}
+
+export interface RecurringCalendar {
+  depenses: RecurringExpense[]
+  paye: Omit<RecurringExpense, 'categorie'> | null
+}
+
+export interface Position {
+  placement: string
+  valeur: string
+  symbole: string // Yahoo Finance : « MC.PA », « NVDA »
+  nombre: number
+  prixAchat: number // en euros, par action
+}
+
+export interface PortfolioLine extends Position {
+  cours: number | null // en euros, null : pas encore reçu
+  heure: string | null
+}
+
+export interface PortfolioPoint {
+  semaine: string
+  valeur: number
+}
+
+export interface Portfolio {
+  lignes: PortfolioLine[]
+  historique: PortfolioPoint[]
+  erreur: string | null
 }

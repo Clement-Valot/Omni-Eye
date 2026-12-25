@@ -1,13 +1,9 @@
 // frontend/src/components/domain/BankConnections.tsx
 //
-// Section "comptes bancaires liés" (Enable Banking / PSD2) — distincte de
-// FinanceEntryForm : ici on connecte une banque une fois, la synchro pousse
-// ensuite des Entry FINANCE automatiquement (metrics.source='enable_banking').
-// Couvre uniquement les comptes de paiement (SG, Revolut) — Bourse Direct
-// (woob, en local) et le reste (BUX, Linxea, Placement Direct, Iroko Zen,
-// saisie manuelle) ne passent pas par ce composant.
+// Contenu de la fenêtre « Connecter une banque » (Enable Banking / PSD2) :
+// connexions existantes, synchronisation, puis ajout d'une banque. Couvre
+// uniquement les comptes de paiement (Société Générale, Revolut).
 import { FormEvent, useState } from 'react'
-import { Modal } from '@/components/ui/Modal'
 import {
   useAspsps,
   useAuthorizeBankConnection,
@@ -37,7 +33,6 @@ export function BankConnections() {
   const [country, setCountry] = useState('FR')
   const [aspspName, setAspspName] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [connectOpen, setConnectOpen] = useState(false)
   // Feedback de synchro par connexion — avant ce correctif, un échec ou un
   // succès "vide" (0 solde retourné) étaient totalement silencieux côté UI :
   // `void sync.mutateAsync(...)` avalait l'erreur, et aucune ligne
@@ -106,26 +101,7 @@ export function BankConnections() {
   }
 
   return (
-    <div className="space-y-4 rounded-xl bg-surface p-5 shadow-sm ring-1 ring-gray-100">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-            Comptes bancaires liés
-          </h2>
-          <p className="mt-1 text-xs text-gray-400">
-            Synchronisation automatique via Enable Banking (PSD2) — comptes de paiement uniquement.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setConnectOpen(true)}
-          className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
-        >
-          Connecter une banque
-        </button>
-      </div>
-
-
+    <div className="space-y-5">
       {isLoading && (
         <div className="space-y-2">
           {[0, 1].map((i) => (
@@ -202,11 +178,7 @@ export function BankConnections() {
         <p className="py-2 text-sm text-gray-400">Aucun compte bancaire lié pour le moment.</p>
       )}
 
-      <Modal open={connectOpen} onClose={() => setConnectOpen(false)} title="Connecter une banque">
-        <p className="mb-4 text-sm text-gray-500">
-          Tu vas être redirigé vers ta banque pour donner ton consentement (PSD2), puis ramené ici.
-        </p>
-        <form onSubmit={(e) => void handleConnect(e)} className="space-y-4">
+      <form onSubmit={(e) => void handleConnect(e)} className="space-y-4">
           <div>
             <label htmlFor="bank-country" className="block text-xs font-medium text-gray-700">
               Pays
@@ -254,7 +226,6 @@ export function BankConnections() {
             {authorize.isPending ? 'Redirection vers la banque…' : 'Connecter'}
           </button>
         </form>
-      </Modal>
     </div>
   )
 }

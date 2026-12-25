@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pendingActions, projectedCapital, projectionYears } from '../src/utils/agentActions'
+import { balancedScenario, pendingActions, projectedCapital } from '../src/utils/agentActions'
 
 describe("actions et projection d'un agent", () => {
   it('écarte une action terminée, mais pas la même à une autre échéance', () => {
@@ -18,10 +18,17 @@ describe("actions et projection d'un agent", () => {
     expect(projectedCapital(0, 100, 12, 1)).toBeCloseTo(12 / (1.12 ** (1 / 12) - 1), 5)
   })
 
-  it('finit toujours sur la durée demandée', () => {
-    const years = (annees: number) => projectionYears({ annees, devise: 'EUR', capitalDepart: 0, scenarios: [] })
-    expect(years(20)).toEqual([5, 10, 15, 20])
-    expect(years(1)).toEqual([1])
-    expect(years(3)).toEqual([1, 2, 3])
+  it('retient le scénario équilibré, sinon celui du milieu', () => {
+    const pick = (...noms: string[]) =>
+      balancedScenario({
+        annees: 10,
+        devise: 'EUR',
+        capitalDepart: 0,
+        scenarios: noms.map((nom) => ({ nom, versementMensuel: 1, rendementAnnuelPct: 1, hypothese: 'x' })),
+      })?.nom
+    expect(pick('Dynamique', 'Prudent', 'Équilibré')).toBe('Équilibré')
+    expect(pick('A', 'B', 'C')).toBe('B')
+    expect(pick('A')).toBe('A')
+    expect(pick()).toBeUndefined()
   })
 })

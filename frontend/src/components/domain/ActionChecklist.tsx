@@ -1,7 +1,7 @@
 // frontend/src/components/domain/ActionChecklist.tsx
 //
 // Action d'un agent à cocher étape par étape, puis à archiver avec un commentaire.
-import { useId } from 'react'
+import { useState } from 'react'
 import { useFinishAction } from '@/hooks/useAgents'
 import type { AgentId } from '@/services/agents'
 import { useSessionDraftStore } from '@/store/sessionDraftStore'
@@ -23,7 +23,8 @@ export function ActionChecklist({ agent, agentName, action, commentPlaceholder }
   const update = useSessionDraftStore((state) => state.update)
   const discard = useSessionDraftStore((state) => state.discard)
   const finish = useFinishAction(agent)
-  const commentId = useId()
+  // Un commentaire déjà commencé reste visible au retour sur la page.
+  const [hadComment] = useState(() => Boolean(draft?.comment))
 
   const [keys] = setKeys([{ nom: '', series: action.etapes }])
   const checked = new Set(draft?.checked)
@@ -49,9 +50,9 @@ export function ActionChecklist({ agent, agentName, action, commentPlaceholder }
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <fieldset className="min-w-0">
-        <legend className="sr-only">Étapes</legend>
+        <legend className="sr-only">Étapes : {action.titre}</legend>
         {action.etapes.map((texte, index) => {
           const isChecked = checked.has(keys[index])
           return (
@@ -77,21 +78,19 @@ export function ActionChecklist({ agent, agentName, action, commentPlaceholder }
         </details>
       )}
 
-      <div>
-        <label htmlFor={commentId} className="block text-sm font-medium text-gray-700">
-          Mon commentaire
-        </label>
+      <details className="text-sm" open={hadComment}>
+        <summary className="cursor-pointer font-medium text-gray-700">Mon commentaire</summary>
         <textarea
-          id={commentId}
+          aria-label={`Mon commentaire sur ${action.titre}`}
           value={comment}
           onChange={(e) => update(id, { comment: e.target.value })}
           rows={2}
           maxLength={2000}
           placeholder={commentPlaceholder}
-          className="mt-1 block w-full form-field"
+          className="mt-2 block w-full form-field"
         />
         <p className="mt-1 text-xs text-gray-500">{agentName} le lira pour préparer la suite.</p>
-      </div>
+      </details>
 
       {finish.error && (
         <div role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">

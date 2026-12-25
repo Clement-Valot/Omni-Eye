@@ -1,6 +1,8 @@
 // backend/src/services/stats.service.ts
 import { Prisma } from '../generated/prisma/client'
+import { INTERNAL_TRANSFER } from '../lib/categories'
 import { db } from '../lib/prisma'
+import { categoriesService } from './categories.service'
 import type {
   BalancePoint,
   BalancesQuery,
@@ -42,6 +44,16 @@ interface BalanceRow {
   period: string
   currency: string | null
   total: number | null
+}
+
+function totalsByPeriod(rows: BalanceRow[]): BalancePoint[] {
+  const byPeriod = new Map<string, Record<string, number>>()
+  for (const row of rows) {
+    const totals = byPeriod.get(row.period) ?? {}
+    if (row.currency !== null && row.total !== null) totals[row.currency] = row.total
+    byPeriod.set(row.period, totals)
+  }
+  return [...byPeriod].map(([period, totals]) => ({ period, totals }))
 }
 
 export const statsService = {
@@ -131,7 +143,8 @@ export const statsService = {
 
   // Patrimoine : à la fin de chaque période, dernier solde connu de chaque
   // compte (report du dernier relevé, même antérieur à `from`), sommé par
-  // devise. Compte = externalAccountId (Enable Banking) sinon nom saisi.
+  // devise. Entre deux relevés, et avant le premier, le solde d'un compte est
+  // reconstitué : relevé suivant moins les opérations passées depuis. Compte = externalAccountId (Enable Banking) sinon nom saisi.
   async balances(userId: string, q: BalancesQuery): Promise<BalancePoint[]> {
     const rows = await db().$queryRaw<BalanceRow[]>`
       WITH ${periodsCte(q)},
@@ -146,29 +159,71 @@ export const statsService = {
           AND date <= ${q.to}::date
           AND jsonb_typeof(metrics->'balance') = 'number'
           AND jsonb_typeof(metrics->'currency') = 'string'
+      ),
+      tx AS (
+        SELECT external_account_id AS account, currency, date, sum(amount)::float8 AS amount
+        FROM transactions
+        WHERE user_id = ${userId}
+        GROUP BY 1, 2, 3
+      ),
+      known AS (
+        SELECT date, created_at, currency, account, balance FROM bal
+        UNION ALL
+        SELECT tx.date, next.created_at, tx.currency, tx.account,
+               next.balance - (
+                 SELECT COALESCE(sum(later.amount), 0)
+                 FROM tx AS later
+                 WHERE later.account = tx.account AND later.currency = tx.currency
+                   AND later.date > tx.date AND later.date <= next.date
+               )
+        FROM tx
+        CROSS JOIN LATERAL (
+          SELECT bal.date, bal.created_at, bal.balance
+          FROM bal
+          WHERE bal.account = tx.account AND bal.currency = tx.currency AND bal.date >= tx.date
+          ORDER BY bal.date, bal.created_at DESC
+          LIMIT 1
+        ) AS next
+        WHERE next.date > tx.date
       )
       SELECT to_char(p.period, 'YYYY-MM-DD') AS period,
              b.currency,
              sum(b.balance)::float8 AS total
       FROM periods p
       LEFT JOIN LATERAL (
-        SELECT DISTINCT ON (bal.currency, bal.account) bal.currency, bal.balance
-        FROM bal
-        WHERE bal.date <= LEAST(
+        SELECT DISTINCT ON (known.currency, known.account) known.currency, known.balance
+        FROM known
+        WHERE known.date <= LEAST(
           (p.period + ('1 ' || ${q.bucket}::text)::interval - interval '1 day')::date,
           ${q.to}::date
         )
-        ORDER BY bal.currency, bal.account, bal.date DESC, bal.created_at DESC
+        ORDER BY known.currency, known.account, known.date DESC, known.created_at DESC
       ) AS b ON true
       GROUP BY p.period, b.currency
       ORDER BY p.period, b.currency`
 
-    const byPeriod = new Map<string, Record<string, number>>()
-    for (const row of rows) {
-      const totals = byPeriod.get(row.period) ?? {}
-      if (row.currency !== null && row.total !== null) totals[row.currency] = row.total
-      byPeriod.set(row.period, totals)
-    }
-    return [...byPeriod].map(([period, totals]) => ({ period, totals }))
+    return totalsByPeriod(rows)
+  },
+
+  // Dépenses par période et par devise, hors virements entre ses propres comptes.
+  async spending(userId: string, q: BalancesQuery): Promise<BalancePoint[]> {
+    const operations = await categoriesService.operations(userId)
+    const internal = operations.filter(({ category }) => category === INTERNAL_TRANSFER).map(({ id }) => id)
+    const rows = await db().$queryRaw<BalanceRow[]>`
+      WITH ${periodsCte(q)}
+      SELECT to_char(p.period, 'YYYY-MM-DD') AS period,
+             t.currency,
+             sum(-t.amount)::float8 AS total
+      FROM periods p
+      LEFT JOIN transactions t
+        ON t.user_id = ${userId}
+       AND t.amount < 0
+       AND t.id <> ALL(${internal}::text[])
+       AND t.date BETWEEN ${q.from}::date AND ${q.to}::date
+       AND date_trunc(${q.bucket}::text, t.date)::date = p.period
+      GROUP BY p.period, t.currency
+      ORDER BY p.period, t.currency`
+
+    return totalsByPeriod(rows)
   },
 }
