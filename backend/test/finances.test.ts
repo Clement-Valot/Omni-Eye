@@ -6,12 +6,18 @@ vi.mock('../src/lib/prisma', () => ({ db: vi.fn() }))
 import { maskNumbers } from '../src/agents/finances'
 import { GauthierichePublication } from '../src/agents/registry'
 import { normalizeTransaction } from '../src/lib/enableBanking'
-import { INTERNAL_TRANSFER, labelKey, suggestCategories } from '../src/lib/categories'
+import { counterparty, INTERNAL_TRANSFER, labelKey, suggestCategories } from '../src/lib/categories'
+import { recurringExpenses } from '../src/lib/recurring'
 import { readCeilings, trackBudget } from '../src/services/budget.service'
 
 describe('suivi du budget', () => {
   it('totalise par catégorie, déduit les remboursements et ignore les virements internes', () => {
-    const op = (amount: number, category: string | null, currency = 'EUR') => ({ amount, category, currency })
+    const op = (amount: number, category: string | null, currency = 'EUR', description: string | null = null) => ({
+      amount,
+      category,
+      currency,
+      description,
+    })
     // Publication d'avant les catégories de l'utilisateur : encore lisible.
     const ceilings = readCeilings({ budget: { categories: [{ nom: 'courses', plafondMensuel: 300, motsCles: ['marché'] }] } })
     expect(
@@ -23,7 +29,9 @@ describe('suivi du budget', () => {
           op(5, 'Courses'),
           op(-200, INTERNAL_TRANSFER),
           op(-7, null),
-          op(1500, null),
+          op(1500, null, 'EUR', 'VIR RECU 1S DE: EMPLOYEUR SA MOTIF: PAIE'),
+          op(500, INTERNAL_TRANSFER, 'EUR', 'topup from MOI'),
+          op(1, null, 'EUR', 'MOI · Refund from Boutique'),
           op(-99, 'Courses', 'USD'),
         ],
         ceilings,
@@ -34,7 +42,8 @@ describe('suivi du budget', () => {
         { nom: 'Courses', depense: 25.3, plafond: 300 },
         { nom: 'Transport', depense: 2.5 },
       ],
-      nonClasse: 7,
+      nonClasse: 6,
+      revenus: [{ nom: 'Employeur Sa', montant: 1500 }],
     })
   })
 
@@ -53,6 +62,8 @@ describe('catégories mémorisées', () => {
     expect(labelKey('Épicerie       1234567 · Epicerie')).toBe('epicerie')
     expect(labelKey('MOI · Refund from Epicerie')).toBe('epicerie')
     expect(labelKey('PRELEVEMENT 123 DE: ASSUREUR A')).not.toBe(labelKey('PRELEVEMENT 123 DE: ASSUREUR B'))
+    expect(labelKey('CARTE X1 03/12 7-ELEVEN')).not.toBe(labelKey('CARTE X1 03/12 8-HUIT'))
+    expect(labelKey('CARTE X1 03/12 7-ELEVEN')).toBe(labelKey('CARTE X1 04/11 7-ELEVEN'))
     expect(labelKey('1664')).toBe('1664')
     expect(labelKey(null)).toBeNull()
   })
@@ -83,6 +94,54 @@ describe('catégories mémorisées', () => {
   })
 })
 
+describe('dépenses mensuelles', () => {
+  const op = (day: string, amount: number, description: string, category: string | null = null) => ({
+    id: day + description,
+    date: new Date(day),
+    amount,
+    currency: 'EUR',
+    externalAccountId: 'a',
+    description,
+    category,
+  })
+  const find = (operations: ReturnType<typeof op>[], today = '2026-12-25') =>
+    recurringExpenses(operations.sort((a, b) => b.date.getTime() - a.date.getTime()), today)
+
+  it('sépare deux abonnements du même fournisseur et décale les week-ends', () => {
+    const label = 'PRELEVEMENT EUROPEEN 12 DE: OPERATEUR ID: FR1 MOTIF: 3'
+    const found = find([
+      ...['2026-10-05', '2026-11-05', '2026-12-07'].map((day) => op(day, -9, label)),
+      ...['2026-10-16', '2026-11-16', '2026-12-16'].map((day) => op(day, -24, label)),
+    ])
+    expect(found.map(({ nom, montant, jour, prochaine }) => [nom, montant, jour, prochaine])).toEqual([
+      ['Operateur', 9, 5, '2027-01-05'],
+      ['Operateur', 24, 16, '2027-01-16'],
+    ])
+  })
+
+  it('attend le prélèvement du mois et suit les fins de mois', () => {
+    const found = find([
+      op('2026-10-26', -229, 'IMPOT'), op('2026-11-26', -229, 'IMPOT'), op('2026-12-24', -5, 'Autre'),
+      op('2026-10-31', -10, 'Fin'), op('2026-12-01', -10, 'Fin'),
+    ])
+    expect(found.map(({ nom, jour, prochaine }) => [nom, jour, prochaine])).toEqual([
+      ['IMPOT', 26, '2026-12-26'],
+      ['Fin', 31, '2026-12-31'],
+    ])
+  })
+
+  it('ignore les achats irréguliers, les virements internes et les abonnements arrêtés', () => {
+    expect(
+      find([
+        op('2026-10-22', -70, 'Jeux'), op('2026-11-27', -70, 'Jeux'),
+        op('2026-11-06', -45, 'Coach'), op('2026-12-01', -45, 'Coach'), op('2026-12-08', -45, 'Coach'),
+        op('2026-11-14', -500, 'VIR MOI', INTERNAL_TRANSFER), op('2026-12-14', -500, 'VIR MOI', INTERNAL_TRANSFER),
+        op('2026-09-10', -12, 'Musique'), op('2026-10-10', -12, 'Musique'),
+      ]),
+    ).toEqual([])
+  })
+})
+
 describe('libellés bancaires', () => {
   const raw = {
     transaction_amount: { amount: '12.00', currency: 'EUR' },
@@ -99,6 +158,15 @@ describe('libellés bancaires', () => {
     expect(label({ remittance_information: ['BOULANGERIE'] })).toBe('Boulangerie')
     expect(label({ credit_debit_indicator: 'CRDT' })).toBe('Moi')
     expect(label({ creditor: null, remittance_information: null })).toBeNull()
+  })
+
+  it("donne un nom lisible à l'autre partie", () => {
+    expect(counterparty('PRELEVEMENT EUROPEEN 1 DE: SFR ID: FR1 MOTIF: X')).toBe('SFR')
+    expect(counterparty('VIR INST RE 12 WERO DE: MLE  JEANNE DOE DATE: 05/12/2026')).toBe('Jeanne Doe')
+    expect(counterparty('CARTE X1234 19/10 EXEMPLE.COM/BILL 0,99 EUR IRLANDE COMMERCE ELECTRONIQUE')).toBe('Exemple.com/bill')
+    expect(counterparty('ECHEANCE PRET N°123 CAPITAL AMORTI : 1,00')).toBe('Echeance Pret')
+    expect(counterparty('Boutique 1234567 · Boutique')).toBe('Boutique')
+    expect(counterparty(null)).toBe('Sans libellé')
   })
 
   it('masque les numéros de compte sans toucher aux commerçants', () => {

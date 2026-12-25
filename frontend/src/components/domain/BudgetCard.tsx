@@ -1,6 +1,7 @@
 // frontend/src/components/domain/BudgetCard.tsx
 import { useState } from 'react'
-import { CategoryPie, SliceKey, type Slice } from '@/components/charts/CategoryPie'
+import { CategoryPie, SliceKey } from '@/components/charts/CategoryPie'
+import { incomeSlices, type Slice } from '@/components/charts/series'
 import { useBudget, useCategories } from '@/hooks/useTransactions'
 import type { BudgetTracking } from '@/types'
 import { formatDay } from '@/utils/date'
@@ -13,30 +14,26 @@ function openPayments(): void {
   document.querySelector<HTMLDetailsElement>('#paiements')?.setAttribute('open', '')
 }
 
-function BudgetContent({ budget, categories }: { budget: BudgetTracking; categories: string[] }) {
-  const { devise } = budget
-  const ceilings = new Map(budget.categories.map(({ nom, plafond }) => [nom, plafond]))
-  const rows: Slice[] = budget.categories.map(({ nom, depense }) => ({
-    name: nom,
-    value: depense,
-    slot: Math.max(0, categories.indexOf(nom)),
-  }))
-  if (budget.nonClasse > 0) rows.push({ name: 'À classer', value: budget.nonClasse, slot: null })
+interface Row extends Slice {
+  plafond?: number
+}
+
+function Breakdown({ title, rows, devise, empty }: { title: string; rows: Row[]; devise: string; empty: string }) {
   // Une catégorie plus remboursée que dépensée reste dans la légende, sans part.
   const slices = rows.filter(({ value }) => value > 0)
   const total = rows.reduce((sum, { value }) => sum + value, 0)
   const drawn = slices.reduce((sum, { value }) => sum + value, 0)
 
-  if (rows.length === 0) return <p className="mt-4 text-sm text-gray-600">Aucune dépense ce mois-ci.</p>
   return (
-    <>
+    <div className="min-w-0">
+      <h3 className="text-sm font-medium text-gray-700">{title}</h3>
       <p className="mt-1 text-2xl font-bold text-gray-900">{formatWholeCurrency(total, devise)}</p>
-      <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row">
-        <CategoryPie slices={slices} currency={devise} />
-        <ul className="w-full min-w-0 flex-1 divide-y divide-gray-100 text-sm">
-          {rows.map(({ name, value, slot }) => {
-            const plafond = ceilings.get(name)
-            return (
+      {rows.length === 0 && <p className="mt-4 text-sm text-gray-600">{empty}</p>}
+      {rows.length > 0 && (
+        <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+          <CategoryPie slices={slices} currency={devise} />
+          <ul className="w-full min-w-0 flex-1 divide-y divide-gray-100 text-sm">
+            {rows.map(({ name, value, slot, plafond }) => (
               <li key={name} className="flex items-center gap-2 py-1.5">
                 <SliceKey slot={slot} />
                 <span className="min-w-0 flex-1 break-words text-gray-800">{name}</span>
@@ -52,12 +49,32 @@ function BudgetContent({ budget, categories }: { budget: BudgetTracking; categor
                   {value > 0 && `${Math.round((value / drawn) * 100)} %`}
                 </span>
               </li>
-            )
-          })}
-        </ul>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function BudgetContent({ budget, categories }: { budget: BudgetTracking; categories: string[] }) {
+  const { devise, revenus } = budget
+  const spending: Row[] = budget.categories.map(({ nom, depense, plafond }) => ({
+    name: nom,
+    value: depense,
+    slot: Math.max(0, categories.indexOf(nom)),
+    plafond,
+  }))
+  if (budget.nonClasse > 0) spending.push({ name: 'À classer', value: budget.nonClasse, slot: null })
+
+  return (
+    <>
+      <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2">
+        <Breakdown title="Dépenses" rows={spending} devise={devise} empty="Aucune dépense ce mois-ci." />
+        <Breakdown title="Revenus" rows={incomeSlices(revenus)} devise={devise} empty="Aucun revenu ce mois-ci." />
       </div>
       {budget.nonClasse > 0 && (
-        <p className="mt-3 text-sm text-gray-600">
+        <p className="mt-4 text-sm text-gray-600">
           Classe tes dépenses dans{' '}
           <a href="#paiements" onClick={openPayments} className="font-medium text-brand-700 underline">
             Derniers paiements

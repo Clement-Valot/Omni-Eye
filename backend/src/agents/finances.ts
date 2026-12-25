@@ -29,7 +29,7 @@ export function maskNumbers(label: string): string {
 export async function readFinances(userId: string, months: number, today: string) {
   const [year, month] = today.split('-').map(Number)
   const from = day(new Date(Date.UTC(year, month - months, 1)))
-  const [balances, operations, latest, connections, budget, categories, goals, previous, journal] = await Promise.all([
+  const [balances, operations, latest, connections, budget, categories, recurring, goals, previous, journal] = await Promise.all([
     // Sans borne de date : le dernier solde connu d'un compte peut être ancien.
     entriesService.list(userId, { domain: 'FINANCE', limit: 5000, offset: 0 }),
     transactionsService.list(userId, { from, to: today, limit: MAX_OPERATIONS, offset: 0 }),
@@ -37,6 +37,7 @@ export async function readFinances(userId: string, months: number, today: string
     bankConnectionsService.list(userId),
     budgetService.month(userId, today),
     categoriesService.list(userId),
+    budgetService.recurring(userId, today),
     goalsService.list(userId, { domain: 'FINANCE', status: 'all' }),
     agentsService.publication(userId, 'gauthieriche'),
     agentsService.journal(userId, 'gauthieriche'),
@@ -101,6 +102,7 @@ export async function readFinances(userId: string, months: number, today: string
     operationsNonLues: operations.total - operations.data.length,
     categories,
     budget,
+    depensesMensuelles: recurring,
     objectifs: goals.map((goal) => ({
       titre: goal.title,
       description: goal.description,

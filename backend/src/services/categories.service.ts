@@ -1,5 +1,5 @@
 // backend/src/services/categories.service.ts
-import { DEFAULT_CATEGORIES, fold, INTERNAL_TRANSFER, labelKey, suggestCategories } from '../lib/categories'
+import { DEFAULT_CATEGORIES, fold, INTERNAL_TRANSFER, labelKey, suggestCategories, type Operation } from '../lib/categories'
 import { db } from '../lib/prisma'
 
 export const categoriesService = {
@@ -14,6 +14,15 @@ export const categoriesService = {
     const known = new Set<string>([...DEFAULT_CATEGORIES, INTERNAL_TRANSFER])
     const created = used.map((row) => row.category!).filter((name) => !known.has(name))
     return [...DEFAULT_CATEGORIES, ...created.sort((a, b) => a.localeCompare(b, 'fr'))]
+  },
+
+  // Toutes les opérations, de la plus récente à la plus ancienne. Celles que
+  // la prochaine synchro classerait le sont déjà ici : un virement interne
+  // n'est jamais compté, même avant d'être enregistré comme tel.
+  async operations(userId: string): Promise<Operation[]> {
+    const operations = await db().transaction.findMany({ where: { userId }, orderBy: { date: 'desc' } })
+    const suggested = new Map([...suggestCategories(operations)].flatMap(([category, ids]) => ids.map((id) => [id, category])))
+    return operations.map((operation) => ({ ...operation, category: operation.category ?? suggested.get(operation.id) ?? null }))
   },
 
   // Classe les opérations dont le libellé est déjà connu, et les virements internes.

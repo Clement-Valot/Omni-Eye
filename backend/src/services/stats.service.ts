@@ -2,6 +2,7 @@
 import { Prisma } from '../generated/prisma/client'
 import { INTERNAL_TRANSFER } from '../lib/categories'
 import { db } from '../lib/prisma'
+import { categoriesService } from './categories.service'
 import type {
   BalancePoint,
   BalancesQuery,
@@ -206,6 +207,8 @@ export const statsService = {
 
   // Dépenses par période et par devise, hors virements entre ses propres comptes.
   async spending(userId: string, q: BalancesQuery): Promise<BalancePoint[]> {
+    const operations = await categoriesService.operations(userId)
+    const internal = operations.filter(({ category }) => category === INTERNAL_TRANSFER).map(({ id }) => id)
     const rows = await db().$queryRaw<BalanceRow[]>`
       WITH ${periodsCte(q)}
       SELECT to_char(p.period, 'YYYY-MM-DD') AS period,
@@ -215,7 +218,7 @@ export const statsService = {
       LEFT JOIN transactions t
         ON t.user_id = ${userId}
        AND t.amount < 0
-       AND t.category IS DISTINCT FROM ${INTERNAL_TRANSFER}
+       AND t.id <> ALL(${internal}::text[])
        AND t.date BETWEEN ${q.from}::date AND ${q.to}::date
        AND date_trunc(${q.bucket}::text, t.date)::date = p.period
       GROUP BY p.period, t.currency

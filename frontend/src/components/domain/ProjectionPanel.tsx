@@ -1,14 +1,20 @@
-// frontend/src/components/domain/ProjectionCard.tsx
+// frontend/src/components/domain/ProjectionPanel.tsx
+//
+// Contenu de la fenêtre « Projections ».
 import { ProjectionChart } from '@/components/charts/ProjectionChart'
 import { useFinancePlan } from '@/hooks/useAgents'
 import { balancedScenario, projectedCapital } from '@/utils/agentActions'
 import { formatNumber, formatWholeCurrency } from '@/utils/format'
 
-export function ProjectionCard() {
-  const { plan } = useFinancePlan()
+export function ProjectionPanel() {
+  const { plan, isLoading, isError } = useFinancePlan()
   const projection = plan?.projection
   const scenario = projection && balancedScenario(projection)
-  if (!projection || !scenario) return null
+  if (isLoading) return <div className="h-72 animate-pulse rounded-lg bg-gray-100" />
+  if (isError) return <p className="text-sm text-red-600">Impossible de charger la projection.</p>
+  if (!projection || !scenario) {
+    return <p className="text-sm text-gray-600">Aucune projection pour l'instant. Demande-la à Gauthiériche dans Claude.</p>
+  }
 
   const { devise, capitalDepart, annees } = projection
   const thisYear = new Date().getFullYear()
@@ -18,8 +24,8 @@ export function ProjectionCard() {
   }))
 
   return (
-    <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-      <h2 className="text-sm font-medium text-gray-500">Projection, scénario {scenario.nom.toLowerCase()}</h2>
+    <div>
+      <p className="text-sm font-medium text-gray-500">Scénario {scenario.nom.toLowerCase()}</p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
         <span className="text-2xl font-bold text-gray-900">{formatWholeCurrency(data[annees].capital, devise)}</span>
         <span className="text-xs text-gray-500">
@@ -41,6 +47,6 @@ export function ProjectionCard() {
         <summary className="cursor-pointer font-medium text-gray-700">Hypothèse de Gauthiériche</summary>
         <p className="mt-1 break-words">{scenario.hypothese}</p>
       </details>
-    </section>
+    </div>
   )
 }

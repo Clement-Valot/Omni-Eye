@@ -1,6 +1,6 @@
 // frontend/src/services/transactions.ts
 import { api } from './api'
-import type { ApiResponse, BudgetTracking, Transaction } from '@/types'
+import type { ApiResponse, BudgetTracking, RecurringExpense, Transaction } from '@/types'
 
 export interface TransactionsQuery {
   from?: string
@@ -28,6 +28,11 @@ export const transactionsApi = {
 
   assignCategory: async (id: string, category: string | null): Promise<AssignedCategory> => {
     const { data } = await api.patch<{ data: AssignedCategory }>(`/api/transactions/${id}/category`, { category })
+    return data.data
+  },
+
+  recurring: async (): Promise<RecurringExpense[]> => {
+    const { data } = await api.get<{ data: RecurringExpense[] }>('/api/transactions/recurring')
     return data.data
   },
 

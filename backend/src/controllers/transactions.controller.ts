@@ -53,3 +53,12 @@ export async function getBudget(req: Request, res: Response, next: NextFunction)
     next(err)
   }
 }
+
+export async function getRecurring(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    res.json({ data: await budgetService.recurring(user.id, parisDay(new Date())) })
+  } catch (err) {
+    next(err)
+  }
+}

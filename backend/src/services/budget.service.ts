@@ -1,10 +1,11 @@
 // backend/src/services/budget.service.ts
 //
-// Dépenses du mois par catégorie. Les catégories sont celles de l'utilisateur
+// Dépenses du mois par catégorie, revenus par source et dépenses mensuelles. Les catégories sont celles de l'utilisateur
 // (transactions.category) ; Gauthiériche peut leur fixer un plafond.
-import { fold, INTERNAL_TRANSFER } from '../lib/categories'
-import { db } from '../lib/prisma'
+import { counterparty, fold, INTERNAL_TRANSFER, isRefund, labelKey } from '../lib/categories'
+import { recurringExpenses, type RecurringExpense } from '../lib/recurring'
 import { agentsService } from './agents.service'
+import { categoriesService } from './categories.service'
 
 export interface BudgetTracking {
   mois: string // "YYYY-MM"
@@ -12,15 +13,18 @@ export interface BudgetTracking {
   devise: string
   categories: Array<{ nom: string; depense: number; plafond?: number }> // par montant décroissant
   nonClasse: number
+  revenus: Array<{ nom: string; montant: number }> // par source, montant décroissant
 }
 
 interface Operation {
   amount: number
   currency: string
   category: string | null
+  description: string | null
 }
 
 const cents = (value: number): number => Math.round(value * 100) / 100
+const day = (date: Date): string => date.toISOString().slice(0, 10)
 const month = (date: Date): string => date.toISOString().slice(0, 7)
 
 // Tolérant : une publication d'avant les catégories de l'utilisateur reste lisible.
@@ -37,7 +41,7 @@ export function readCeilings(publication: unknown): Map<string, number> {
 export function trackBudget(
   operations: Operation[],
   ceilings: Map<string, number> = new Map(),
-): Pick<BudgetTracking, 'devise' | 'categories' | 'nonClasse'> {
+): Pick<BudgetTracking, 'devise' | 'categories' | 'nonClasse' | 'revenus'> {
   // Pas de conversion de change : seule la devise la plus utilisée est suivie.
   const counts = new Map<string, number>()
   for (const { currency } of operations) counts.set(currency, (counts.get(currency) ?? 0) + 1)
@@ -45,11 +49,18 @@ export function trackBudget(
 
   const spent = new Map<string, number>()
   let unclassified = 0
-  for (const { amount, currency, category } of operations) {
+  const income = new Map<string, { nom: string; montant: number }>()
+  for (const { amount, currency, category, description } of operations) {
     if (currency !== devise || category === INTERNAL_TRANSFER) continue
-    // Un remboursement classé réduit sa catégorie ; une rentrée non classée n'est pas une dépense.
+    // Un remboursement réduit les dépenses : ce n'est pas un revenu.
     if (category) spent.set(category, (spent.get(category) ?? 0) - amount)
-    else if (amount < 0) unclassified -= amount
+    else if (amount < 0 || isRefund(description)) unclassified -= amount
+    else {
+      const key = labelKey(description) ?? ''
+      const source = income.get(key) ?? { nom: counterparty(description), montant: 0 }
+      source.montant += amount
+      income.set(key, source)
+    }
   }
   return {
     devise,
@@ -59,33 +70,35 @@ export function trackBudget(
         return { nom, depense: cents(depense), ...(plafond !== undefined && { plafond }) }
       })
       .sort((a, b) => b.depense - a.depense),
-    nonClasse: cents(unclassified),
+    nonClasse: Math.max(0, cents(unclassified)),
+    revenus: [...income.values()]
+      .map(({ nom, montant }) => ({ nom, montant: cents(montant) }))
+      .sort((a, b) => b.montant - a.montant),
   }
 }
 
 export const budgetService = {
   // Sans mois demandé : le dernier qui a des opérations. null : aucune opération.
   async month(userId: string, today: string, requested?: string): Promise<BudgetTracking | null> {
-    const [published, days] = await Promise.all([
+    const [published, all] = await Promise.all([
       agentsService.publication(userId, 'gauthieriche'),
-      db().transaction.findMany({
-        where: { userId, date: { lte: new Date(today) } },
-        distinct: ['date'],
-        select: { date: true },
-        orderBy: { date: 'desc' },
-      }),
+      categoriesService.operations(userId),
     ])
-    const moisDisponibles = [...new Set(days.map(({ date }) => month(date)))]
+    const operations = all.filter(({ date }) => day(date) <= today)
+    const moisDisponibles = [...new Set(operations.map(({ date }) => month(date)))]
     const mois = requested ?? moisDisponibles[0]
     if (!mois) return null
-    const [year, index] = mois.split('-').map(Number)
-    const operations = await db().transaction.findMany({
-      where: {
-        userId,
-        date: { gte: new Date(`${mois}-01`), lt: new Date(Date.UTC(year, index, 1)), lte: new Date(today) },
-      },
-      select: { amount: true, currency: true, category: true },
-    })
-    return { mois, moisDisponibles, ...trackBudget(operations, readCeilings(published?.publication)) }
+    return {
+      mois,
+      moisDisponibles,
+      ...trackBudget(
+        operations.filter(({ date }) => month(date) === mois),
+        readCeilings(published?.publication),
+      ),
+    }
+  },
+
+  async recurring(userId: string, today: string): Promise<RecurringExpense[]> {
+    return recurringExpenses(await categoriesService.operations(userId), today)
   },
 }

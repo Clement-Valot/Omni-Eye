@@ -341,4 +341,15 @@ export interface BudgetTracking {
   devise: string
   categories: Array<{ nom: string; depense: number; plafond?: number }>
   nonClasse: number
+  revenus: Array<{ nom: string; montant: number }>
+}
+
+export interface RecurringExpense {
+  nom: string
+  montant: number
+  devise: string
+  categorie: string | null
+  jour: number // jour du mois
+  derniere: string
+  prochaine: string
 }

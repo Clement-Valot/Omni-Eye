@@ -25,6 +25,10 @@ export function useBudget(mois?: string) {
   })
 }
 
+export function useRecurring() {
+  return useQuery({ queryKey: [...transactionsKey, 'recurring'], queryFn: transactionsApi.recurring })
+}
+
 export function useAssignCategory() {
   const queryClient = useQueryClient()
   return useMutation({

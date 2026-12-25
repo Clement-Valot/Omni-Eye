@@ -59,6 +59,12 @@ les nouveaux outils, il faut donc prévenir l'utilisateur.
 
 ## Dette assumée
 
+- Les dépenses récurrentes sont déduites des opérations (`lib/recurring.ts`), sans
+  saisie : deux mois au moins, même bénéficiaire, montant à 10 % près, jour à
+  4 jours près. Une dépense annuelle ou à montant très variable n'apparaît pas.
+- Les revenus sont les rentrées hors virements internes et remboursements. Le
+  virement d'un proche compte comme revenu, sauf s'il est classé dans une
+  catégorie : il réduit alors cette dépense.
 - Reconnecter une banque crée un nouveau compte : les 90 derniers jours et
   l'ancien solde comptent alors deux fois. À traiter avant le prochain
   renouvellement de consentement, avec l'identifiant stable d'Enable Banking.

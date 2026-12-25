@@ -78,3 +78,18 @@ export function wealthSeries(
     return { currency, points: first === -1 ? [] : points.slice(first) }
   })
 }
+
+export interface Slice {
+  name: string
+  value: number
+  slot: number | null // rang de la couleur, null : gris
+}
+
+const MAX_SOURCES = 7
+
+// Revenus du plus élevé au plus faible ; au-delà de sept sources, le reste est regroupé.
+export function incomeSlices(revenus: Array<{ nom: string; montant: number }>): Slice[] {
+  const slices: Slice[] = revenus.slice(0, MAX_SOURCES).map(({ nom, montant }, slot) => ({ name: nom, value: montant, slot }))
+  const rest = revenus.slice(MAX_SOURCES).reduce((sum, { montant }) => sum + montant, 0)
+  return rest > 0 ? [...slices, { name: 'Autres rentrées', value: rest, slot: null }] : slices
+}

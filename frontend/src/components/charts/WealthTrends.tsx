@@ -3,7 +3,7 @@
 // Patrimoine (courbe, axe de gauche) et dépenses de chaque jour (barres, axe
 // de droite). Deux échelles à la demande de l'utilisateur : chaque axe porte
 // son nom et l'infobulle donne les deux montants. Un graphique par devise.
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
 import { useBalances, useSpending } from '@/hooks/useTrends'
 import { formatCompact, formatCurrency } from '@/utils/format'
@@ -116,13 +116,20 @@ function WealthTable({ data, currency }: { data: WealthPoint[]; currency: string
   )
 }
 
-function WealthCard({ data, currency, isFetching }: { data: WealthPoint[]; currency: string; isFetching: boolean }) {
+interface WealthCardProps {
+  data: WealthPoint[]
+  currency: string
+  isFetching: boolean
+  actions: ReactNode
+}
+
+function WealthCard({ data, currency, isFetching, actions }: WealthCardProps) {
   const [showTable, setShowTable] = useState(false)
   const contentId = useId()
   const last = [...data].reverse().find((point) => point.wealth !== null)?.wealth
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-medium text-gray-500">Patrimoine et dépenses quotidiennes</h2>
           {last != null && (
@@ -132,15 +139,18 @@ function WealthCard({ data, currency, isFetching }: { data: WealthPoint[]; curre
             </p>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => setShowTable((shown) => !shown)}
-          aria-expanded={showTable}
-          aria-controls={contentId}
-          className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-        >
-          {showTable ? 'Graphique' : 'Tableau'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {actions}
+          <button
+            type="button"
+            onClick={() => setShowTable((shown) => !shown)}
+            aria-expanded={showTable}
+            aria-controls={contentId}
+            className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700"
+          >
+            {showTable ? 'Graphique' : 'Tableau'}
+          </button>
+        </div>
       </div>
       <div className="mt-3">
         {showTable ? (
@@ -169,7 +179,8 @@ function WealthCard({ data, currency, isFetching }: { data: WealthPoint[]; curre
   )
 }
 
-export function WealthTrends() {
+// `actions` : boutons en haut à droite du premier encadré.
+export function WealthTrends({ actions }: { actions?: ReactNode }) {
   const [range, setRange] = useState<TrendRange>('12w')
   // Toujours jour par jour : ce sont les dépenses quotidiennes qui sont comparées.
   const span = { ...trendWindow(range), bucket: 'day' as const }
@@ -193,11 +204,12 @@ export function WealthTrends() {
           )}
         </div>
       ) : (
-        byCurrency.map(({ currency, points }) => (
+        byCurrency.map(({ currency, points }, index) => (
           <WealthCard
             key={currency}
             data={points}
             currency={currency}
+            actions={index === 0 ? actions : null}
             isFetching={balances.isPlaceholderData || spending.isPlaceholderData}
           />
         ))

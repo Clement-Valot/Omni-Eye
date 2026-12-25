@@ -4,14 +4,9 @@
 // une couleur inventée se confondrait avec une autre. La légende nomme chaque part.
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip, type TooltipProps } from 'recharts'
 import { formatCurrency } from '@/utils/format'
+import type { Slice } from './series'
 
 const HUES = 8
-
-export interface Slice {
-  name: string
-  value: number
-  slot: number | null // rang de la catégorie, null : à classer
-}
 
 const hue = (slot: number): string => `var(--pie-${(slot % HUES) + 1})`
 
@@ -42,7 +37,7 @@ export function CategoryPie({ slices, currency }: { slices: Slice[]; currency: s
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
   const hatched = [...new Set(slices.flatMap(({ slot }) => (slot !== null && slot >= HUES ? [slot] : [])))]
   return (
-    <div className="pie-colors pie-chart h-56 w-56 shrink-0 sm:h-44 sm:w-44">
+    <div className="pie-colors pie-chart h-56 w-56 shrink-0 sm:h-40 sm:w-40">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <defs>

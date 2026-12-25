@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { hasData, trimStart, wealthSeries } from '@/components/charts/series'
+import { hasData, trimStart, incomeSlices, wealthSeries } from '@/components/charts/series'
+import { timelineLanes } from '@/utils/timeline'
 
 const series = (...values: (number | null)[]) => values.map((value, i) => ({ period: `2026-0${i + 1}-01`, value }))
 
@@ -33,5 +34,23 @@ describe('patrimoine et dépenses', () => {
         ],
       },
     ])
+  })
+})
+
+describe('frise et revenus', () => {
+  it("n'empile pas deux étiquettes au même endroit et garde la fin du mois dans la frise", () => {
+    const due = (jour: number) => ({ nom: 'x', montant: 1, devise: 'EUR', categorie: null, jour, derniere: '', prochaine: '' })
+    expect(timelineLanes([due(1), due(3), due(6), due(30)]).map(({ start, lane }) => [start, lane])).toEqual([
+      [1, 0],
+      [3, 1],
+      [6, 0],
+      [27, 0],
+    ])
+  })
+
+  it('regroupe les petites sources de revenus', () => {
+    const slices = incomeSlices(Array.from({ length: 9 }, (_, i) => ({ nom: `s${i}`, montant: 10 - i })))
+    expect(slices).toHaveLength(8)
+    expect(slices[7]).toEqual({ name: 'Autres rentrées', value: 5, slot: null })
   })
 })
