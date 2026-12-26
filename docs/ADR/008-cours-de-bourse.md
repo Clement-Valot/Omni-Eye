@@ -30,6 +30,16 @@ annuelles et les dividendes (`events=div`).
 Alternatives écartées : Twelve Data (Paris réservé aux offres payantes), Alpha
 Vantage (25 appels par jour, clôture seulement, historique complet payant).
 
+## Placements sans connexion
+
+SCPI, PER et assurance vie n'ont pas d'accès gratuit : l'utilisateur saisit un relevé
+par mois (valeur, total versé depuis l'ouverture, dividendes reçus pour la SCPI).
+
+- Le total versé sert à ne pas compter un versement comme un gain. Facultatif, il
+  est repris du relevé précédent ; un versement est daté du relevé où il apparaît.
+- Rappel sur la page Finance un mois après le dernier relevé.
+- Rangés dans `integrations.state` (`investments`), hors de la courbe du patrimoine.
+
 ## Dette assumée
 
 - **Accès non officiel** : Yahoo peut le couper, le limiter ou en changer le format,

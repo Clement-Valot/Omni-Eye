@@ -3,28 +3,8 @@ import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Too
 import type { PortfolioPoint, PortfolioReturns } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCompact, formatCurrency } from '@/utils/format'
-import { gainOf, yearMarks, type YearMark } from '@/utils/portfolio'
-
-const percent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
-
-export const formatRate = (value: number): string => percent.format(value / 100)
-
-const markColor = (taux: number): string => (taux > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600')
-
-// Au-dessus de la courbe, à gauche du trait. L'année en cours est une ligne plus
-// bas : en janvier, son trait touche celui de décembre.
-function MarkLabel({ viewBox, mark }: { viewBox?: { x?: number; y?: number }; mark: YearMark }) {
-  return (
-    <text
-      x={(viewBox?.x ?? 0) - 4}
-      y={(viewBox?.y ?? 0) - (mark.enCours ? 6 : 22)}
-      textAnchor="end"
-      className={`fill-current text-xs font-semibold ${markColor(mark.taux)}`}
-    >
-      {mark.annee} : {formatRate(mark.taux)}
-    </text>
-  )
-}
+import { gainOf, yearMarks } from '@/utils/portfolio'
+import { markColor, YearMarkLabel } from './YearMarkLabel'
 
 function PortfolioTooltip({ active, payload, invested }: TooltipProps<number, string> & { invested: number }) {
   const point = payload?.[0]?.payload as PortfolioPoint | undefined
@@ -71,7 +51,7 @@ export function PortfolioChart({ data, invested, annees }: PortfolioChartProps) 
               strokeWidth={2}
               strokeDasharray="4 4"
               className={markColor(mark.taux)}
-              label={<MarkLabel mark={mark} />}
+              label={<YearMarkLabel mark={mark} />}
             />
           ))}
           <Line

@@ -13,6 +13,7 @@ import healthRouter from './routes/health'
 import entriesRouter from './routes/entries'
 import bankConnectionsRouter from './routes/bankConnections'
 import transactionsRouter from './routes/transactions'
+import investmentsRouter from './routes/investments'
 import portfolioRouter from './routes/portfolio'
 import goalsRouter from './routes/goals'
 import statsRouter from './routes/stats'
@@ -38,6 +39,7 @@ app.use('/api/entries', entriesRouter) // authenticate est appliqué dans le rou
 app.use('/api/bank-connections', bankConnectionsRouter) // /callback public, le reste authentifié (cf. routes/bankConnections.ts)
 app.use('/api/transactions', transactionsRouter) // authenticate est appliqué dans le router lui-même
 app.use('/api/portfolio', portfolioRouter)
+app.use('/api/investments', investmentsRouter)
 app.use('/api/goals', goalsRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/integrations', integrationsRouter)

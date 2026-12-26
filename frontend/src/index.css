@@ -77,6 +77,9 @@
 .trend-chart .recharts-line-curve {
   stroke: var(--chart-series);
 }
+.trend-chart .line-invested .recharts-line-curve {
+  stroke: rgb(var(--c-gray-500));
+}
 .trend-chart .trend-dot {
   fill: var(--chart-series);
   stroke: rgb(var(--c-surface));

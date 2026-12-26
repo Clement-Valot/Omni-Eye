@@ -420,3 +420,27 @@ export interface Portfolio {
   rendement: PortfolioReturns
   erreur: string | null
 }
+
+export type InvestmentId = 'scpi' | 'per' | 'assurance_vie'
+
+// Relevé saisi à la main.
+export interface InvestmentStatement {
+  date: string // "YYYY-MM-DD"
+  valeur: number
+  verse: number | null // total versé depuis l'ouverture
+  revenus: number // reçus depuis le relevé précédent
+}
+
+export interface Investment {
+  id: InvestmentId
+  nom: string
+  support: string
+  releves: InvestmentStatement[] // du plus ancien au plus récent
+  rendement: Pick<PortfolioReturns, 'annees' | 'moyen'>
+  prochain: string | null
+}
+
+export interface SaveStatementsInput {
+  date: string
+  releves: Partial<Record<InvestmentId, { valeur: number; verse?: number; revenus?: number }>>
+}

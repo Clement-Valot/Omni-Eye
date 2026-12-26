@@ -2,31 +2,23 @@
 //
 // Encadré « Bourse » : actions détenues, cours, plus-value et valeur sur trois ans.
 import { useState } from 'react'
-import { formatRate, PortfolioChart } from '@/components/charts/PortfolioChart'
+import { PortfolioChart } from '@/components/charts/PortfolioChart'
+import { formatRate } from '@/components/charts/YearMarkLabel'
 import { Modal } from '@/components/ui/Modal'
 import { usePortfolio } from '@/hooks/usePortfolio'
 import type { Portfolio, PortfolioLine, PortfolioPoint, PortfolioReturns, SellThreshold } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCurrency } from '@/utils/format'
-import { byPlacement, gainOf, isReached, totalGain, yearMarks, type Gain } from '@/utils/portfolio'
+import { byPlacement, gainOf, isReached, totalGain, yearMarks } from '@/utils/portfolio'
+import { GainText } from './GainText'
 import { PortfolioEditor } from './PortfolioEditor'
 
 const shares = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
-const signedPercent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
-const signedEuros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' })
 const quoteTime = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 const rate = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 
 const euros = (value: number): string => formatCurrency(value, 'EUR')
-
-function GainText({ gain }: { gain: Gain }) {
-  return (
-    <span className={`tabular-nums ${gain.ecart < 0 ? 'text-red-600' : 'text-green-700 dark:text-green-400'}`}>
-      {signedEuros.format(gain.ecart)} ({signedPercent.format(gain.pct / 100)})
-    </span>
-  )
-}
 
 function Threshold({ threshold, line }: { threshold: SellThreshold; line: PortfolioLine }) {
   const { sens, prix, justification, sources, publieLe } = threshold

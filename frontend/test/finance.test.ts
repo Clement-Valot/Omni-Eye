@@ -3,6 +3,7 @@ import { projectedCapital, realValue } from '../src/utils/agentActions'
 import { guessSymbol, toIsoDate, toPositions } from '../src/utils/imports/portfolio'
 import { periodLabel, periodsOf } from '../src/utils/period'
 import { labelSpot, sectorsOf } from '../src/utils/pie'
+import { dueInvestments } from '../src/utils/investments'
 import { isReached, totalGain, yearMarks } from '../src/utils/portfolio'
 
 describe('camembert', () => {
@@ -74,5 +75,13 @@ describe('taux de rendement sur la courbe', () => {
       [2025, '2025-12-29'],
       [2026, '2026-12-21'],
     ])
+  })
+})
+
+describe('rappel des relevés', () => {
+  it('attend un mois après le dernier relevé, et tout de suite sans relevé', () => {
+    const item = (nom: string, prochain: string | null) => ({ id: 'per' as const, nom, support: '', releves: [], rendement: { annees: [], moyen: null }, prochain })
+    const items = [item('jamais', null), item('dû', '2027-01-26'), item('à jour', '2027-01-27')]
+    expect(dueInvestments(items, '2027-01-26').map(({ nom }) => nom)).toEqual(['jamais', 'dû'])
   })
 })

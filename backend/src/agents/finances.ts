@@ -9,6 +9,7 @@ import { INTERNAL_TRANSFER } from '../lib/categories'
 import { budgetService } from '../services/budget.service'
 import { entriesService } from '../services/entries.service'
 import { goalsService } from '../services/goals.service'
+import { investmentsService } from '../services/investments.service'
 import { portfolioService } from '../services/portfolio.service'
 import { transactionsService } from '../services/transactions.service'
 
@@ -30,7 +31,7 @@ export function maskNumbers(label: string): string {
 export async function readFinances(userId: string, months: number, today: string) {
   const [year, month] = today.split('-').map(Number)
   const from = day(new Date(Date.UTC(year, month - months, 1)))
-  const [balances, operations, latest, connections, budget, categories, recurring, goals, portfolio, previous, journal] = await Promise.all([
+  const [balances, operations, latest, connections, budget, categories, recurring, goals, portfolio, investments, previous, journal] = await Promise.all([
     // Sans borne de date : le dernier solde connu d'un compte peut être ancien.
     entriesService.list(userId, { domain: 'FINANCE', limit: 5000, offset: 0 }),
     transactionsService.list(userId, { from, to: today, limit: MAX_OPERATIONS, offset: 0 }),
@@ -41,6 +42,7 @@ export async function readFinances(userId: string, months: number, today: string
     budgetService.recurring(userId, today),
     goalsService.list(userId, { domain: 'FINANCE', status: 'all' }),
     portfolioService.get(userId),
+    investmentsService.list(userId, today),
     agentsService.publication(userId, 'gauthieriche'),
     agentsService.journal(userId, 'gauthieriche'),
   ])
@@ -107,6 +109,11 @@ export async function readFinances(userId: string, months: number, today: string
     budget: budget && { ...budget, revenus: budget.revenus.map(({ nom, montant }) => ({ nom, montant })) },
     depensesMensuelles: recurring,
     bourse: { lignes: portfolio.lignes, rendement: portfolio.rendement, erreur: portfolio.erreur },
+    investissements: investments.map(({ id: _id, releves, ...investment }) => ({
+      ...investment,
+      dernierReleve: releves[releves.length - 1] ?? null,
+      releves: releves.filter(({ date }) => date >= from).map(({ date, valeur }) => ({ date, valeur })),
+    })),
     objectifs: goals.map((goal) => ({
       titre: goal.title,
       description: goal.description,
