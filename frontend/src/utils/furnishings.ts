@@ -29,8 +29,20 @@ export function purchasesByType(items: Furnishing[]): FurnishingGroup[] {
 export interface PurchaseDay {
   period: string
   cumulative: number // dépensé depuis le premier achat daté
+  curve: number // le même, arrondi pour le tracé
   spending: number
   purchases: number
+}
+
+// Moyenne des jours voisins, sur autant de jours de chaque côté : le cumul reste
+// croissant, et la fenêtre se resserre aux bords pour garder le premier et le dernier montant exacts.
+function smooth(values: number[], reach: number): number[] {
+  const sums = [0]
+  for (const value of values) sums.push(sums[sums.length - 1] + value)
+  return values.map((_, index) => {
+    const side = Math.min(reach, index, values.length - 1 - index)
+    return (sums[index + side + 1] - sums[index - side]) / (2 * side + 1)
+  })
 }
 
 // Un point par jour de `from` à `to`, au plus tôt la veille du premier achat
@@ -43,14 +55,17 @@ export function purchaseDays(items: Furnishing[], from: string, to: string): Pur
   const eve = addDays([...days.keys()].sort()[0], -1)
   const start = from > eve ? from : eve
   let cumulative = totalPaid(dated.filter(({ date }) => date < start))
-  const points: PurchaseDay[] = []
+  const points: Array<Omit<PurchaseDay, 'curve'>> = []
   for (let period = start; period <= to; period = addDays(period, 1)) {
     const bought = days.get(period) ?? []
     const spending = totalPaid(bought)
     cumulative += spending
     points.push({ period, cumulative, spending, purchases: bought.length })
   }
-  return points
+  const reach = Math.round(points.length / 30)
+  // Deux passages : un seul donnerait des segments droits.
+  const curve = smooth(smooth(points.map((point) => point.cumulative), reach), reach)
+  return points.map((point, index) => ({ ...point, curve: curve[index] }))
 }
 
 // Sur une longue période, un jour fait un pixel ou deux : viser une colonne

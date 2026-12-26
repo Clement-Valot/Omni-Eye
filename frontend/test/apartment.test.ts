@@ -87,6 +87,15 @@ describe('ameublement', () => {
     expect(purchaseDays([item('d', {})], '', '2026-03-05')).toEqual([])
   })
 
+  it('arrondit la courbe sans la faire baisser ni changer le total', () => {
+    const items = [item('a', { prix: 100, date: '2026-01-10' }), item('b', { prix: 900, date: '2026-06-10' }), item('c', { prix: 50, date: '2026-12-30' })]
+    const curve = purchaseDays(items, '', '2026-12-31').map((day) => day.curve)
+    const steps = curve.slice(1).map((value, index) => value - curve[index])
+    expect([curve[0], curve[curve.length - 1]]).toEqual([0, 1050])
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(-1e-9)
+    expect(Math.max(...steps)).toBeLessThan(100)
+  })
+
   it('retrouve l\'achat le plus proche du jour visé sur une longue période', () => {
     const items = [item('a', { prix: 1, date: '2026-01-01' }), item('b', { prix: 1, date: '2026-06-10' })]
     const nearest = (from: string, period: string) => nearestPurchaseDay(purchaseDays(items, from, '2026-12-31'), period)?.period

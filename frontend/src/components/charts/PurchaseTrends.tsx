@@ -56,7 +56,7 @@ export function PurchaseTrends({ items, renderItems }: PurchaseTrendsProps) {
 
   return (
     <>
-      <div className="flex min-w-0 flex-col lg:col-span-2">
+      <div className="purchase-chart flex min-w-0 flex-col lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-2 lg:min-h-10">
           <h4 className="text-sm font-medium text-gray-700">Montant dépensé au cours du temps</h4>
           <RangeSelector value={range} onChange={setRange} ranges={RANGES} />
@@ -78,7 +78,7 @@ export function PurchaseTrends({ items, renderItems }: PurchaseTrendsProps) {
             <div className="relative h-64 lg:h-auto lg:flex-1" role="img" aria-label="Montant dépensé au cours du temps : le détail de chaque achat est dans la liste par catégorie">
               <CurveAndDayBars
                 data={data}
-                curveKey="cumulative"
+                curveKey="curve"
                 barKey="spending"
                 selected={selected === UNDATED ? null : selected}
                 onSelect={(day) => setSelected(nearestPurchaseDay(data, day)?.period ?? day)}
