@@ -10,7 +10,6 @@ import { githubConnector } from './github'
 import { googleCalendarConnector } from './googleCalendar'
 import { homeConnectConnector } from './homeConnect'
 import { linkyConnector } from './linky'
-import { notionConnector } from './notion'
 import { smartLifeConnector } from './smartLife'
 import { steamConnector } from './steam'
 import type { Connector, DeviceAuthorization, PushConnector, SyncContext, SyncOutput } from './types'
@@ -39,7 +38,7 @@ function register<C>(connector: Connector<C>): RegisteredConnector {
   }
 }
 
-const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'home_connect', 'notion', 'smart_life', 'steam'] as const
+const PULL_PROVIDERS = ['garmin', 'github', 'google_calendar', 'home_connect', 'smart_life', 'steam'] as const
 const PUSH_PROVIDERS = ['apple_health', 'chrome_bookmarks', 'linky'] as const
 const FILE_PROVIDERS = ['amazon', 'discord', 'linkedin', 'tv_time', 'youtube'] as const
 export type PullProvider = (typeof PULL_PROVIDERS)[number]
@@ -52,7 +51,6 @@ export const CONNECTORS: Record<PullProvider, RegisteredConnector> = {
   github: register(githubConnector),
   google_calendar: register(googleCalendarConnector),
   home_connect: register(homeConnectConnector),
-  notion: register(notionConnector),
   smart_life: register(smartLifeConnector),
   steam: register(steamConnector),
 }

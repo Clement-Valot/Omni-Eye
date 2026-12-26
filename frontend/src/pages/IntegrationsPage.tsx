@@ -73,8 +73,6 @@ function IntegrationCard({
         <p role="status" className="text-sm text-emerald-600">
           {info.provider === 'google_calendar'
             ? 'Agenda à jour'
-            : info.provider === 'notion'
-              ? 'Page accessible, relue à chaque affichage'
             : sync.data.created + sync.data.updated === 0
               ? 'Rien de nouveau'
               : `${sync.data.created} entrée(s) ajoutée(s), ${sync.data.updated} mise(s) à jour`}

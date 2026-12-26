@@ -1,11 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { notionConnector, pageIdOf, readText, readTodo } from '../src/integrations/notion'
+import { describe, expect, it } from 'vitest'
 import { dueMark, isDue, nextDue, orderChores, reminderText, type StoredChore } from '../src/lib/chores'
+import { SaveTodoSchema } from '../src/types/todo'
 import { createVapidKeys, encryptPayload, isPushEndpoint, vapidHeader } from '../src/lib/webPush'
 
-afterEach(() => vi.unstubAllGlobals())
-
-const chore = (changes: Partial<StoredChore> = {}): StoredChore => ({ nom: 'Vitres', nombre: 1, unite: 'mois', derniere: '2026-01-31', ...changes })
+const chore = (changes: Partial<StoredChore> = {}): StoredChore => ({ nom: 'Vitres', nombre: 1, unite: 'mois', derniere: '2026-01-31', conseil: null, lien: null, ...changes })
 
 describe('tâches ménagères', () => {
   it('calcule la prochaine échéance', () => {
@@ -21,6 +19,12 @@ describe('tâches ménagères', () => {
     expect(isDue(chore(), '2026-02-28')).toBe(true)
     expect(isDue(chore({ derniere: null }), '2026-02-01')).toBe(true)
     expect(dueMark(chore({ derniere: null }))).toBe('jamais')
+  })
+
+  it('ne réclame jamais une tâche « au besoin », rangée à la fin', () => {
+    const lessive = chore({ unite: 'besoin', derniere: null })
+    expect(isDue(lessive, '2030-01-01')).toBe(false)
+    expect(orderChores({ a: lessive, b: chore() }, '2026-02-01').map(({ id }) => id)).toEqual(['b', 'a'])
   })
 
   it('met les plus en retard en tête, sans montrer le repère de rappel', () => {
@@ -81,57 +85,11 @@ describe('notifications push', () => {
   })
 })
 
-describe('notion', () => {
-  const id = '0123456789abcdef0123456789abcdef'
-  const credentials = { token: 'ntn_abcdefghijklmnopqrstuvwxyz', page: `https://app.notion.com/p/Maison-${id}?pvs=4` }
-  const block = (blockId: string, type: string, text: string, extra: object = {}) => ({
-    id: blockId,
-    type,
-    has_children: false,
-    [type]: { rich_text: [{ plain_text: text, href: null }], ...(type === 'to_do' && { checked: false }) },
-    ...extra,
-  })
-
-  it("retrouve l'identifiant dans l'adresse", () => {
-    expect(pageIdOf(credentials.page)).toBe(id)
-    expect(pageIdOf('https://www.notion.so/01234567-89ab-cdef-0123-456789abcdef')).toBe(id)
-    expect(pageIdOf('https://www.notion.so/Maison')).toBeNull()
-  })
-
-  it('sépare le texte des adresses', () => {
-    expect(readText([{ plain_text: 'Évier : ' }, { plain_text: 'https://a.test/x', href: 'https://a.test/x' }])).toEqual({ texte: 'Évier', liens: ['https://a.test/x'] })
-    expect(readText([{ plain_text: 'Hub → Magasin ' }])).toEqual({ texte: 'Hub → Magasin', liens: [] })
-    expect(readText([{ plain_text: 'Piège', href: 'javascript:alert(1)' }]).liens).toEqual([])
-  })
-
-  it('lit les listes imbriquées, sans les sous-pages ni les paragraphes', async () => {
-    const pages: Record<string, object[]> = {
-      [id]: [
-        { id: 'p', type: 'child_page', has_children: true, child_page: { title: 'Fini' } },
-        block('vide', 'paragraph', ''),
-        block('cuisine', 'to_do', 'Cuisine', { has_children: true }),
-        { id: 'cols', type: 'column_list', has_children: true, column_list: {} },
-      ],
-      cuisine: [block('robot', 'to_do', 'Robot'), { ...block('lampe', 'to_do', 'Lampe'), to_do: { rich_text: [{ plain_text: 'Lampe' }], checked: true } }],
-      cols: [block('rideau', 'bulleted_list_item', 'Rideaux')],
-    }
-    const mock = vi.fn(async (url: string) => {
-      const target = /blocks\/(\w+)\/children/.exec(url)![1]
-      const second = url.includes('start_cursor')
-      // La page principale arrive en deux fois.
-      if (target === id) return Response.json({ results: second ? pages[id].slice(2) : pages[id].slice(0, 2), next_cursor: second ? null : 'suite' })
-      return Response.json({ results: pages[target], next_cursor: null })
-    })
-    vi.stubGlobal('fetch', mock)
-    expect(await readTodo(credentials)).toMatchObject([
-      { texte: 'Cuisine', fait: false, enfants: [{ texte: 'Robot', fait: false }, { texte: 'Lampe', fait: true }] },
-      { texte: 'Rideaux', enfants: [] },
-    ])
-    expect(mock).toHaveBeenCalledTimes(4)
-  })
-
-  it("explique une page qui n'est pas partagée", async () => {
-    vi.stubGlobal('fetch', async () => new Response('{}', { status: 404 }))
-    await expect(notionConnector.verify(credentials)).rejects.toThrow('ajoute ta connexion')
+describe('travaux et achats', () => {
+  it("n'accepte qu'une adresse web", () => {
+    const todo = { texte: 'Lampe', piece: 'Bureau', lien: 'https://magasin.test/lampe' }
+    expect(SaveTodoSchema.safeParse(todo).success).toBe(true)
+    expect(SaveTodoSchema.safeParse({ ...todo, lien: null }).success).toBe(true)
+    expect(SaveTodoSchema.safeParse({ ...todo, lien: 'javascript:alert(1)' }).success).toBe(false)
   })
 })

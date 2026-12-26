@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useChores, useCompleteChore, useSaveChore } from '@/hooks/useChores'
 import type { Chore } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
+import { ChoreTip } from './ChoreTip'
 import { PushToggle } from './PushToggle'
 
 export function ChoresCard({ onManage }: { onManage: () => void }) {
@@ -15,11 +16,11 @@ export function ChoresCard({ onManage }: { onManage: () => void }) {
   const restore = useSaveChore()
   const [last, setLast] = useState<Chore | null>(null)
   const due = data?.filter(({ aFaire }) => aFaire) ?? []
-  const next = data?.find(({ aFaire }) => !aFaire)
+  const next = data?.find(({ aFaire, prochaine }) => !aFaire && prochaine !== null)
 
   const check = (chore: Chore) => complete.mutate(chore.id, { onSuccess: () => setLast(chore) })
-  const undo = ({ id, nom, nombre, unite, derniere }: Chore) =>
-    restore.mutate({ id, chore: { nom, nombre, unite, derniere } }, { onSuccess: () => setLast(null) })
+  const undo = ({ id, nom, nombre, unite, derniere, conseil, lien }: Chore) =>
+    restore.mutate({ id, chore: { nom, nombre, unite, derniere, conseil, lien } }, { onSuccess: () => setLast(null) })
 
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
@@ -60,6 +61,7 @@ export function ChoresCard({ onManage }: { onManage: () => void }) {
                     </span>
                   </span>
                 </label>
+                <ChoreTip chore={chore} />
               </li>
             )
           })}

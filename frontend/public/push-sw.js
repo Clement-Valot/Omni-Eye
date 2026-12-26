@@ -7,14 +7,15 @@ self.addEventListener('push', (event) => {
   } catch {
     // Message illisible : titre par défaut.
   }
-  event.waitUntil(
-    self.registration.showNotification(message.title ?? 'Omni Eye', {
-      body: message.body,
-      tag: message.tag,
-      icon: '/pwa-192x192.png',
-      data: { url: message.url ?? '/dashboard' },
-    }),
-  )
+  const shown = self.registration.showNotification(message.title ?? 'Omni Eye', {
+    body: message.body,
+    tag: message.tag,
+    icon: '/pwa-192x192.png',
+    data: { url: message.url ?? '/dashboard' },
+  })
+  // Chiffre sur l'icône, là où il existe ; son échec ne doit pas masquer le message.
+  const badged = message.badge === undefined ? undefined : self.navigator.setAppBadge?.(message.badge).catch(() => {})
+  event.waitUntil(Promise.all([shown, badged]))
 })
 
 self.addEventListener('notificationclick', (event) => {

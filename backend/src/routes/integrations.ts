@@ -6,7 +6,6 @@ import {
   getAgenda,
   getBookmarkPreview,
   getBookmarks,
-  getTodoList,
   getWatchLibrary,
   importIntegrationFile,
   ingestIntegration,
@@ -27,7 +26,6 @@ router.use(authenticate)
 
 router.get('/', listIntegrations)
 router.get('/google_calendar/events', getAgenda)
-router.get('/notion/todo', getTodoList)
 router.get('/tv_time/library', getWatchLibrary)
 router.get('/chrome_bookmarks/library', getBookmarks)
 router.get('/chrome_bookmarks/preview', getBookmarkPreview)

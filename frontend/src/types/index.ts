@@ -166,7 +166,6 @@ export type IntegrationProvider =
   | 'google_calendar'
   | 'home_connect'
   | 'linky'
-  | 'notion'
   | 'smart_life'
   | 'steam'
   | 'apple_health'
@@ -203,27 +202,29 @@ export interface DeviceAuthorization {
   expiresInSeconds: number
 }
 
-// Listes à cocher d'une page Notion.
-export interface TodoItem {
-  id: string
+// Travaux et achats de l'appartement.
+export interface TodoInput {
   texte: string
-  liens: string[]
+  piece: string
+  lien: string | null
+}
+
+export interface Todo extends TodoInput {
+  id: string
+  creeLe: string
   fait: boolean
-  enfants: TodoItem[]
+  faitLe: string | null
 }
 
-export interface TodoList {
-  url: string
-  items: TodoItem[]
-}
-
-export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee'
+export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee' | 'besoin'
 
 export interface ChoreInput {
   nom: string
   nombre: number // « toutes les 2 semaines » : nombre 2, unité semaine
   unite: ChoreUnit
   derniere: string | null // null : jamais faite
+  conseil: string | null
+  lien: string | null // tutoriel
 }
 
 export interface Chore extends ChoreInput {

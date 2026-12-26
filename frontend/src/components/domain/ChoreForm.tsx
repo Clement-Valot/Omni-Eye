@@ -4,6 +4,7 @@ import { useSaveChore } from '@/hooks/useChores'
 import type { Chore, ChoreUnit } from '@/types'
 import { UNIT_LABELS } from '@/utils/chores'
 import { localIsoDate } from '@/utils/date'
+import { toLink } from '@/utils/todos'
 
 interface ChoreFormProps {
   chore?: Chore // absente : nouvelle tâche
@@ -15,12 +16,21 @@ export function ChoreForm({ chore, onClose }: ChoreFormProps) {
   const [nom, setNom] = useState(chore?.nom ?? '')
   const [nombre, setNombre] = useState(String(chore?.nombre ?? 1))
   const [unite, setUnite] = useState<ChoreUnit>(chore?.unite ?? 'semaine')
+  const [conseil, setConseil] = useState(chore?.conseil ?? '')
+  const [lien, setLien] = useState(chore?.lien ?? '')
   const [derniere, setDerniere] = useState(chore?.derniere ?? '')
 
   function handleSubmit(event: FormEvent): void {
     event.preventDefault()
     save.mutate(
-      { id: chore?.id, chore: { nom: nom.trim(), nombre: Number(nombre), unite, derniere: derniere || null } },
+      { id: chore?.id, chore: {
+          nom: nom.trim(),
+          nombre: unite === 'besoin' ? 1 : Number(nombre),
+          unite,
+          derniere: derniere || null,
+          conseil: conseil.trim() || null,
+          lien: toLink(lien),
+        } },
       { onSuccess: onClose },
     )
   }
@@ -41,19 +51,21 @@ export function ChoreForm({ chore, onClose }: ChoreFormProps) {
         />
       </label>
       <fieldset>
-        <legend className="text-xs text-gray-600">À refaire tous les</legend>
+        <legend className="text-xs text-gray-600">Fréquence : tous les</legend>
         <div className="mt-1 flex gap-2">
-          <input
-            type="number"
-            required
-            min={1}
-            max={365}
-            step={1}
-            value={nombre}
-            onChange={(event) => setNombre(event.target.value)}
-            aria-label="Nombre"
-            className="form-field w-20"
-          />
+          {unite !== 'besoin' && (
+            <input
+              type="number"
+              required
+              min={1}
+              max={365}
+              step={1}
+              value={nombre}
+              onChange={(event) => setNombre(event.target.value)}
+              aria-label="Nombre"
+              className="form-field w-20"
+            />
+          )}
           <select value={unite} onChange={(event) => setUnite(event.target.value as ChoreUnit)} aria-label="Unité" className="form-field min-w-0 flex-1">
             {(Object.keys(UNIT_LABELS) as ChoreUnit[]).map((key) => (
               <option key={key} value={key}>
@@ -64,7 +76,7 @@ export function ChoreForm({ chore, onClose }: ChoreFormProps) {
         </div>
       </fieldset>
       <label className="text-xs text-gray-600">
-        Dernière fois (vide : à faire maintenant)
+        Dernière fois (vide : jamais faite)
         <input
           type="date"
           min="2000-01-01"
@@ -73,6 +85,14 @@ export function ChoreForm({ chore, onClose }: ChoreFormProps) {
           onChange={(event) => setDerniere(event.target.value)}
           className="form-field mt-1 block w-full"
         />
+      </label>
+      <label className="text-xs text-gray-600 sm:col-span-2">
+        Conseil (facultatif)
+        <textarea rows={2} maxLength={1000} value={conseil} onChange={(event) => setConseil(event.target.value)} className="form-field mt-1 w-full" />
+      </label>
+      <label className="text-xs text-gray-600 sm:col-span-2">
+        Tutoriel (facultatif)
+        <input inputMode="url" maxLength={1990} value={lien} onChange={(event) => setLien(event.target.value)} placeholder="Lien" className="form-field mt-1 w-full" />
       </label>
       {save.isError && (
         <p role="alert" className="text-sm text-red-600 sm:col-span-2">

@@ -31,15 +31,6 @@ export async function getAgenda(req: Request, res: Response, next: NextFunction)
   }
 }
 
-export async function getTodoList(req: Request, res: Response, next: NextFunction): Promise<void> {
-  try {
-    const { user } = req as AuthenticatedRequest
-    res.set('Cache-Control', 'no-store').json({ data: await integrationsService.todoList(user.id) })
-  } catch (err) {
-    next(err)
-  }
-}
-
 export async function getWatchLibrary(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const { user } = req as AuthenticatedRequest

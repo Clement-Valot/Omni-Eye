@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { RecurringExpense, SpendingOperation, TodoItem } from '@/types'
+import type { RecurringExpense, SpendingOperation, Todo } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
 import { housingMonth, housingMonths } from '@/utils/housing'
-import { countTodo, remainingTodo } from '@/utils/todo'
+import { roomsOf, toLink } from '@/utils/todos'
 
 describe('tâches ménagères', () => {
   it('décrit la fréquence', () => {
@@ -13,10 +13,10 @@ describe('tâches ménagères', () => {
 
   it("décrit l'échéance", () => {
     const today = new Date(2026, 11, 26)
-    expect(dueLabel({ prochaine: null }, today)).toBe('Jamais faite')
-    expect(dueLabel({ prochaine: '2026-12-26' }, today)).toBe("Aujourd'hui")
-    expect(dueLabel({ prochaine: '2026-12-25' }, today)).toBe('En retard de 1 jour')
-    expect(dueLabel({ prochaine: '2027-01-08' }, today)).toBe('Le 8 janvier')
+    expect(dueLabel({ unite: 'mois', prochaine: null }, today)).toBe('Jamais faite')
+    expect(dueLabel({ unite: 'mois', prochaine: '2026-12-26' }, today)).toBe("Aujourd'hui")
+    expect(dueLabel({ unite: 'mois', prochaine: '2026-12-25' }, today)).toBe('En retard de 1 jour')
+    expect(dueLabel({ unite: 'mois', prochaine: '2027-01-08' }, today)).toBe('Le 8 janvier')
   })
 })
 
@@ -44,11 +44,14 @@ describe("dépenses de l'appartement", () => {
 })
 
 describe('travaux et achats', () => {
-  const item = (texte: string, fait = false, enfants: TodoItem[] = []): TodoItem => ({ id: texte, texte, liens: [], fait, enfants })
+  const todo = (id: string, piece: string) => ({ id, piece, texte: id }) as Todo
 
-  it('retire ce qui est coché et compte les lignes finales', () => {
-    const items = remainingTodo([item('Cuisine', false, [item('Robot'), item('Lampe', true)]), item('Salon', true, [item('Horloge')]), item('Outils')])
-    expect(items.map(({ texte, enfants }) => [texte, enfants.length])).toEqual([['Cuisine', 1], ['Outils', 0]])
-    expect(countTodo(items)).toBe(2)
+  it("groupe par pièce, dans l'ordre d'apparition", () => {
+    const rooms = roomsOf([todo('a', 'Cuisine'), todo('b', 'Bureau'), todo('c', 'Cuisine')])
+    expect(rooms.map(({ piece, todos }) => [piece, todos.map(({ id }) => id)])).toEqual([['Cuisine', ['a', 'c']], ['Bureau', ['b']]])
+  })
+
+  it('complète une adresse saisie sans protocole', () => {
+    expect([toLink(' '), toLink('magasin.test/x'), toLink('http://a.test')]).toEqual([null, 'https://magasin.test/x', 'http://a.test'])
   })
 })

@@ -15,6 +15,7 @@ export interface PushMessage {
   title: string
   body: string
   url: string // page ouverte au clic
+  badge?: number // chiffre sur l'icône de l'app
   tag: string // remplace la notification précédente du même type
 }
 
