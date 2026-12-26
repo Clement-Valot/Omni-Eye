@@ -103,6 +103,26 @@ export const GauthierichePublication = z.strictObject({
     .describe('Omni Eye calcule lui-même les montants : ne donner que les hypothèses'),
 })
 
+const SellThresholdSchema = z.strictObject({
+  symbole: text(15).describe('Symbole exact lu dans `bourse.lignes`'),
+  sens: z
+    .enum(['baisse', 'hausse'])
+    .describe('baisse : vendre si le cours passe sous le prix, pour garder un gain ou limiter une perte. hausse : vendre si le cours atteint le prix.'),
+  prix: z.number().positive().max(1_000_000).describe('En euros par action, comme `cours`'),
+  justification: text(600).describe("Faits récents, datés et chiffrés, qui expliquent ce niveau. Dire s'il n'y a pas de gain à protéger."),
+  sources: z
+    .array(z.strictObject({ titre: text(120), url: z.url({ protocol: /^https$/ }).max(500) }))
+    .min(1)
+    .max(4)
+    .describe('Pages réellement lues'),
+})
+
+export type SellThreshold = z.infer<typeof SellThresholdSchema>
+
+export const ThresholdsPublication = z.strictObject({
+  seuils: z.array(SellThresholdSchema).min(1).max(30).describe('Un seul seuil par action'),
+})
+
 export const AGENTS = {
   turabdos: { name: 'Turabdos', publication: TurabdosPublication },
   gauthieriche: { name: 'Gauthiériche', publication: GauthierichePublication },

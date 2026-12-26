@@ -7,7 +7,8 @@ import { agentsService } from '../services/agents.service'
 import { entriesService } from '../services/entries.service'
 import { goalsService } from '../services/goals.service'
 import { readFinances } from './finances'
-import { GauthierichePublication, TurabdosPublication } from './registry'
+import { portfolioService } from '../services/portfolio.service'
+import { GauthierichePublication, ThresholdsPublication, TurabdosPublication } from './registry'
 
 const DAY_MS = 86_400_000
 
@@ -114,7 +115,7 @@ export const TOOLS: AgentTool[] = [
     name: 'gauthieriche_lire_finances',
     title: 'Lire les finances',
     description:
-      "Soldes par compte, revenus et dépenses par mois, opérations bancaires, état des connexions bancaires, catégories de l'utilisateur, dépenses et revenus du dernier mois, dépenses qui reviennent chaque mois avec leur prochaine date, objectifs financiers, dernière publication de Gauthiériche et actions terminées avec le commentaire de l'utilisateur. À appeler avant toute analyse. Vérifier `banque.derniereOperation` : si elle est ancienne, les données ne décrivent pas la situation actuelle, le dire. Un libellé absent n'a pas été transmis par la banque : ne pas le deviner. L'utilisateur classe ses opérations dans Omni Eye : `categorie` null veut dire pas encore classée, l'inviter à le faire si cela fausse l'analyse. `parMois` ignore les opérations classées « Virement interne » ; le premier et le dernier mois peuvent être incomplets.",
+      "Soldes par compte, revenus et dépenses par mois, opérations bancaires, état des connexions bancaires, catégories de l'utilisateur, dépenses et revenus du dernier mois, dépenses qui reviennent chaque mois avec leur prochaine date, objectifs financiers, actions détenues en bourse (cours, prix d'achat, dividende, seuil de vente, rendement par année), dernière publication de Gauthiériche et actions terminées avec le commentaire de l'utilisateur. À appeler avant toute analyse. Vérifier `banque.derniereOperation` : si elle est ancienne, les données ne décrivent pas la situation actuelle, le dire. Un libellé absent est inconnu : ne pas le deviner. `commentaire` est la précision donnée par l'utilisateur sur une opération. L'utilisateur classe ses opérations dans Omni Eye : `categorie` null veut dire pas encore classée, l'inviter à le faire si cela fausse l'analyse. `parMois` ignore les opérations classées « Virement interne » ; le premier et le dernier mois peuvent être incomplets.",
     readOnly: true,
     input: z.strictObject({
       mois: z.number().int().min(1).max(24).default(6).describe('Nombre de mois, mois en cours compris'),
@@ -131,6 +132,18 @@ export const TOOLS: AgentTool[] = [
     run: async (userId, publication) => {
       await agentsService.publish(userId, 'gauthieriche', publication)
       return { publie: true, actions: publication.actions.length }
+    },
+  }),
+  tool({
+    name: 'gauthieriche_publier_seuils',
+    title: 'Publier les seuils de vente',
+    description:
+      "Affiche un seuil de vente sous chaque action de l'encadré Bourse d'Omni Eye. Lire d'abord les actions avec gauthieriche_lire_finances, puis chercher sur le web les dernières actualités de chaque valeur. Remplace tous les seuils précédents, sans toucher aux actions, au budget ni à la projection. N'exécute aucun ordre. Texte simple, sans Markdown.",
+    readOnly: false,
+    input: ThresholdsPublication,
+    run: async (userId, { seuils }) => {
+      const ecartes = await portfolioService.saveThresholds(userId, seuils)
+      return { publie: true, seuils: seuils.length - ecartes.length, nonDetenus: ecartes }
     },
   }),
 ]

@@ -118,42 +118,16 @@
   fill: #e76624;
 }
 
-/* Catégories de dépenses : huit teintes validées dans cet ordre, en clair et en sombre. */
-.pie-colors {
-  --pie-1: #257de0;
-  --pie-2: #f47230;
-  --pie-3: #00b894;
-  --pie-4: #f2a600;
-  --pie-5: #ee7fac;
-  --pie-6: #008a17;
-  --pie-7: #6a4ce2;
-  --pie-8: #ec4647;
-  --pie-ink-1: #fff;
-  --pie-ink-2: #111827;
-  --pie-ink-3: #111827;
-  --pie-ink-4: #111827;
-  --pie-ink-5: #111827;
-  --pie-ink-6: #fff;
-  --pie-ink-7: #fff;
-  --pie-ink-8: #111827;
+/* Courbes de projection : trois teintes validées, en clair et en sombre. */
+.series-colors {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
 }
-.dark .pie-colors {
-  --pie-1: #338ced;
-  --pie-2: #e76624;
-  --pie-3: #00a888;
-  --pie-4: #d28e05;
-  --pie-5: #e24d8b;
-  --pie-6: #0aac23;
-  --pie-7: #9887ef;
-  --pie-8: #eb6263;
-  --pie-ink-1: #0b1220;
-  --pie-ink-2: #0b1220;
-  --pie-ink-3: #0b1220;
-  --pie-ink-4: #0b1220;
-  --pie-ink-5: #0b1220;
-  --pie-ink-6: #0b1220;
-  --pie-ink-7: #0b1220;
-  --pie-ink-8: #0b1220;
+.dark .series-colors {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
 }
 .pie-slice {
   cursor: pointer;
@@ -175,15 +149,14 @@
   stroke-linejoin: round;
   pointer-events: none;
 }
-/* Courbes de projection : mêmes teintes que le camembert. */
 .series-1 .recharts-line-curve {
-  stroke: var(--pie-1);
+  stroke: var(--series-1);
 }
 .series-2 .recharts-line-curve {
-  stroke: var(--pie-2);
+  stroke: var(--series-2);
 }
 .series-3 .recharts-line-curve {
-  stroke: var(--pie-3);
+  stroke: var(--series-3);
 }
 
 .trend-chart .recharts-wrapper:focus,

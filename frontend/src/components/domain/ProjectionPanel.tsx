@@ -1,8 +1,7 @@
 // frontend/src/components/domain/ProjectionPanel.tsx
 //
 // Contenu de la fenêtre « Projections ».
-import { SliceKey } from '@/components/charts/CategoryPie'
-import { ProjectionChart, PROJECTION_SERIES } from '@/components/charts/ProjectionChart'
+import { ProjectionChart, PROJECTION_SERIES, SeriesKey } from '@/components/charts/ProjectionChart'
 import { useFinancePlan } from '@/hooks/useAgents'
 import { AVERAGE_INFLATION_PCT, balancedScenario, projectedCapital, realValue } from '@/utils/agentActions'
 import { formatNumber, formatWholeCurrency } from '@/utils/format'
@@ -39,7 +38,7 @@ export function ProjectionPanel() {
         {PROJECTION_SERIES.map(({ key, label, slot }) => (
           <div key={key}>
             <dt className="flex items-center gap-2 text-sm text-gray-600">
-              <SliceKey slot={slot} />
+              <SeriesKey slot={slot} />
               {label}
             </dt>
             <dd className="text-2xl font-bold text-gray-900">{formatWholeCurrency(last[key], devise)}</dd>

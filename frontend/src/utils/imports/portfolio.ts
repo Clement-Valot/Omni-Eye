@@ -42,6 +42,16 @@ export function guessSymbol(name: string): string {
 export const parseDecimal = (value: unknown): number =>
   typeof value === 'number' ? value : Number(String(value ?? '').replace(/[\s\u202f\u00a0€]/g, '').replace(',', '.') || NaN)
 
+// Date Excel (nombre de jours depuis le 30/12/1899) ou texte « 12/03/2024 ».
+export function toIsoDate(value: Cell | undefined): string | undefined {
+  const french = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(String(value ?? '').trim())
+  const time =
+    typeof value === 'number' ? Date.UTC(1899, 11, 30 + Math.floor(value))
+    : french ? Date.UTC(Number(french[3]), Number(french[2]) - 1, Number(french[1]))
+    : NaN
+  return Number.isNaN(time) ? undefined : new Date(time).toISOString().slice(0, 10)
+}
+
 // Lignes du tableau, sans tenir compte de sa position dans la feuille. Les
 // lignes sans nombre d'actions ni prix (total, notes) sont ignorées.
 export function toPositions(rows: Cell[][]): Position[] {
@@ -54,6 +64,7 @@ export function toPositions(rows: Cell[][]): Position[] {
   const count = column(/^(nombre|quantite)/)
   const price = column(/^prix.*achat/)
   const symbol = column(/^(symbole|ticker)/)
+  const date = column(/^date($|.*achat)/)
 
   let currentPlacement = 'Portefeuille'
   return rows.slice(start + 1).flatMap((row) => {
@@ -64,7 +75,7 @@ export function toPositions(rows: Cell[][]): Position[] {
     const nombre = parseDecimal(row[count])
     const prixAchat = parseDecimal(row[price])
     if (!valeur || !(nombre > 0) || !(prixAchat > 0)) return []
-    return [{ placement: currentPlacement, valeur, symbole: text(symbol).toUpperCase() || guessSymbol(valeur), nombre, prixAchat }]
+    return [{ placement: currentPlacement, valeur, symbole: text(symbol).toUpperCase() || guessSymbol(valeur), nombre, prixAchat, dateAchat: date === -1 ? undefined : toIsoDate(row[date]) }]
   })
 }
 

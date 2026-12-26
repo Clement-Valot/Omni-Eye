@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { categoryColor } from '@/components/charts/categoryColors'
 import { hasData, trimStart, incomeSlices, wealthSeries } from '@/components/charts/series'
 import { timelineLanes } from '@/utils/timeline'
 
@@ -49,8 +50,17 @@ describe('frise et revenus', () => {
   })
 
   it('regroupe les petites sources de revenus', () => {
-    const slices = incomeSlices(Array.from({ length: 9 }, (_, i) => ({ nom: `s${i}`, montant: 10 - i })))
+    const slices = incomeSlices(Array.from({ length: 9 }, (_, i) => ({ nom: `s${i}`, cle: `k${i}`, montant: 10 - i })))
     expect(slices).toHaveLength(8)
-    expect(slices[7]).toEqual({ name: 'Autres rentrées', value: 5, slot: null })
+    expect(slices[7]).toMatchObject({ name: 'Autres rentrées', value: 5, cles: ['k7', 'k8'] })
+    expect(new Set(slices.map(({ color }) => color.fill)).size).toBe(8)
+  })
+})
+
+describe('couleurs des catégories', () => {
+  it('suit les domaines et reste unique', () => {
+    const names = ['Courses', 'Restaurants', 'Shopping', 'Logement', 'Loisirs', 'Transport', 'Santé', 'Soins', 'Formation', 'Investissement', 'Sport', 'Impôts', 'Cadeaux', 'Divers', 'Chat']
+    expect(new Set(names.map((name) => categoryColor(name, names).fill)).size).toBe(names.length)
+    expect(categoryColor('Cadeau', names)).toEqual(categoryColor('Cadeaux', names))
   })
 })

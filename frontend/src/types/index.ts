@@ -247,6 +247,7 @@ export interface Transaction {
   currency: string
   description: string | null
   category: string | null
+  note: string | null // commentaire de l'utilisateur
   createdAt: string
 }
 
@@ -341,7 +342,13 @@ export interface BudgetTracking {
   devise: string
   categories: Array<{ nom: string; depense: number; plafond?: number }>
   nonClasse: number
-  revenus: Array<{ nom: string; montant: number }>
+  revenus: Array<{ nom: string; cle: string; montant: number }>
+}
+
+// Opération comptée dans une part du camembert.
+export interface BudgetOperation extends Transaction {
+  sens: 'depense' | 'revenu'
+  cle: string // catégorie, '' à classer, ou source du revenu
 }
 
 export interface RecurringExpense {
@@ -365,11 +372,36 @@ export interface Position {
   symbole: string // Yahoo Finance : « MC.PA », « NVDA »
   nombre: number
   prixAchat: number // en euros, par action
+  dateAchat?: string // "YYYY-MM-DD"
+}
+
+export interface Dividend {
+  parAction: number // en euros, brut, par an
+  rendement: number // % du cours
+  frequence: 'mensuel' | 'trimestriel' | 'semestriel' | 'annuel'
+  dernier: string
+}
+
+// Proposé par Gauthiériche à partir de l'actualité.
+export interface SellThreshold {
+  sens: 'baisse' | 'hausse' // vendre si le cours passe sous le prix, ou s'il l'atteint
+  prix: number // en euros
+  justification: string
+  sources: Array<{ titre: string; url: string }>
+  publieLe: string
+}
+
+export interface PortfolioReturns {
+  annees: Array<{ annee: number; taux: number; enCours: boolean }>
+  moyen: number | null
+  sansDate: number
 }
 
 export interface PortfolioLine extends Position {
   cours: number | null // en euros, null : pas encore reçu
   heure: string | null
+  dividende: Dividend | null
+  seuil: SellThreshold | null
 }
 
 export interface PortfolioPoint {
@@ -380,5 +412,6 @@ export interface PortfolioPoint {
 export interface Portfolio {
   lignes: PortfolioLine[]
   historique: PortfolioPoint[]
+  rendement: PortfolioReturns
   erreur: string | null
 }

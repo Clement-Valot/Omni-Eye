@@ -43,7 +43,7 @@ describe('suivi du budget', () => {
         { nom: 'Transport', depense: 2.5 },
       ],
       nonClasse: 6,
-      revenus: [{ nom: 'Employeur Sa', montant: 1500 }],
+      revenus: [{ nom: 'Employeur Sa', cle: labelKey('VIR RECU 1S DE: EMPLOYEUR SA MOTIF: PAIE'), montant: 1500 }],
     })
   })
 

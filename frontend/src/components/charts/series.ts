@@ -1,5 +1,6 @@
 // frontend/src/components/charts/series.ts
-import type { BalancePoint, TrendPoint } from '@/types'
+import type { BalancePoint, BudgetTracking, TrendPoint } from '@/types'
+import { INCOME_COLORS, type SliceColor } from './categoryColors'
 
 export interface SeriesPoint {
   period: string
@@ -82,14 +83,19 @@ export function wealthSeries(
 export interface Slice {
   name: string
   value: number
-  slot: number | null // rang de la couleur, null : gris
+  color: SliceColor
+  cles: string[] // clés des opérations de la part (budget.service.ts)
 }
 
 const MAX_SOURCES = 7
 
 // Revenus du plus élevé au plus faible ; au-delà de sept sources, le reste est regroupé.
-export function incomeSlices(revenus: Array<{ nom: string; montant: number }>): Slice[] {
-  const slices: Slice[] = revenus.slice(0, MAX_SOURCES).map(({ nom, montant }, slot) => ({ name: nom, value: montant, slot }))
-  const rest = revenus.slice(MAX_SOURCES).reduce((sum, { montant }) => sum + montant, 0)
-  return rest > 0 ? [...slices, { name: 'Autres rentrées', value: rest, slot: null }] : slices
+export function incomeSlices(revenus: BudgetTracking['revenus']): Slice[] {
+  const slices = revenus
+    .slice(0, MAX_SOURCES)
+    .map(({ nom, cle, montant }, index): Slice => ({ name: nom, value: montant, color: INCOME_COLORS[index], cles: [cle] }))
+  const others = revenus.slice(MAX_SOURCES)
+  if (others.length === 0) return slices
+  const value = others.reduce((sum, { montant }) => sum + montant, 0)
+  return [...slices, { name: 'Autres rentrées', value, color: INCOME_COLORS[MAX_SOURCES], cles: others.map(({ cle }) => cle) }]
 }

@@ -2,7 +2,8 @@
 //
 // Contenu de la fenêtre « Récurrence » : le mois sur une frise. Sur téléphone,
 // la même frise est verticale, l'horizontale y serait illisible.
-import { SliceKey, sliceBackground } from '@/components/charts/CategoryPie'
+import { SliceKey } from '@/components/charts/CategoryPie'
+import { categoryColor, NEUTRAL, type SliceColor } from '@/components/charts/categoryColors'
 import { useCategories, useRecurring } from '@/hooks/useTransactions'
 import type { RecurringCalendar } from '@/types'
 import { formatDay, localIsoDate } from '@/utils/date'
@@ -15,7 +16,8 @@ interface Item {
   devise: string
   jour: number
   prochaine: string
-  slot: number | null // couleur de la catégorie, null : à classer
+  categorie: string | null // null : à classer
+  color: SliceColor
   isPay: boolean
   isDone: boolean // déjà payé ou reçu ce mois-ci
 }
@@ -27,13 +29,13 @@ const dueDay = (jour: number): string => (jour === 1 ? '1er' : String(jour))
 
 function toItems({ depenses, paye }: RecurringCalendar, categories: string[], today: string): Item[] {
   const isDone = (prochaine: string): boolean => prochaine.slice(0, 7) > today.slice(0, 7)
-  const items: Item[] = depenses.map(({ categorie, ...expense }) => ({
+  const items: Item[] = depenses.map((expense) => ({
     ...expense,
-    slot: categorie === null || !categories.includes(categorie) ? null : categories.indexOf(categorie),
+    color: expense.categorie === null ? NEUTRAL : categoryColor(expense.categorie, categories),
     isPay: false,
     isDone: isDone(expense.prochaine),
   }))
-  if (paye) items.push({ ...paye, slot: null, isPay: true, isDone: isDone(paye.prochaine) })
+  if (paye) items.push({ ...paye, categorie: null, color: NEUTRAL, isPay: true, isDone: isDone(paye.prochaine) })
   return items.sort((a, b) => a.jour - b.jour)
 }
 
@@ -68,8 +70,7 @@ function HorizontalTimeline({ items, today }: { items: Item[]; today: string }) 
         <div aria-hidden className="absolute inset-y-0 border-l-2 border-dashed border-red-500" style={{ left: left(Number(today.slice(8))) }} />
         <ul>
           {placed.map((item, index) => {
-            const color = sliceBackground(item.slot)
-            const isTinted = !item.isPay && !item.isDone && item.slot !== null
+            const isTinted = !item.isPay && !item.isDone && item.categorie !== null
             return (
               <li
                 key={index}
@@ -79,11 +80,11 @@ function HorizontalTimeline({ items, today }: { items: Item[]; today: string }) 
                   left: left(item.start),
                   top: item.lane * LANE_HEIGHT + 4,
                   width: `calc(${(LABEL_DAYS / MONTH_DAYS) * 100}% - 6px)`,
-                  background: isTinted ? `color-mix(in srgb, var(--pie-${(item.slot! % 8) + 1}) 22%, rgb(var(--c-surface)))` : undefined,
+                  background: isTinted ? `color-mix(in srgb, ${item.color.fill} 25%, rgb(var(--c-surface)))` : undefined,
                 }}
               >
-                {!item.isPay && <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: color }} />}
-                {!item.isPay && !item.isDone && item.slot === null && (
+                {!item.isPay && <span aria-hidden className="absolute inset-y-0 left-0 w-1.5" style={{ background: item.color.fill }} />}
+                {!item.isPay && !item.isDone && item.categorie === null && (
                   <span aria-hidden className="absolute inset-0 rounded-md ring-1 ring-inset ring-gray-300" />
                 )}
                 <p className="truncate font-medium">{title(item)}</p>
@@ -123,7 +124,7 @@ function VerticalTimeline({ items }: { items: Item[] }) {
                   <span className="flex min-w-0 gap-2">
                     {!item.isPay && (
                       <span className="mt-1">
-                        <SliceKey slot={item.slot} />
+                        <SliceKey color={item.color} />
                       </span>
                     )}
                     <span className="min-w-0 break-words">
@@ -142,13 +143,13 @@ function VerticalTimeline({ items }: { items: Item[] }) {
   )
 }
 
-function Legend({ items, categories }: { items: Item[]; categories: string[] }) {
-  const slots = [...new Set(items.flatMap(({ isPay, slot }) => (isPay ? [] : [slot])))].sort((a, b) => (a ?? 99) - (b ?? 99))
+function Legend({ items }: { items: Item[] }) {
+  const colors = new Map(items.flatMap(({ isPay, categorie, color }) => (isPay ? [] : [[categorie ?? 'À classer', color] as const])))
   return (
     <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-gray-600">
-      {slots.map((slot) => (
-        <li key={slot} className="flex items-center gap-1.5">
-          <SliceKey slot={slot} /> {slot === null ? 'À classer' : categories[slot]}
+      {[...colors].map(([name, color]) => (
+        <li key={name} className="flex items-center gap-1.5">
+          <SliceKey color={color} /> {name}
         </li>
       ))}
       <li className="flex items-center gap-1.5">
@@ -181,7 +182,7 @@ export function RecurringTimeline() {
   const sum = (list: Item[]): number => list.reduce((total, { montant }) => total + montant, 0)
 
   return (
-    <div className="pie-colors">
+    <div>
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="text-2xl font-bold text-gray-900">{formatCurrency(sum(expenses), devise)}</span>
         <span className="text-sm text-gray-600">
@@ -192,7 +193,7 @@ export function RecurringTimeline() {
       <div className="mt-5">
         <HorizontalTimeline items={items} today={today} />
         <VerticalTimeline items={items} />
-        <Legend items={items} categories={categories.data} />
+        <Legend items={items} />
       </div>
       <p className="mt-4 text-xs text-gray-500">
         Repérées dans tes opérations : même libellé, montant proche, une fois par mois. Un week-end peut décaler la date. La paye

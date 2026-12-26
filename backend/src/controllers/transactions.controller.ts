@@ -4,9 +4,10 @@ import { parisDay } from '../agents/tools'
 import { appError } from '../lib/errors'
 import { budgetService } from '../services/budget.service'
 import { categoriesService } from '../services/categories.service'
+import { notesService } from '../services/notes.service'
 import { AuthenticatedRequest, routeParam } from '../types/express'
 import { transactionsService } from '../services/transactions.service'
-import type { AssignCategoryDto, BudgetQuery, TransactionQuery } from '../types/transaction'
+import type { AssignCategoryDto, BudgetOperationsQuery, BudgetQuery, SaveNoteDto, TransactionQuery } from '../types/transaction'
 
 export async function listTransactions(
   req: Request,
@@ -49,6 +50,27 @@ export async function getBudget(req: Request, res: Response, next: NextFunction)
     const { user } = req as AuthenticatedRequest
     const { periode } = req.query as unknown as BudgetQuery
     res.json({ data: await budgetService.period(user.id, parisDay(new Date()), periode) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function listBudgetOperations(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const { periode } = req.query as unknown as BudgetOperationsQuery
+    res.json({ data: await budgetService.operations(user.id, parisDay(new Date()), periode) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function saveNote(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const { note } = req.body as SaveNoteDto
+    if (!(await notesService.save(user.id, routeParam(req, 'id'), note))) throw appError('Opération introuvable', 404)
+    res.status(204).end()
   } catch (err) {
     next(err)
   }

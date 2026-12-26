@@ -1,41 +1,93 @@
 // frontend/src/components/domain/BudgetCard.tsx
 import { useState } from 'react'
 import { CategoryPie, type PieSlice } from '@/components/charts/CategoryPie'
+import { categoryColor, NEUTRAL } from '@/components/charts/categoryColors'
 import { incomeSlices } from '@/components/charts/series'
-import { useBudget, useCategories } from '@/hooks/useTransactions'
-import type { BudgetTracking } from '@/types'
+import { useAssignCategory, useBudget, useBudgetOperations, useCategories } from '@/hooks/useTransactions'
+import type { BudgetOperation, BudgetTracking } from '@/types'
 import { formatWholeCurrency } from '@/utils/format'
 import { PERIOD_LABELS, periodLabel, periodOf, periodsOf, type PeriodKind } from '@/utils/period'
+import { TransactionRow } from './TransactionRow'
 
 // Le lien mène à une section repliée : l'ouvrir avant d'y défiler.
 function openPayments(): void {
   document.querySelector<HTMLDetailsElement>('#paiements')?.setAttribute('open', '')
 }
 
-function Breakdown({ title, slices, total, devise, empty }: { title: string; slices: PieSlice[]; total: number; devise: string; empty: string }) {
+function SliceOperations({ slice, sens, periode, categories }: { slice: PieSlice; sens: BudgetOperation['sens']; periode: string; categories: string[] }) {
+  const { data, isLoading, isError } = useBudgetOperations(periode, true)
+  const assign = useAssignCategory()
+  const operations = data?.filter((operation) => operation.sens === sens && slice.cles.includes(operation.cle)) ?? []
+
+  return (
+    <section aria-label={`Opérations : ${slice.name}`} className="mt-2 border-t border-gray-200 pt-3">
+      <h4 className="text-sm font-medium text-gray-700">
+        {data ? `${operations.length} opération${operations.length > 1 ? 's' : ''}` : 'Opérations'}
+      </h4>
+      {isLoading && <div className="mt-3 h-24 animate-pulse rounded-lg bg-gray-100" />}
+      {(isError || assign.isError) && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {assign.error?.message ?? 'Impossible de charger les opérations.'}
+        </p>
+      )}
+      <ul className="scrollbar-thin max-h-[28rem] divide-y divide-gray-100 overflow-y-auto pr-2">
+        {operations.map((operation) => (
+          <TransactionRow
+            key={operation.id}
+            transaction={operation}
+            categories={categories}
+            disabled={assign.isPending}
+            onAssign={assign.mutate}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+interface BreakdownProps {
+  title: string
+  sens: BudgetOperation['sens']
+  periode: string
+  slices: PieSlice[]
+  categories: string[]
+  total: number
+  devise: string
+  empty: string
+}
+
+function Breakdown({ title, sens, periode, slices, categories, total, devise, empty }: BreakdownProps) {
+  const [selected, setSelected] = useState<string | null>(null)
+  const slice = slices.find(({ name }) => name === selected)
   return (
     <div className="min-w-0">
       <h3 className="text-sm font-medium text-gray-700">{title}</h3>
       <p className="mt-1 text-2xl font-bold text-gray-900">{formatWholeCurrency(total, devise)}</p>
       <div className="mt-4">
-        {slices.length > 0 ? <CategoryPie slices={slices} currency={devise} /> : <p className="text-sm text-gray-600">{empty}</p>}
+        {slices.length > 0 ? (
+          <CategoryPie slices={slices} currency={devise} selected={slice ? selected : null} onSelect={setSelected} />
+        ) : (
+          <p className="text-sm text-gray-600">{empty}</p>
+        )}
       </div>
+      {slice && <SliceOperations slice={slice} sens={sens} periode={periode} categories={categories} />}
     </div>
   )
 }
 
 function BudgetContent({ budget, categories }: { budget: BudgetTracking; categories: string[] }) {
-  const { devise, revenus, nonClasse } = budget
+  const { periode, devise, revenus, nonClasse } = budget
   // Une catégorie plus remboursée que dépensée compte dans le total, sans part.
   const spending: PieSlice[] = budget.categories
     .filter(({ depense }) => depense > 0)
     .map(({ nom, depense, plafond }) => ({
       name: nom,
       value: depense,
-      slot: Math.max(0, categories.indexOf(nom)),
+      color: categoryColor(nom, categories),
+      cles: [nom],
       note: plafond === undefined ? undefined : `(plafond : ${formatWholeCurrency(plafond, devise)})`,
     }))
-  if (nonClasse > 0) spending.push({ name: 'À classer', value: nonClasse, slot: null })
+  if (nonClasse > 0) spending.push({ name: 'À classer', value: nonClasse, color: NEUTRAL, cles: [''] })
   const exceeded = budget.categories.filter(({ depense, plafond }) => plafond !== undefined && depense > plafond)
 
   return (
@@ -43,6 +95,9 @@ function BudgetContent({ budget, categories }: { budget: BudgetTracking; categor
       <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2">
         <Breakdown
           title="Dépenses"
+          sens="depense"
+          periode={periode}
+          categories={categories}
           slices={spending}
           total={budget.categories.reduce((sum, { depense }) => sum + depense, nonClasse)}
           devise={devise}
@@ -50,6 +105,9 @@ function BudgetContent({ budget, categories }: { budget: BudgetTracking; categor
         />
         <Breakdown
           title="Revenus"
+          sens="revenu"
+          periode={periode}
+          categories={categories}
           slices={incomeSlices(revenus)}
           total={revenus.reduce((sum, { montant }) => sum + montant, 0)}
           devise={devise}

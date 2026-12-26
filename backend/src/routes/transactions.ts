@@ -2,8 +2,22 @@
 import { Router } from 'express'
 import { authenticate } from '../middleware/auth'
 import { validate } from '../middleware/validate'
-import { AssignCategorySchema, BudgetQuerySchema, TransactionQuerySchema } from '../types/transaction'
-import { assignCategory, getBudget, getRecurring, listCategories, listTransactions } from '../controllers/transactions.controller'
+import {
+  AssignCategorySchema,
+  BudgetOperationsQuerySchema,
+  BudgetQuerySchema,
+  SaveNoteSchema,
+  TransactionQuerySchema,
+} from '../types/transaction'
+import {
+  assignCategory,
+  getBudget,
+  getRecurring,
+  listBudgetOperations,
+  listCategories,
+  listTransactions,
+  saveNote,
+} from '../controllers/transactions.controller'
 
 const router = Router()
 
@@ -14,7 +28,9 @@ router.use(authenticate)
 router.get('/', validate(TransactionQuerySchema, 'query'), listTransactions)
 router.get('/categories', listCategories)
 router.get('/budget', validate(BudgetQuerySchema, 'query'), getBudget)
+router.get('/budget/operations', validate(BudgetOperationsQuerySchema, 'query'), listBudgetOperations)
 router.get('/recurring', getRecurring)
 router.patch('/:id/category', validate(AssignCategorySchema), assignCategory)
+router.patch('/:id/note', validate(SaveNoteSchema), saveNote)
 
 export default router

@@ -1,22 +1,13 @@
 // frontend/src/components/domain/TransactionList.tsx
 //
-// Derniers paiements, repliés. Lecture seule sauf la catégorie : elle vaut pour
-// toutes les opérations du même libellé, passées et à venir (categories.service.ts).
+// Derniers paiements, repliés. Lecture seule sauf le commentaire et la
+// catégorie : elle vaut pour toutes les opérations du même libellé, passées et à venir (categories.service.ts).
 import { useState } from 'react'
 import { useAssignCategory, useCategories, useTransactions } from '@/hooks/useTransactions'
 import type { Transaction } from '@/types'
-import { formatDay } from '@/utils/date'
-import { CategorySelect } from './CategorySelect'
+import { TransactionRow } from './TransactionRow'
 
 const PAGE = 30
-
-function formatMoney(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency, signDisplay: 'always' }).format(amount)
-  } catch {
-    return `${amount > 0 ? '+' : ''}${amount.toFixed(2)} ${currency}`
-  }
-}
 
 const toClassify = ({ amount, category }: Transaction): boolean => amount < 0 && category === null
 
@@ -70,31 +61,13 @@ export function TransactionList() {
           {visible.length === 0 && <p className="mt-2 text-sm text-gray-600">Tout est classé.</p>}
           <ul className="divide-y divide-gray-100">
             {visible.slice(0, shown).map((tx) => (
-              <li key={tx.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
-                <div className="min-w-0 flex-1 basis-56">
-                  <p className="line-clamp-2 break-words text-sm font-medium text-gray-800" title={tx.description ?? undefined}>
-                    {tx.description || 'Sans libellé'}
-                  </p>
-                  <p className="truncate text-xs text-gray-500">
-                    {formatDay(tx.date)} · {tx.account}
-                  </p>
-                </div>
-                <CategorySelect
-                  value={tx.category}
-                  emptyLabel={tx.amount < 0 ? 'À classer' : 'Rentrée'}
-                  categories={categories.data ?? []}
-                  label={`Catégorie de ${tx.description || 'cette opération'}`}
-                  disabled={assign.isPending || !categories.data}
-                  onChange={(category) => assign.mutate({ id: tx.id, category })}
-                />
-                <span
-                  className={`w-24 shrink-0 text-right text-sm font-semibold tabular-nums ${
-                    tx.amount < 0 ? 'text-gray-700' : 'text-emerald-600'
-                  }`}
-                >
-                  {formatMoney(tx.amount, tx.currency)}
-                </span>
-              </li>
+              <TransactionRow
+                key={tx.id}
+                transaction={tx}
+                categories={categories.data ?? []}
+                disabled={assign.isPending || !categories.data}
+                onAssign={assign.mutate}
+              />
             ))}
           </ul>
           {visible.length > shown && (
