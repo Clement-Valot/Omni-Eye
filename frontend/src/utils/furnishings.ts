@@ -1,5 +1,6 @@
 // frontend/src/utils/furnishings.ts
 import type { Furnishing, FurnishingInput } from '@/types'
+import { addDays } from './date'
 
 export const PRIORITIES = ['Indispensable', 'Utile', 'Pratique', 'Gadget'] as const // priorité 1 à 4
 
@@ -24,6 +25,47 @@ export function purchasesByType(items: Furnishing[]): FurnishingGroup[] {
     }))
     .sort((a, b) => b.total - a.total)
 }
+
+export interface PurchaseDay {
+  period: string
+  cumulative: number // dépensé depuis le premier achat daté
+  spending: number
+  purchases: number
+}
+
+// Un point par jour de `from` à `to`, au plus tôt la veille du premier achat
+// daté pour que la courbe parte de zéro. Les achats sans date n'y sont pas.
+export function purchaseDays(items: Furnishing[], from: string, to: string): PurchaseDay[] {
+  const dated = items.filter((item): item is Furnishing & { date: string } => item.achete && item.date !== null)
+  if (dated.length === 0) return []
+  const days = new Map<string, Furnishing[]>()
+  for (const item of dated) days.set(item.date, [...(days.get(item.date) ?? []), item])
+  const eve = addDays([...days.keys()].sort()[0], -1)
+  const start = from > eve ? from : eve
+  let cumulative = totalPaid(dated.filter(({ date }) => date < start))
+  const points: PurchaseDay[] = []
+  for (let period = start; period <= to; period = addDays(period, 1)) {
+    const bought = days.get(period) ?? []
+    const spending = totalPaid(bought)
+    cumulative += spending
+    points.push({ period, cumulative, spending, purchases: bought.length })
+  }
+  return points
+}
+
+// Sur une longue période, un jour fait un pixel ou deux : viser une colonne
+// tombe souvent sur un jour voisin. Rend l'achat le plus proche, s'il est à portée.
+export function nearestPurchaseDay(days: PurchaseDay[], period: string): PurchaseDay | undefined {
+  const index = days.findIndex((day) => day.period === period)
+  const reach = Math.floor(days.length / 60)
+  for (let offset = 0; offset <= reach; offset++)
+    for (const day of [days[index - offset], days[index + offset]]) if (day && day.purchases > 0) return day
+  return days[index]
+}
+
+export const undatedPurchases = (items: Furnishing[]): Furnishing[] => items.filter(({ achete, date }) => achete && date === null)
+
+export const purchaseCount = (count: number): string => `${count} achat${count > 1 ? 's' : ''}`
 
 export const remainingToBuy = (items: Furnishing[]): Furnishing[] =>
   items.filter(({ achete }) => !achete).sort((a, b) => (a.priorite ?? 5) - (b.priorite ?? 5))

@@ -23,6 +23,7 @@ const percent = (value: number, total: number): string => {
 
 export interface PieSlice extends Slice {
   note?: string // précision affichée avec le détail
+  count?: string // écrit dans la part à la place du pourcentage
 }
 
 interface CategoryPieProps {
@@ -30,9 +31,10 @@ interface CategoryPieProps {
   currency: string
   selected: string | null
   onSelect: (name: string | null) => void
+  hint?: string
 }
 
-export function CategoryPie({ slices, currency, selected, onSelect }: CategoryPieProps) {
+export function CategoryPie({ slices, currency, selected, onSelect, hint = 'Touche une part pour voir ses opérations.' }: CategoryPieProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState(0)
 
@@ -56,8 +58,8 @@ export function CategoryPie({ slices, currency, selected, onSelect }: CategoryPi
       <div className="mx-auto aspect-square w-full" style={{ maxWidth: MAX_SIZE }}>
         {size > 0 && (
           <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} className="block">
-            {slices.map(({ name, value, color }, index) => {
-              const amount = `${formatWholeCurrency(value, currency)} · ${percent(value, total)}`
+            {slices.map(({ name, value, color, count }, index) => {
+              const amount = `${formatWholeCurrency(value, currency)} · ${count ?? percent(value, total)}`
               const spot = labelSpot(sectors[index], radius, Math.max(name.length, amount.length) * CHAR_WIDTH, LABEL_HEIGHT)
               return (
                 <g
@@ -99,10 +101,11 @@ export function CategoryPie({ slices, currency, selected, onSelect }: CategoryPi
             <span className="tabular-nums text-gray-900">
               {formatWholeCurrency(detail.value, currency)} · {percent(detail.value, total)}
             </span>
+            {detail.count && <span>{detail.count}</span>}
             {detail.note && <span>{detail.note}</span>}
           </p>
         ) : (
-          <p>Touche une part pour voir ses opérations.</p>
+          <p>{hint}</p>
         )}
       </div>
     </div>

@@ -9,6 +9,7 @@
 // ce qui serait de la sur-ingénierie à ce stade.
 import { useState, type ReactNode } from 'react'
 import type { Entry } from '@/types'
+import { EditIcon, RemoveIcon } from '@/components/ui/icons'
 
 export interface EntryListProps {
   title: string
@@ -117,14 +118,7 @@ export function EntryList({
                     title="Modifier"
                     aria-label="Modifier"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M15.232 5.232l3.536 3.536M4 20h4.586a1 1 0 00.707-.293l10.414-10.414a2 2 0 000-2.828l-1.172-1.172a2 2 0 00-2.828 0L5.293 15.707A1 1 0 005 16.414V20z"
-                      />
-                    </svg>
+                    <EditIcon />
                   </button>
                 )}
                 <button
@@ -135,14 +129,7 @@ export function EntryList({
                   title="Supprimer"
                   aria-label="Supprimer"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
+                  <RemoveIcon />
                 </button>
               </div>
             </li>

@@ -1,23 +1,31 @@
 // frontend/src/components/domain/FurnishingsCard.tsx
 //
-// Meubles, équipement et décoration : ce qui reste à acheter en cases à
-// cocher, les achats faits par type, dépliés au clic.
+// Ameublement : ce qui reste à acheter en cases à cocher, puis les achats faits,
+// en camembert par catégorie, en courbe dans le temps et en liste modifiable.
 import { useState } from 'react'
+import { CategoryPie, SliceKey } from '@/components/charts/CategoryPie'
+import { furnishingColor } from '@/components/charts/categoryColors'
+import { PurchaseTrends } from '@/components/charts/PurchaseTrends'
+import { EditIcon, RemoveIcon } from '@/components/ui/icons'
 import { Modal } from '@/components/ui/Modal'
-import { useFurnishings, useSaveFurnishing } from '@/hooks/useFurnishings'
+import { useFurnishings, useRemoveFurnishing, useSaveFurnishing } from '@/hooks/useFurnishings'
 import type { Furnishing } from '@/types'
 import { formatDay, localIsoDate } from '@/utils/date'
-import { estimateLabel, purchasesByType, remainingToBuy, toInput, totalPaid } from '@/utils/furnishings'
+import { estimateLabel, purchaseCount, purchasesByType, remainingToBuy, toInput, totalPaid } from '@/utils/furnishings'
 import { formatCurrency } from '@/utils/format'
 import { hostOf } from '@/utils/todos'
 import { FurnishingForm } from './FurnishingForm'
+
+const ADD_BUTTON = 'shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50'
 
 const formatEuros = (value: number): string => formatCurrency(value, 'EUR')
 
 export function FurnishingsCard() {
   const { data, isLoading, isError } = useFurnishings()
   const save = useSaveFurnishing()
-  const [editing, setEditing] = useState<string | 'new' | null>(null)
+  const remove = useRemoveFurnishing()
+  const [editing, setEditing] = useState<string | 'new' | 'bought' | null>(null)
+  const [openType, setOpenType] = useState<string | null>(null)
   const [justBought, setJustBought] = useState<Furnishing | null>(null)
 
   const remaining = remainingToBuy(data ?? [])
@@ -42,31 +50,51 @@ export function FurnishingsCard() {
     </>
   )
 
-  return (
-    <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-sm font-medium text-gray-500">Meubles et décoration</h2>
-          {bought.length > 0 && (
-            <p className="mt-1 text-2xl font-bold text-gray-900">
-              {formatEuros(totalPaid(bought))}
-              <span className="ml-2 text-sm font-normal text-gray-600">pour {bought.length} achats</span>
-            </p>
-          )}
-        </div>
-        {data && (
+  const slices = groups
+    .filter(({ total }) => total > 0)
+    .map(({ type, items, total }) => ({ name: type, value: total, color: furnishingColor(type, types), cles: [], count: purchaseCount(items.length) }))
+
+  const purchases = (items: Furnishing[]) => (
+    <ul className="divide-y divide-gray-100 text-sm">
+      {items.map((item) => (
+        <li key={item.id} className="flex items-start gap-2 py-1.5">
+          <span className="min-w-0 flex-1">
+            {name(item)}
+            <span className="block break-words text-xs text-gray-500">
+              {[item.date && formatDay(item.date, { day: 'numeric', month: 'short', year: 'numeric' }), item.detail].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <span className="shrink-0 tabular-nums text-gray-800">{item.prix === null ? 'Prix inconnu' : formatEuros(item.prix)}</span>
+          <button type="button" onClick={() => setEditing(item.id)} aria-label={`Modifier ${item.nom}`} title="Modifier" className="icon-btn -my-1 shrink-0 hover:text-brand-600">
+            <EditIcon />
+          </button>
           <button
             type="button"
-            onClick={() => setEditing('new')}
-            className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
+            disabled={remove.isPending}
+            onClick={() => window.confirm(`Supprimer « ${item.nom} » ?`) && remove.mutate(item.id)}
+            aria-label={`Supprimer ${item.nom}`}
+            title="Supprimer"
+            className="icon-btn -my-1 shrink-0 hover:text-red-600"
           >
-            Ajouter
+            <RemoveIcon />
           </button>
-        )}
-      </div>
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
+      <h2 className="text-sm font-medium text-gray-500">Ameublement</h2>
+      {bought.length > 0 && (
+        <p className="mt-1 text-2xl font-bold text-gray-900">
+          {formatEuros(totalPaid(bought))}
+          <span className="ml-2 text-sm font-normal text-gray-600">pour {purchaseCount(bought.length)}</span>
+        </p>
+      )}
       {isLoading && <div className="mt-4 h-40 animate-pulse rounded-lg bg-gray-100" />}
       {isError && <p className="mt-3 text-sm text-red-600">Impossible de charger les achats.</p>}
-      {save.isError && (
+      {(save.isError || remove.isError) && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           Enregistrement impossible. Réessaie.
         </p>
@@ -82,9 +110,14 @@ export function FurnishingsCard() {
           </button>
         </p>
       )}
-      {remaining.length > 0 && (
+      {data && (
         <>
-          <h3 className="mt-4 text-sm font-semibold text-gray-900">Reste à acheter ({remaining.length})</h3>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-gray-900">Reste à acheter ({remaining.length})</h3>
+            <button type="button" onClick={() => setEditing('new')} className={ADD_BUTTON}>
+              Ajouter à la liste
+            </button>
+          </div>
           <ul className="mt-1 gap-8 sm:columns-2 xl:columns-3">
             {remaining.map((item) => (
               <li key={item.id} className="flex break-inside-avoid items-start gap-3 py-1 text-sm">
@@ -107,43 +140,53 @@ export function FurnishingsCard() {
           </ul>
         </>
       )}
-      {groups.length > 0 && (
+      {data && (
         <>
-          <h3 className="mt-4 text-sm font-semibold text-gray-900">Achetés</h3>
-          <div className="mt-1 divide-y divide-gray-100">
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-gray-100 pt-4">
+            <h3 className="text-sm font-semibold text-gray-900">Achetés ({bought.length})</h3>
+            <button type="button" onClick={() => setEditing('bought')} className={ADD_BUTTON}>
+              Ajouter un achat
+            </button>
+          </div>
+          {bought.length > 0 && (
+            <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2">
+              <div className="min-w-0">
+                <h4 className="text-sm font-medium text-gray-700">Dépensé par catégorie</h4>
+                <div className="mx-auto mt-4 max-w-md">
+                  <CategoryPie slices={slices} currency="EUR" selected={openType} onSelect={setOpenType} hint="Touche une part pour voir ses achats." />
+                </div>
+              </div>
+              <PurchaseTrends items={bought} renderItems={purchases} />
+            </div>
+          )}
+          <div className="mt-2 divide-y divide-gray-100">
             {groups.map(({ type, items, total }) => (
-              <details key={type} className="py-2 text-sm">
-                <summary className="cursor-pointer text-gray-800">
-                  <span className="inline-flex w-[calc(100%-1.5rem)] justify-between gap-3 align-top">
-                    <span>
-                      {type} <span className="text-xs text-gray-500">{items.length}</span>
-                    </span>
-                    <span className="font-medium tabular-nums">{formatEuros(total)}</span>
+              <div key={type} className="py-1 text-sm">
+                <button
+                  type="button"
+                  aria-expanded={openType === type}
+                  onClick={() => setOpenType(openType === type ? null : type)}
+                  className="flex min-h-10 w-full items-center gap-2 text-left text-gray-800"
+                >
+                  <SliceKey color={furnishingColor(type, types)} />
+                  <span className="flex-1">
+                    {type} <span className="text-xs text-gray-500">{purchaseCount(items.length)}</span>
                   </span>
-                </summary>
-                <ul className="mt-1 divide-y divide-gray-100 pl-4">
-                  {items.map((item) => (
-                    <li key={item.id} className="flex items-start justify-between gap-3 py-1.5">
-                      <span className="min-w-0">
-                        {name(item)}
-                        <span className="block break-words text-xs text-gray-500">
-                          {[item.date && formatDay(item.date, { day: 'numeric', month: 'short', year: 'numeric' }), item.detail].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-gray-800">{item.prix === null ? 'Prix inconnu' : formatEuros(item.prix)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+                  <span className="font-medium tabular-nums">{formatEuros(total)}</span>
+                  <span aria-hidden className={`text-gray-400 transition-transform ${openType === type ? 'rotate-90' : ''}`}>
+                    ›
+                  </span>
+                </button>
+                {openType === type && <div className="pl-5">{purchases(items)}</div>}
+              </div>
             ))}
           </div>
         </>
       )}
-      {data?.length === 0 && <p className="mt-3 text-sm text-gray-700">Aucun article pour l'instant.</p>}
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Ajouter un article' : "Modifier l'article"}>
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Ajouter un article' : editing === 'bought' ? 'Ajouter un achat' : "Modifier l'article"}>
         {editing !== null && (
-          <FurnishingForm key={editing} item={data?.find(({ id }) => id === editing)} types={types} onClose={() => setEditing(null)} />
+          <FurnishingForm key={editing} item={data?.find(({ id }) => id === editing)} bought={editing === 'bought'} types={types} onClose={() => setEditing(null)} />
         )}
       </Modal>
     </section>

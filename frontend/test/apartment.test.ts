@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { RecurringExpense, Furnishing, SpendingOperation, Todo } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
 import { housingMonth, housingMonths } from '@/utils/housing'
-import { estimateLabel, purchasesByType, remainingToBuy } from '@/utils/furnishings'
+import { estimateLabel, nearestPurchaseDay, purchaseDays, purchasesByType, remainingToBuy } from '@/utils/furnishings'
 import { roomsOf, toLink } from '@/utils/todos'
 
 describe('tâches ménagères', () => {
@@ -57,7 +57,7 @@ describe('travaux et achats', () => {
   })
 })
 
-describe('meubles et décoration', () => {
+describe('ameublement', () => {
   const item = (id: string, changes: Partial<Furnishing>): Furnishing => ({
     id, nom: id, type: 'Meuble', priorite: null, detail: null, prixMin: null, prixMax: null, prix: null, date: null, lien: null, achete: true, ...changes,
   })
@@ -70,6 +70,28 @@ describe('meubles et décoration', () => {
       item('d', { achete: false, prixMin: 5 }),
     ])
     expect(groups.map(({ type, total, items }) => [type, total, items.map(({ id }) => id)])).toEqual([['Meuble', 150, ['c', 'b']], ['Déco', 10, ['a']]])
+  })
+
+  it('cumule les achats jour par jour, en gardant ceux d\'avant la période', () => {
+    const items = [
+      item('a', { prix: 100, date: '2026-03-01' }),
+      item('b', { prix: 20, date: '2026-03-04' }),
+      item('c', { date: '2026-03-04' }),
+      item('d', { prix: 7 }),
+      item('e', { achete: false, prix: null }),
+    ]
+    const points = (from: string) =>
+      purchaseDays(items, from, '2026-03-05').map(({ period, cumulative, spending, purchases }) => [period.slice(8), cumulative, spending, purchases])
+    expect(points('2026-03-03')).toEqual([['03', 100, 0, 0], ['04', 120, 20, 2], ['05', 120, 0, 0]])
+    expect(points('')[0]).toEqual(['28', 0, 0, 0])
+    expect(purchaseDays([item('d', {})], '', '2026-03-05')).toEqual([])
+  })
+
+  it('retrouve l\'achat le plus proche du jour visé sur une longue période', () => {
+    const items = [item('a', { prix: 1, date: '2026-01-01' }), item('b', { prix: 1, date: '2026-06-10' })]
+    const nearest = (from: string, period: string) => nearestPurchaseDay(purchaseDays(items, from, '2026-12-31'), period)?.period
+    expect([nearest('', '2026-06-13'), nearest('', '2026-06-08'), nearest('', '2026-08-01')]).toEqual(['2026-06-10', '2026-06-10', '2026-08-01'])
+    expect(nearest('2026-12-01', '2026-12-05')).toBe('2026-12-05')
   })
 
   it('trie ce qui reste par priorité et affiche une estimation', () => {

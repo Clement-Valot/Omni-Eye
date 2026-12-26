@@ -1,32 +1,36 @@
 // frontend/src/components/domain/FurnishingForm.tsx
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { useRemoveFurnishing, useSaveFurnishing } from '@/hooks/useFurnishings'
 import type { Furnishing } from '@/types'
+import { localIsoDate } from '@/utils/date'
 import { PRIORITIES } from '@/utils/furnishings'
 import { toLink } from '@/utils/todos'
 
 interface FurnishingFormProps {
   item?: Furnishing // absent : nouvel article
+  bought?: boolean // nouvel article déjà acheté
   types: string[]
   onClose: () => void
 }
 
+const NEW_TYPE = ' ' // jamais un nom de catégorie : ils sont enregistrés sans espaces autour
+
 const toPrice = (value: string): number | null => (value.trim() === '' ? null : Number(value))
 const toText = (value: number | null | undefined): string => (value === null || value === undefined ? '' : String(value))
 
-export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
+export function FurnishingForm({ item, bought = false, types, onClose }: FurnishingFormProps) {
   const save = useSaveFurnishing()
   const remove = useRemoveFurnishing()
-  const listId = useId()
-  const [achete, setAchete] = useState(item?.achete ?? false)
+  const [achete, setAchete] = useState(item?.achete ?? bought)
   const [nom, setNom] = useState(item?.nom ?? '')
   const [type, setType] = useState(item?.type ?? '')
+  const [newType, setNewType] = useState('')
   const [priorite, setPriorite] = useState(toText(item?.priorite))
   const [detail, setDetail] = useState(item?.detail ?? '')
   const [prixMin, setPrixMin] = useState(toText(item?.prixMin))
   const [prixMax, setPrixMax] = useState(toText(item?.prixMax))
   const [prix, setPrix] = useState(toText(item?.prix))
-  const [date, setDate] = useState(item?.date ?? '')
+  const [date, setDate] = useState(item ? (item.date ?? '') : bought ? localIsoDate() : '')
   const [lien, setLien] = useState(item?.lien ?? '')
   const error = save.error ?? remove.error
 
@@ -37,7 +41,7 @@ export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
         id: item?.id,
         item: {
           nom: nom.trim(),
-          type: type.trim(),
+          type: (type === NEW_TYPE ? newType : type).trim(),
           priorite: priorite ? Number(priorite) : null,
           detail: detail.trim() || null,
           prixMin: toPrice(prixMin),
@@ -58,11 +62,11 @@ export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
       {input}
     </label>
   )
-  const price = (value: string, onChange: (value: string) => void) => (
+  const price = (value: string, onChange: (value: string) => void, min = 0) => (
     <input
       type="number"
       inputMode="decimal"
-      min={0}
+      min={min}
       max={1_000_000}
       step={0.01}
       value={value}
@@ -79,14 +83,17 @@ export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
         'col-span-2',
       )}
       {field(
-        'Type',
-        <input required maxLength={60} pattern=".*\S.*" list={listId} value={type} onChange={(event) => setType(event.target.value)} className="form-field mt-1 w-full" />,
+        'Catégorie',
+        <select required value={type} onChange={(event) => setType(event.target.value)} className="form-field mt-1 w-full">
+          <option value="" disabled>
+            Choisir
+          </option>
+          {types.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+          <option value={NEW_TYPE}>Nouvelle catégorie…</option>
+        </select>,
       )}
-      <datalist id={listId}>
-        {types.map((name) => (
-          <option key={name} value={name} />
-        ))}
-      </datalist>
       {field(
         'Priorité',
         <select value={priorite} onChange={(event) => setPriorite(event.target.value)} className="form-field mt-1 w-full">
@@ -98,6 +105,12 @@ export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
           ))}
         </select>,
       )}
+      {type === NEW_TYPE &&
+        field(
+          'Nom de la catégorie',
+          <input autoFocus required maxLength={60} pattern=".*\S.*" value={newType} onChange={(event) => setNewType(event.target.value)} className="form-field mt-1 w-full" />,
+          'col-span-2',
+        )}
       <label className="col-span-2 flex items-center gap-3 text-sm text-gray-800">
         <input type="checkbox" checked={achete} onChange={(event) => setAchete(event.target.checked)} className="h-5 w-5 accent-brand-600" />
         Déjà acheté
@@ -105,12 +118,12 @@ export function FurnishingForm({ item, types, onClose }: FurnishingFormProps) {
       {achete ? (
         <>
           {field('Prix payé (€)', price(prix, setPrix))}
-          {field("Date d'achat", <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="form-field mt-1 w-full" />)}
+          {field("Date d'achat", <input type="date" min="2000-01-01" max={localIsoDate()} value={date} onChange={(event) => setDate(event.target.value)} className="form-field mt-1 w-full" />)}
         </>
       ) : (
         <>
           {field('Prix estimé, de (€)', price(prixMin, setPrixMin))}
-          {field('à (€)', price(prixMax, setPrixMax))}
+          {field('à (€)', price(prixMax, setPrixMax, Number(prixMin)))}
         </>
       )}
       {field(

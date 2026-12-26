@@ -18,6 +18,10 @@ export const SaveFurnishingSchema = z
     achete: z.boolean(),
   })
   .strict()
+  .refine(({ prixMin, prixMax }) => prixMin === null || prixMax === null || prixMin <= prixMax, {
+    path: ['prixMax'],
+    message: "L'estimation haute doit dépasser l'estimation basse",
+  })
 
 export const FurnishingParamsSchema = z.object({ id: z.string().uuid() })
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dueMark, isDue, nextDue, orderChores, reminderText, type StoredChore } from '../src/lib/chores'
+import { SaveFurnishingSchema } from '../src/types/furnishing'
 import { SaveTodoSchema } from '../src/types/todo'
 import { createVapidKeys, encryptPayload, isPushEndpoint, vapidHeader } from '../src/lib/webPush'
 
@@ -91,5 +92,13 @@ describe('travaux et achats', () => {
     expect(SaveTodoSchema.safeParse(todo).success).toBe(true)
     expect(SaveTodoSchema.safeParse({ ...todo, lien: null }).success).toBe(true)
     expect(SaveTodoSchema.safeParse({ ...todo, lien: 'javascript:alert(1)' }).success).toBe(false)
+  })
+})
+
+describe('ameublement', () => {
+  it('refuse une estimation inversée', () => {
+    const item = { nom: 'Lampe', type: 'Décoration', priorite: null, detail: null, prix: null, date: null, lien: null, achete: false }
+    const accepts = (prixMin: number | null, prixMax: number | null) => SaveFurnishingSchema.safeParse({ ...item, prixMin, prixMax }).success
+    expect([accepts(10, 20), accepts(10, 10), accepts(10, null), accepts(null, 5), accepts(20, 10)]).toEqual([true, true, true, true, false])
   })
 })

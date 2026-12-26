@@ -8,7 +8,7 @@ export const FURNISHINGS_PROVIDER = 'apartment_furnishings'
 
 export type Furnishing = SaveFurnishingDto & { id: string }
 
-const store = keyedState<SaveFurnishingDto>(FURNISHINGS_PROVIDER, 'Meubles et décoration')
+const store = keyedState<SaveFurnishingDto>(FURNISHINGS_PROVIDER, 'Ameublement')
 
 export const furnishingsService = {
   async list(userId: string): Promise<Furnishing[]> {
