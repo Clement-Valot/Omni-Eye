@@ -117,6 +117,27 @@
 .dark .wealth-key {
   background-color: #338ced;
 }
+/* Achats de l'appartement : mêmes repères, en marron. */
+.purchase-chart {
+  --purchase-curve: #6e4323;
+  --purchase-bar: #d3a676;
+}
+.dark .purchase-chart {
+  --purchase-curve: #a8764a;
+  --purchase-bar: #ecd6b8;
+}
+.purchase-chart .trend-chart {
+  --chart-series: var(--purchase-curve);
+}
+.purchase-chart .wealth-key {
+  background-color: var(--purchase-curve);
+}
+.purchase-chart .spending-key {
+  background-color: var(--purchase-bar);
+}
+.purchase-chart .wealth-chart .recharts-bar-rectangle path {
+  fill: var(--purchase-bar);
+}
 
 /* Courbes de projection : trois teintes validées, en clair et en sombre. */
 .series-colors {

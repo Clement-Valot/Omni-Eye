@@ -4,6 +4,7 @@ import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTr
 import { APARTMENT_CONFIG } from '@/components/domain/activityDomains'
 import { ChoreManager } from '@/components/domain/ChoreManager'
 import { ChoresCard } from '@/components/domain/ChoresCard'
+import { FurnishingsCard } from '@/components/domain/FurnishingsCard'
 import { HousingExpensesCard } from '@/components/domain/HousingExpensesCard'
 import { TodoCard } from '@/components/domain/TodoCard'
 import { Modal } from '@/components/ui/Modal'
@@ -65,6 +66,7 @@ export function ApartmentPage() {
 
       <ChoresCard onManage={() => setManaging(true)} />
       <TodoCard />
+      <FurnishingsCard />
       <HousingExpensesCard />
       <DomainTrends definitions={TRENDS} />
       <ActivityEntryList config={APARTMENT_CONFIG} hideWhenEmpty />

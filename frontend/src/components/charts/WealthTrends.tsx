@@ -5,13 +5,14 @@
 // son nom et l'infobulle donne les deux montants. Un clic sur un jour ouvre ses
 // dépenses. Un graphique par devise.
 import { useId, useState, type ReactNode } from 'react'
-import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
+import type { TooltipProps } from 'recharts'
 import { TransactionRow } from '@/components/domain/TransactionRow'
 import { useAssignCategory, useCategories, useSpending } from '@/hooks/useTransactions'
 import { useBalances } from '@/hooks/useTrends'
 import type { SpendingOperation } from '@/types'
-import { formatCompact, formatCurrency } from '@/utils/format'
-import { formatPeriodLong, formatPeriodTick, trendWindow, type TrendRange } from '@/utils/trendRange'
+import { formatCurrency } from '@/utils/format'
+import { formatPeriodLong, trendWindow, type TrendRange } from '@/utils/trendRange'
+import { CurveAndDayBars } from './CurveAndDayBars'
 import { RangeSelector } from './RangeSelector'
 import { wealthSeries, type WealthPoint } from './series'
 
@@ -51,69 +52,6 @@ interface DaysProps {
   currency: string
   selected: string | null
   onSelect: (day: string) => void
-}
-
-function WealthChart({ data, currency, selected, onSelect }: DaysProps) {
-  return (
-    <div className="trend-chart wealth-chart h-64 sm:h-80">
-      <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart
-          data={data}
-          margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
-          barCategoryGap="20%"
-          onClick={(state) => state?.activeLabel && onSelect(state.activeLabel)}
-        >
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="period"
-            tickFormatter={(period: string) => formatPeriodTick(period, 'day')}
-            tickLine={false}
-            minTickGap={24}
-            tickMargin={8}
-          />
-          <YAxis
-            yAxisId="wealth"
-            width={44}
-            tickLine={false}
-            axisLine={false}
-            tickCount={5}
-            domain={['auto', 'auto']}
-            tickFormatter={formatCompact}
-          />
-          <YAxis
-            yAxisId="spending"
-            orientation="right"
-            width={44}
-            tickLine={false}
-            axisLine={false}
-            tickCount={5}
-            domain={[0, 'auto']}
-            tickFormatter={formatCompact}
-          />
-          <Tooltip
-            isAnimationActive={false}
-            cursor={{ className: 'trend-crosshair' }}
-            content={<WealthTooltip currency={currency} />}
-          />
-          <Bar yAxisId="spending" dataKey="spending" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
-            {data.map(({ period }) => (
-              <Cell key={period} fillOpacity={selected && period !== selected ? 0.45 : 1} />
-            ))}
-          </Bar>
-          <Line
-            yAxisId="wealth"
-            dataKey="wealth"
-            type="linear"
-            strokeWidth={2}
-            connectNulls
-            dot={false}
-            activeDot={{ r: 5, className: 'trend-dot' }}
-            isAnimationActive={false}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </div>
-  )
 }
 
 function WealthTable({ data, currency, selected, onSelect }: DaysProps) {
@@ -257,7 +195,14 @@ function WealthCard({ data, operations, currency, isFetching, actions }: WealthC
               </span>
             </div>
             <div role="img" aria-label="Patrimoine et dépenses quotidiennes : graphique, détail disponible via le bouton Tableau">
-              <WealthChart data={data} currency={currency} selected={point ? selected : null} onSelect={setSelected} />
+              <CurveAndDayBars
+                data={data}
+                curveKey="wealth"
+                barKey="spending"
+                selected={point ? selected : null}
+                onSelect={setSelected}
+                tooltip={<WealthTooltip currency={currency} />}
+              />
             </div>
           </div>
         )}

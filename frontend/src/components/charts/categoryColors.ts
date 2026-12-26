@@ -51,6 +51,24 @@ export function categoryColor(name: string, categories: string[]): SliceColor {
   return EXTRA[Math.max(0, index) % EXTRA.length]
 }
 
+// Ameublement : uniquement des marrons, comme la page Appartement. Clairs et
+// foncés alternent pour que deux parts voisines restent distinctes.
+const FURNISHING: Record<string, SliceColor> = {
+  meuble: onDark('#96653c'),
+  electromenager: onLight('#ddb68a'),
+  decoration: onDark('#6e4323'),
+  'materiel cuisine': onLight('#c48e58'),
+  electronique: onDark('#4f2f1a'),
+  autre: onLight('#ecd6b8'),
+}
+
+const FURNISHING_EXTRA = [onDark('#82522c'), onLight('#d0a273'), onDark('#5f3a20'), onLight('#e5c69f'), onLight('#b07b49')]
+
+export function furnishingColor(type: string, types: string[]): SliceColor {
+  const others = types.filter((name) => !FURNISHING[key(name)])
+  return FURNISHING[key(type)] ?? FURNISHING_EXTRA[Math.max(0, others.indexOf(type)) % FURNISHING_EXTRA.length]
+}
+
 // Revenus : nuances de vert, de la plus grosse source à la plus petite.
 export const INCOME_COLORS: SliceColor[] = [
   onDark('#14532d'),
