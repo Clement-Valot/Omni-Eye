@@ -102,5 +102,7 @@ describe('taux de rendement interne', () => {
     expect(annees.map(({ annee, taux }) => [annee, Math.round(taux)])).toEqual([[2025, 26], [2026, 10]])
     expect(moyen).toBeCloseTo(40.4, 1) // 38 % de gain, dont 6 reçus dès la première semaine
     expect(sansDate).toBe(0)
+    // Achat plus ancien que les dividendes connus : pas de moyenne trompeuse.
+    expect(portfolioReturns([{ ...position('A', 3), dateAchat: '2014-01-02' }], quotes, TODAY).moyen).toBeNull()
   })
 })

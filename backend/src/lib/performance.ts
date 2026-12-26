@@ -14,7 +14,7 @@ const UNDATED_YEARS = 3
 
 export interface PortfolioReturns {
   annees: Array<{ annee: number; taux: number; enCours: boolean }> // taux en %, sur la période et non annualisé
-  moyen: number | null // % par an depuis les achats ; null s'il manque une date ou un an de recul
+  moyen: number | null // % par an depuis les achats ; null s'il manque une date, un an de recul ou des dividendes
   sansDate: number // lignes sans date d'achat
 }
 
@@ -93,8 +93,10 @@ export function portfolioReturns(positions: Position[], quotes: Map<string, Quot
   const sansDate = positions.filter(({ dateAchat }) => !dateAchat).length
   const purchases = held.flatMap(({ dateAchat }) => dateAchat ?? []).sort()
   let moyen: number | null = null
-  // Une ligne sans cours fausserait le total : pas de moyenne.
-  if (sansDate === 0 && held.length === positions.length && purchases[0] && days(purchases[0], today) >= 365) {
+  // Une ligne sans cours fausserait le total, comme un achat
+  // plus ancien que les dividendes connus : pas de moyenne.
+  const heldDays = purchases[0] ? days(purchases[0], today) : 0
+  if (sansDate === 0 && held.length === positions.length && heldDays >= 365 && heldDays <= MAX_YEARS * 365) {
     const flows = held.flatMap(({ nombre, prixAchat, dateAchat, cours, dividendes }): Flow[] => [
       { date: dateAchat!, montant: -nombre * prixAchat },
       ...received(dividendes, dateAchat!, today),

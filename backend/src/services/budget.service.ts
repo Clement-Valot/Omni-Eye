@@ -2,7 +2,7 @@
 //
 // Dépenses d'une période par catégorie, revenus par source, dépenses mensuelles
 // et paye. Les catégories sont celles de l'utilisateur (transactions.category) ; Gauthiériche peut leur fixer un plafond.
-import { counterparty, fold, INTERNAL_TRANSFER, isRefund, labelKey } from '../lib/categories'
+import { counterparty, fold, INTERNAL_TRANSFER, isRefund } from '../lib/categories'
 import { payday, recurringExpenses, type Payday, type RecurringExpense } from '../lib/recurring'
 import { agentsService } from './agents.service'
 import { categoriesService } from './categories.service'
@@ -18,7 +18,7 @@ export interface BudgetTracking {
 }
 
 // Part du camembert où compte une opération. `cle` : nom de la catégorie, ''
-// à classer, ou clé du libellé pour un revenu.
+// à classer, ou payeur pour un revenu : le motif du virement change d'un mois à l'autre.
 export interface BudgetSlice {
   sens: 'depense' | 'revenu'
   cle: string
@@ -67,7 +67,7 @@ export function sliceOperations<T extends Operation>(operations: T[]): { devise:
       const slice: BudgetSlice =
         category || amount < 0 || isRefund(description)
           ? { sens: 'depense', cle: category ?? '' }
-          : { sens: 'revenu', cle: labelKey(description) ?? '' }
+          : { sens: 'revenu', cle: fold(counterparty(description)) }
       return { ...operation, ...slice }
     })
   return { devise, lignes }
