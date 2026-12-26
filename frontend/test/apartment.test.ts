@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { RecurringExpense, SpendingOperation, Todo } from '@/types'
+import type { RecurringExpense, Furnishing, SpendingOperation, Todo } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
 import { housingMonth, housingMonths } from '@/utils/housing'
+import { estimateLabel, purchasesByType, remainingToBuy } from '@/utils/furnishings'
 import { roomsOf, toLink } from '@/utils/todos'
 
 describe('tâches ménagères', () => {
@@ -53,5 +54,28 @@ describe('travaux et achats', () => {
 
   it('complète une adresse saisie sans protocole', () => {
     expect([toLink(' '), toLink('magasin.test/x'), toLink('http://a.test')]).toEqual([null, 'https://magasin.test/x', 'http://a.test'])
+  })
+})
+
+describe('meubles et décoration', () => {
+  const item = (id: string, changes: Partial<Furnishing>): Furnishing => ({
+    id, nom: id, type: 'Meuble', priorite: null, detail: null, prixMin: null, prixMax: null, prix: null, date: null, lien: null, achete: true, ...changes,
+  })
+
+  it('range les achats par type, du plus coûteux au moins coûteux, récents en tête', () => {
+    const groups = purchasesByType([
+      item('a', { type: 'Déco', prix: 10 }),
+      item('b', { prix: 100 }),
+      item('c', { prix: 50, date: '2026-03-01' }),
+      item('d', { achete: false, prixMin: 5 }),
+    ])
+    expect(groups.map(({ type, total, items }) => [type, total, items.map(({ id }) => id)])).toEqual([['Meuble', 150, ['c', 'b']], ['Déco', 10, ['a']]])
+  })
+
+  it('trie ce qui reste par priorité et affiche une estimation', () => {
+    const rest = remainingToBuy([item('a', { achete: false }), item('b', { achete: false, priorite: 4 }), item('c', { achete: false, priorite: 1 }), item('d', {})])
+    expect(rest.map(({ id }) => id)).toEqual(['c', 'b', 'a'])
+    const label = (prixMin: number | null, prixMax: number | null) => estimateLabel({ prixMin, prixMax }, String)
+    expect([label(5, 10), label(5, 5), label(null, 7), label(null, null)]).toEqual(['5 à 10', 'environ 5', 'environ 7', ''])
   })
 })

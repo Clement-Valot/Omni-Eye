@@ -216,6 +216,24 @@ export interface Todo extends TodoInput {
   faitLe: string | null
 }
 
+// Meubles, équipement et décoration : achetés ou à acheter.
+export interface FurnishingInput {
+  nom: string
+  type: string
+  priorite: number | null // 1 : indispensable, 4 : gadget
+  detail: string | null
+  prixMin: number | null // estimation avant achat
+  prixMax: number | null
+  prix: number | null // payé
+  date: string | null
+  lien: string | null
+  achete: boolean
+}
+
+export interface Furnishing extends FurnishingInput {
+  id: string
+}
+
 export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee' | 'besoin'
 
 export interface ChoreInput {
