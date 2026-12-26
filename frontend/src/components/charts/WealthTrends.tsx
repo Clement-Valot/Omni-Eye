@@ -2,16 +2,26 @@
 //
 // Patrimoine (courbe, axe de gauche) et dépenses de chaque jour (barres, axe
 // de droite). Deux échelles à la demande de l'utilisateur : chaque axe porte
-// son nom et l'infobulle donne les deux montants. Un graphique par devise.
+// son nom et l'infobulle donne les deux montants. Un clic sur un jour ouvre ses
+// dépenses. Un graphique par devise.
 import { useId, useState, type ReactNode } from 'react'
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
-import { useBalances, useSpending } from '@/hooks/useTrends'
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
+import { TransactionRow } from '@/components/domain/TransactionRow'
+import { useAssignCategory, useCategories, useSpending } from '@/hooks/useTransactions'
+import { useBalances } from '@/hooks/useTrends'
+import type { SpendingOperation } from '@/types'
 import { formatCompact, formatCurrency } from '@/utils/format'
 import { formatPeriodLong, formatPeriodTick, trendWindow, type TrendRange } from '@/utils/trendRange'
 import { RangeSelector } from './RangeSelector'
 import { wealthSeries, type WealthPoint } from './series'
 
 const RANGES: TrendRange[] = ['30d', '12w', '12m']
+
+// « 5 opérations (2 récurrentes) »
+function operationCount({ operations, recurring }: WealthPoint): string {
+  const total = `${operations} opération${operations > 1 ? 's' : ''}`
+  return recurring > 0 ? `${total} (${recurring} récurrente${recurring > 1 ? 's' : ''})` : total
+}
 
 function WealthTooltip({ active, payload, currency }: TooltipProps<number, string> & { currency: string }) {
   const point = payload?.[0]?.payload as WealthPoint | undefined
@@ -31,15 +41,28 @@ function WealthTooltip({ active, payload, currency }: TooltipProps<number, strin
         <span className="text-sm font-semibold text-gray-900">{formatCurrency(point.spending, currency)}</span>
         <span className="text-gray-500">dépensés</span>
       </p>
+      <p className="mt-0.5 pl-5 text-gray-500">{operationCount(point)}</p>
     </div>
   )
 }
 
-function WealthChart({ data, currency }: { data: WealthPoint[]; currency: string }) {
+interface DaysProps {
+  data: WealthPoint[]
+  currency: string
+  selected: string | null
+  onSelect: (day: string) => void
+}
+
+function WealthChart({ data, currency, selected, onSelect }: DaysProps) {
   return (
     <div className="trend-chart wealth-chart h-64 sm:h-80">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barCategoryGap="20%">
+        <ComposedChart
+          data={data}
+          margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
+          barCategoryGap="20%"
+          onClick={(state) => state?.activeLabel && onSelect(state.activeLabel)}
+        >
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="period"
@@ -72,7 +95,11 @@ function WealthChart({ data, currency }: { data: WealthPoint[]; currency: string
             cursor={{ className: 'trend-crosshair' }}
             content={<WealthTooltip currency={currency} />}
           />
-          <Bar yAxisId="spending" dataKey="spending" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
+          <Bar yAxisId="spending" dataKey="spending" radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false}>
+            {data.map(({ period }) => (
+              <Cell key={period} fillOpacity={selected && period !== selected ? 0.45 : 1} />
+            ))}
+          </Bar>
           <Line
             yAxisId="wealth"
             dataKey="wealth"
@@ -89,7 +116,7 @@ function WealthChart({ data, currency }: { data: WealthPoint[]; currency: string
   )
 }
 
-function WealthTable({ data, currency }: { data: WealthPoint[]; currency: string }) {
+function WealthTable({ data, currency, selected, onSelect }: DaysProps) {
   return (
     <div className="scrollbar-thin h-64 overflow-y-auto sm:h-80">
       <table className="w-full text-sm">
@@ -98,16 +125,30 @@ function WealthTable({ data, currency }: { data: WealthPoint[]; currency: string
             <th className="py-1 font-medium">Jour</th>
             <th className="py-1 text-right font-medium">Patrimoine</th>
             <th className="py-1 text-right font-medium">Dépenses</th>
+            <th className="py-1 text-right font-medium">Opérations</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
           {[...data].reverse().map((point) => (
             <tr key={point.period}>
-              <td className="py-1 text-gray-600">{formatPeriodLong(point.period, 'day')}</td>
+              <td className="py-1 text-gray-600">
+                <button
+                  type="button"
+                  onClick={() => onSelect(point.period)}
+                  aria-pressed={point.period === selected}
+                  className="text-left underline decoration-gray-300 underline-offset-2 hover:text-gray-900"
+                >
+                  {formatPeriodLong(point.period, 'day')}
+                </button>
+              </td>
               <td className="py-1 text-right tabular-nums text-gray-900">
                 {point.wealth === null ? '—' : formatCurrency(point.wealth, currency)}
               </td>
               <td className="py-1 text-right tabular-nums text-gray-900">{formatCurrency(point.spending, currency)}</td>
+              <td className="py-1 text-right tabular-nums text-gray-900">
+                {point.operations}
+                {point.recurring > 0 && ` (${point.recurring})`}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -116,16 +157,62 @@ function WealthTable({ data, currency }: { data: WealthPoint[]; currency: string
   )
 }
 
+function DayOperations({ point, operations, currency, onClose }: {
+  point: WealthPoint
+  operations: SpendingOperation[]
+  currency: string
+  onClose: () => void
+}) {
+  const categories = useCategories()
+  const assign = useAssignCategory()
+  const day = formatPeriodLong(point.period, 'day')
+  return (
+    <section aria-label={`Dépenses du ${day}`} className="mt-4 border-t border-gray-200 pt-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-medium text-gray-700">Dépenses du {day}</h3>
+          <p className="text-xs text-gray-500">
+            {operations.length > 0 ? `${formatCurrency(point.spending, currency)}, ${operationCount(point)}` : 'Aucune dépense ce jour-là.'}
+          </p>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Fermer le détail du jour" className="icon-btn shrink-0">
+          ✕
+        </button>
+      </div>
+      {(assign.isError || categories.isError) && (
+        <p role="alert" className="mt-2 text-sm text-red-600">
+          {assign.error?.message ?? 'Impossible de charger les catégories.'}
+        </p>
+      )}
+      <ul className="scrollbar-thin max-h-[28rem] divide-y divide-gray-100 overflow-y-auto pr-2">
+        {operations.map((operation) => (
+          <TransactionRow
+            key={operation.id}
+            transaction={operation}
+            categories={categories.data ?? []}
+            disabled={assign.isPending || !categories.data}
+            recurring={operation.recurrente}
+            onAssign={assign.mutate}
+          />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 interface WealthCardProps {
   data: WealthPoint[]
+  operations: SpendingOperation[]
   currency: string
   isFetching: boolean
   actions: ReactNode
 }
 
-function WealthCard({ data, currency, isFetching, actions }: WealthCardProps) {
+function WealthCard({ data, operations, currency, isFetching, actions }: WealthCardProps) {
   const [showTable, setShowTable] = useState(false)
+  const [selected, setSelected] = useState<string | null>(null)
   const contentId = useId()
+  const point = data.find(({ period }) => period === selected)
   const last = [...data].reverse().find((point) => point.wealth !== null)?.wealth
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
@@ -155,7 +242,7 @@ function WealthCard({ data, currency, isFetching, actions }: WealthCardProps) {
       <div className="mt-3">
         {showTable ? (
           <div id={contentId}>
-            <WealthTable data={data} currency={currency} />
+            <WealthTable data={data} currency={currency} selected={selected} onSelect={setSelected} />
           </div>
         ) : (
           <div id={contentId} className={`transition-opacity ${isFetching ? 'opacity-50' : ''}`}>
@@ -170,11 +257,19 @@ function WealthCard({ data, currency, isFetching, actions }: WealthCardProps) {
               </span>
             </div>
             <div role="img" aria-label="Patrimoine et dépenses quotidiennes : graphique, détail disponible via le bouton Tableau">
-              <WealthChart data={data} currency={currency} />
+              <WealthChart data={data} currency={currency} selected={point ? selected : null} onSelect={setSelected} />
             </div>
           </div>
         )}
       </div>
+      {point && (
+        <DayOperations
+          point={point}
+          operations={operations.filter(({ date }) => date.slice(0, 10) === point.period)}
+          currency={currency}
+          onClose={() => setSelected(null)}
+        />
+      )}
     </section>
   )
 }
@@ -185,8 +280,8 @@ export function WealthTrends({ actions }: { actions?: ReactNode }) {
   // Toujours jour par jour : ce sont les dépenses quotidiennes qui sont comparées.
   const span = { ...trendWindow(range), bucket: 'day' as const }
   const balances = useBalances(span)
-  const spending = useSpending(span)
-  const byCurrency = wealthSeries(balances.data?.points ?? [], spending.data?.points ?? [])
+  const spending = useSpending(span.from, span.to)
+  const byCurrency = wealthSeries(balances.data?.points ?? [], spending.data ?? [])
   const isLoading = balances.isLoading || spending.isLoading
   const isError = balances.isError || spending.isError
 
@@ -208,6 +303,7 @@ export function WealthTrends({ actions }: { actions?: ReactNode }) {
           <WealthCard
             key={currency}
             data={points}
+            operations={(spending.data ?? []).filter((operation) => operation.currency === currency)}
             currency={currency}
             actions={index === 0 ? actions : null}
             isFetching={balances.isPlaceholderData || spending.isPlaceholderData}

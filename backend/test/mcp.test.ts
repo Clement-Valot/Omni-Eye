@@ -34,6 +34,7 @@ vi.mock('../src/services/budget.service', () => ({ budgetService: { period: asyn
 vi.mock('../src/services/portfolio.service', () => ({
   portfolioService: { get: services.portfolio, saveThresholds: services.saveThresholds },
 }))
+vi.mock('../src/services/investments.service', () => ({ investmentsService: { list: async () => [] } }))
 vi.mock('../src/services/bankConnections.service', () => ({ bankConnectionsService: { list: services.connections } }))
 
 const publication = {

@@ -25,18 +25,6 @@ export function useTrends(params: TrendsParams) {
   })
 }
 
-// Dépenses, sous le préfixe 'entries' comme les soldes : une synchro les relit.
-export function useSpending(params: BalancesParams) {
-  return useQuery({
-    queryKey: ['entries', 'spending', params],
-    queryFn: async (): Promise<Series<BalancePoint>> => ({
-      bucket: params.bucket,
-      points: await statsApi.spending(params),
-    }),
-    placeholderData: keepPreviousData,
-  })
-}
-
 export function useBalances(params: BalancesParams) {
   return useQuery({
     queryKey: ['entries', 'balances', params],

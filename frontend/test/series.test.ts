@@ -24,14 +24,17 @@ describe('patrimoine et dépenses', () => {
     expect(
       wealthSeries(
         [day(1, {}), day(2, {}), day(3, { EUR: 100 })],
-        [day(1, {}), day(2, { EUR: 12 }), day(3, {})],
+        [
+          { date: '2026-12-02T00:00:00.000Z', amount: -10, currency: 'EUR', recurrente: true },
+          { date: '2026-12-02T00:00:00.000Z', amount: -2, currency: 'EUR', recurrente: false },
+        ],
       ),
     ).toEqual([
       {
         currency: 'EUR',
         points: [
-          { period: '2026-12-02', wealth: null, spending: 12 },
-          { period: '2026-12-03', wealth: 100, spending: 0 },
+          { period: '2026-12-02', wealth: null, spending: 12, operations: 2, recurring: 1 },
+          { period: '2026-12-03', wealth: 100, spending: 0, operations: 0, recurring: 0 },
         ],
       },
     ])

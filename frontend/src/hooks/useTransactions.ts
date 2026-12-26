@@ -34,13 +34,22 @@ export function useBudgetOperations(periode: string, enabled: boolean) {
   })
 }
 
+// Dépenses entre deux jours, une par une.
+export function useSpending(from: string, to: string) {
+  return useQuery({
+    queryKey: [...transactionsKey, 'spending', from, to],
+    queryFn: () => transactionsApi.spending(from, to),
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useSaveNote() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, note }: { id: string; note: string | null }) => transactionsApi.saveNote(id, note),
     onSuccess: () =>
       Promise.all(
-        ['list', 'budget-operations'].map((name) => queryClient.invalidateQueries({ queryKey: [...transactionsKey, name] })),
+        ['list', 'budget-operations', 'spending'].map((name) => queryClient.invalidateQueries({ queryKey: [...transactionsKey, name] })),
       ),
   })
 }
@@ -53,11 +62,6 @@ export function useAssignCategory() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, category }: { id: string; category: string | null }) => transactionsApi.assignCategory(id, category),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: transactionsKey }),
-        // Un virement interne sort des dépenses quotidiennes.
-        queryClient.invalidateQueries({ queryKey: ['entries', 'spending'] }),
-      ]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionsKey }),
   })
 }

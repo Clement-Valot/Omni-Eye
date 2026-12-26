@@ -65,6 +65,6 @@ export interface TrendPoint {
 
 export interface BalancePoint {
   period: string
-  // Par devise : derniers soldes connus à la fin de la période, ou dépenses de la période.
+  // Par devise : derniers soldes connus à la fin de la période.
   totals: Record<string, number>
 }

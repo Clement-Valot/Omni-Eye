@@ -4,6 +4,7 @@ import { WealthTrends } from '@/components/charts/WealthTrends'
 import { BankConnections } from '@/components/domain/BankConnections'
 import { BudgetCard } from '@/components/domain/BudgetCard'
 import { GauthiericheCard } from '@/components/domain/GauthiericheCard'
+import { InvestmentReminder, InvestmentsCard } from '@/components/domain/InvestmentsCard'
 import { PortfolioCard } from '@/components/domain/PortfolioCard'
 import { ProjectionPanel } from '@/components/domain/ProjectionPanel'
 import { RecurringTimeline } from '@/components/domain/RecurringTimeline'
@@ -31,7 +32,7 @@ function useBankCallback(): 'success' | 'error' | null {
   return status
 }
 
-type OpenWindow = 'banks' | 'projections' | 'recurring' | null
+type OpenWindow = 'banks' | 'projections' | 'recurring' | 'statement' | null
 
 const CARD_BUTTON =
   'rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50'
@@ -72,6 +73,8 @@ export function FinancePage() {
         </p>
       )}
 
+      <InvestmentReminder onOpen={() => setOpen('statement')} />
+
       <WealthTrends
         actions={
           <>
@@ -85,9 +88,11 @@ export function FinancePage() {
         }
       />
 
+      <BudgetCard />
+
       <PortfolioCard />
 
-      <BudgetCard />
+      <InvestmentsCard isAdding={open === 'statement'} onAdd={() => setOpen('statement')} onClose={close} />
 
       <GauthiericheCard />
 

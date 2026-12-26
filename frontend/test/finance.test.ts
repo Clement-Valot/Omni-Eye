@@ -3,7 +3,8 @@ import { projectedCapital, realValue } from '../src/utils/agentActions'
 import { guessSymbol, toIsoDate, toPositions } from '../src/utils/imports/portfolio'
 import { periodLabel, periodsOf } from '../src/utils/period'
 import { labelSpot, sectorsOf } from '../src/utils/pie'
-import { isReached, totalGain } from '../src/utils/portfolio'
+import { dueInvestments } from '../src/utils/investments'
+import { isReached, totalGain, yearMarks } from '../src/utils/portfolio'
 
 describe('camembert', () => {
   it("n'écrit que dans les parts assez grandes", () => {
@@ -60,5 +61,27 @@ describe('actions détenues', () => {
     const line = (prixAchat: number, cours: number | null) => ({ placement: 'a', valeur: 'b', symbole: 'c', nombre: 1, prixAchat, cours, heure: null, dividende: null, seuil: null })
     // +100 % sur 10 €, 0 % sur 90 € : +10 %, pas la moyenne de 50 %.
     expect(totalGain([line(10, 20), line(90, 90), line(500, null)])).toEqual({ achat: 100, valeur: 110, ecart: 10, pct: 10 })
+  })
+})
+
+describe('taux de rendement sur la courbe', () => {
+  it("place chaque trait en fin d'année, et l'année en cours à la dernière cotation", () => {
+    const weeks = ['2024-01-01', '2024-06-03', '2024-12-30', '2025-06-02', '2025-12-29', '2026-06-01', '2026-12-21']
+    const history = weeks.map((semaine) => ({ semaine, valeur: 1 }))
+    const year = (annee: number) => ({ annee, taux: 1, enCours: annee === 2026 })
+    // 2023 finit avant la courbe : aucun trait.
+    expect(yearMarks(history, [2023, 2024, 2025, 2026].map(year)).map(({ annee, semaine }) => [annee, semaine])).toEqual([
+      [2024, '2024-12-30'],
+      [2025, '2025-12-29'],
+      [2026, '2026-12-21'],
+    ])
+  })
+})
+
+describe('rappel des relevés', () => {
+  it('attend un mois après le dernier relevé, et tout de suite sans relevé', () => {
+    const item = (nom: string, prochain: string | null) => ({ id: 'per' as const, nom, support: '', releves: [], rendement: { annees: [], moyen: null }, prochain })
+    const items = [item('jamais', null), item('dû', '2027-01-26'), item('à jour', '2027-01-27')]
+    expect(dueInvestments(items, '2027-01-26').map(({ nom }) => nom)).toEqual(['jamais', 'dû'])
   })
 })

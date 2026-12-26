@@ -3,7 +3,7 @@
 // Dépenses d'une période par catégorie, revenus par source, dépenses mensuelles
 // et paye. Les catégories sont celles de l'utilisateur (transactions.category) ; Gauthiériche peut leur fixer un plafond.
 import { counterparty, fold, INTERNAL_TRANSFER, isRefund } from '../lib/categories'
-import { payday, recurringExpenses, type Payday, type RecurringExpense } from '../lib/recurring'
+import { payday, recurringExpenses, recurringIds, type Payday, type RecurringExpense } from '../lib/recurring'
 import { agentsService } from './agents.service'
 import { categoriesService } from './categories.service'
 import { notesService } from './notes.service'
@@ -133,6 +133,15 @@ export const budgetService = {
     const [all, notes] = await Promise.all([categoriesService.operations(userId), notesService.all(userId)])
     const counted = all.filter(({ date }) => day(date) <= today && inPeriod(month(date), periode))
     return sliceOperations(counted).lignes.map((operation) => ({ ...operation, note: notes[operation.id] ?? null }))
+  },
+
+  // Dépenses jour par jour, hors virements entre ses propres comptes.
+  async spending(userId: string, from: string, to: string) {
+    const [all, notes] = await Promise.all([categoriesService.operations(userId), notesService.all(userId)])
+    const recurring = recurringIds(all)
+    return all
+      .filter(({ amount, category, date }) => amount < 0 && category !== INTERNAL_TRANSFER && day(date) >= from && day(date) <= to)
+      .map((operation) => ({ ...operation, note: notes[operation.id] ?? null, recurrente: recurring.has(operation.id) }))
   },
 
   async recurring(userId: string, today: string): Promise<RecurringExpense[]> {
