@@ -18,7 +18,8 @@ import { GoalsPage } from '@/pages/GoalsPage'
 import { PersonalDevelopmentPage } from '@/pages/PersonalDevelopmentPage'
 import { IntegrationsPage } from '@/pages/IntegrationsPage'
 import { ActivityDomainPage } from '@/pages/ActivityDomainPage'
-import { APARTMENT_CONFIG, LEISURE_CONFIG } from '@/components/domain/activityDomains'
+import { ApartmentPage } from '@/pages/ApartmentPage'
+import { LEISURE_CONFIG } from '@/components/domain/activityDomains'
 import { AppLayout } from '@/components/ui/AppLayout'
 import { ProtectedRoute } from '@/components/ui/ProtectedRoute'
 
@@ -74,7 +75,7 @@ export default function App() {
           {/* Lecture est fusionnée dans Développement : ancienne URL conservée */}
           <Route path="reading" element={<Navigate to="/personal-development" replace />} />
           <Route path="leisure" element={<ActivityDomainPage config={LEISURE_CONFIG} />} />
-          <Route path="apartment" element={<ActivityDomainPage config={APARTMENT_CONFIG} />} />
+          <Route path="apartment" element={<ApartmentPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

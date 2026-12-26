@@ -141,7 +141,7 @@ export const budgetService = {
     const recurring = recurringIds(all)
     return all
       .filter(({ amount, category, date }) => amount < 0 && category !== INTERNAL_TRANSFER && day(date) >= from && day(date) <= to)
-      .map((operation) => ({ ...operation, note: notes[operation.id] ?? null, recurrente: recurring.has(operation.id) }))
+      .map((operation) => ({ ...operation, nom: counterparty(operation.description), note: notes[operation.id] ?? null, recurrente: recurring.has(operation.id) }))
   },
 
   async recurring(userId: string, today: string): Promise<RecurringExpense[]> {

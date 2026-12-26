@@ -25,6 +25,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub, Steam et thermomètre Smart Life en synchro quotidienne ; cycles du lave-vaisselle Siemens ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon, LinkedIn et TV Time par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
 - [x] Page Favoris : sites enregistrés dans Chrome, nombre de visites, recherche par mots-clés, dossiers et aperçus, par une extension privée
 - [x] Agents IA dans Claude : Turabdos (Sport) publie les prochaines séances, cochées série par série puis archivées avec un commentaire, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
+- [x] Page Appartement : tâches ménagères à fréquence avec notification push, travaux et achats par pièce, dépenses fixes et variables ([ADR 009](docs/ADR/009-page-appartement.md))
 - [x] Gauthiériche (Finance) : actions à cocher, plafonds de budget, projection et seuils de vente, publiés depuis Claude
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 

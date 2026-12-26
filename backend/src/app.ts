@@ -15,6 +15,9 @@ import bankConnectionsRouter from './routes/bankConnections'
 import transactionsRouter from './routes/transactions'
 import investmentsRouter from './routes/investments'
 import portfolioRouter from './routes/portfolio'
+import choresRouter from './routes/chores'
+import todosRouter from './routes/todos'
+import notificationsRouter from './routes/notifications'
 import goalsRouter from './routes/goals'
 import statsRouter from './routes/stats'
 import integrationsRouter from './routes/integrations'
@@ -40,6 +43,9 @@ app.use('/api/bank-connections', bankConnectionsRouter) // /callback public, le 
 app.use('/api/transactions', transactionsRouter) // authenticate est appliqué dans le router lui-même
 app.use('/api/portfolio', portfolioRouter)
 app.use('/api/investments', investmentsRouter)
+app.use('/api/chores', choresRouter)
+app.use('/api/todos', todosRouter)
+app.use('/api/notifications', notificationsRouter)
 app.use('/api/goals', goalsRouter)
 app.use('/api/stats', statsRouter)
 app.use('/api/integrations', integrationsRouter)

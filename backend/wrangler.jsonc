@@ -27,7 +27,8 @@
 
   // Synchro des applications connectées (syncSlot, registry.ts) :
   // - 02:00 UTC (3 h ou 4 h à Paris), quand la journée de la veille est finie ;
-  // - 07:41 UTC (8 h 41 ou 9 h 41), quand la nuit est dans Garmin.
+  // - 07:41 UTC (8 h 41 ou 9 h 41), quand la nuit est dans Garmin ;
+  //   les tâches ménagères dues sont notifiées au même passage.
   // - toutes les 30 minutes pour Home Connect, qui n'a pas d'historique.
   // Ils sont aussi écrits dans src/worker.ts.
   "triggers": { "crons": ["0 2 * * *", "41 7 * * *", "*/30 * * * *"] },

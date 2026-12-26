@@ -202,6 +202,37 @@ export interface DeviceAuthorization {
   expiresInSeconds: number
 }
 
+// Travaux et achats de l'appartement.
+export interface TodoInput {
+  texte: string
+  piece: string
+  lien: string | null
+}
+
+export interface Todo extends TodoInput {
+  id: string
+  creeLe: string
+  fait: boolean
+  faitLe: string | null
+}
+
+export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee' | 'besoin'
+
+export interface ChoreInput {
+  nom: string
+  nombre: number // « toutes les 2 semaines » : nombre 2, unité semaine
+  unite: ChoreUnit
+  derniere: string | null // null : jamais faite
+  conseil: string | null
+  lien: string | null // tutoriel
+}
+
+export interface Chore extends ChoreInput {
+  id: string
+  prochaine: string | null
+  aFaire: boolean
+}
+
 // Films et séries de TV Time. Sans `date` : vu avant la reprise de l'historique
 // dans l'app, dont seule la date de saisie est connue.
 export interface WatchLibrary {
@@ -354,6 +385,7 @@ export interface BudgetOperation extends Transaction {
 // Dépense d'un jour, hors virements internes.
 export interface SpendingOperation extends Transaction {
   recurrente: boolean // revient chaque mois
+  nom: string // autre partie, lisible
 }
 
 export interface RecurringExpense {

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
 import { AppVersion } from '@/components/ui/AppVersion'
+import { useAppBadge } from '@/hooks/useAppBadge'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
@@ -17,6 +18,7 @@ function navLinkClass({ isActive }: { isActive: boolean }): string {
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { user, signOut } = useAuthStore()
+  useAppBadge()
 
   return (
     // Scroll natif du document (pas de conteneur h-screen + overflow) : sur

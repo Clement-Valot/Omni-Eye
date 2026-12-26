@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useEntries } from '@/hooks/useEntries'
 import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
+import { ChoreReminder } from '@/components/domain/ChoresCard'
 import { AgendaCard } from '@/components/domain/AgendaCard'
 import { GoalCard } from '@/components/domain/GoalCard'
 import { TrendCard } from '@/components/charts/TrendCard'
@@ -93,6 +94,8 @@ export function DashboardPage() {
         </h1>
         <p className="mt-1 text-sm text-gray-500 capitalize">{today}</p>
       </div>
+
+      <ChoreReminder />
 
       {/* Stats rapides */}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
