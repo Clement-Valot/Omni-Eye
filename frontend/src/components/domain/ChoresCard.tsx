@@ -24,7 +24,12 @@ export function ChoresCard({ onManage }: { onManage: () => void }) {
 
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-      <h2 className="text-sm font-medium text-gray-500">Tâches ménagères à faire</h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-sm font-medium text-gray-500">Tâches ménagères à faire</h2>
+        <button type="button" onClick={onManage} className="btn-primary shrink-0 px-3 py-1.5">
+          Tâches ménagères
+        </button>
+      </div>
       {isLoading && <div className="mt-3 h-24 animate-pulse rounded-lg bg-gray-100" />}
       {isError && <p className="mt-3 text-sm text-red-600">Impossible de charger tes tâches.</p>}
       {data?.length === 0 && (

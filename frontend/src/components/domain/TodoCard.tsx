@@ -1,6 +1,6 @@
 // frontend/src/components/domain/TodoCard.tsx
 //
-// Travaux et achats, par pièce. Coché, un élément passe dans la liste repliée « Fait ».
+// Travaux et décoration, par pièce ; les achats sont dans Ameublement. Coché, un élément passe dans la liste repliée « Fait ».
 import { useState } from 'react'
 import { useSetTodoDone, useTodos } from '@/hooks/useTodos'
 import type { Todo } from '@/types'
@@ -36,7 +36,7 @@ export function TodoCard() {
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-gray-500">Travaux et achats</h2>
+          <h2 className="text-sm font-medium text-gray-500">Travaux & décoration</h2>
           {remaining.length > 0 && <p className="mt-1 text-2xl font-bold text-gray-900">{remaining.length} à faire</p>}
         </div>
         {data && (
@@ -61,7 +61,7 @@ export function TodoCard() {
           <TodoForm rooms={roomNames} onClose={close} />
         </div>
       )}
-      {data && remaining.length === 0 && <p className="mt-3 text-sm text-gray-700">Rien à faire ni à acheter.</p>}
+      {data && remaining.length === 0 && <p className="mt-3 text-sm text-gray-700">Rien à faire.</p>}
       {rooms.length > 0 && (
         <div className="mt-4 gap-8 sm:columns-2 xl:columns-3">
           {rooms.map(({ piece, todos }) => (

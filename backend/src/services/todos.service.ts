@@ -1,6 +1,6 @@
 // backend/src/services/todos.service.ts
 //
-// Travaux et achats de l'appartement, modifiés dans Omni Eye.
+// Travaux et décoration de l'appartement, modifiés dans Omni Eye.
 import type { SaveTodoDto } from '../types/todo'
 import { keyedState } from './keyedState'
 
@@ -14,7 +14,7 @@ interface StoredTodo extends SaveTodoDto {
 
 export type Todo = StoredTodo & { id: string }
 
-const store = keyedState<StoredTodo>(TODOS_PROVIDER, 'Travaux et achats')
+const store = keyedState<StoredTodo>(TODOS_PROVIDER, 'Travaux et décoration')
 
 export const todosService = {
   // Dans l'ordre d'ajout.

@@ -28,7 +28,7 @@ export function purchasesByType(items: Furnishing[]): FurnishingGroup[] {
 
 export interface PurchaseDay {
   period: string
-  cumulative: number // dépensé depuis le premier achat daté
+  cumulative: number // dépensé jusque-là, achats sans date compris
   curve: number // le même, arrondi pour le tracé
   spending: number
   purchases: number
@@ -46,7 +46,7 @@ function smooth(values: number[], reach: number): number[] {
 }
 
 // Un point par jour de `from` à `to`, au plus tôt la veille du premier achat
-// daté pour que la courbe parte de zéro. Les achats sans date n'y sont pas.
+// daté. Les achats sans date sont comptés dès le départ : la courbe finit au total.
 export function purchaseDays(items: Furnishing[], from: string, to: string): PurchaseDay[] {
   const dated = items.filter((item): item is Furnishing & { date: string } => item.achete && item.date !== null)
   if (dated.length === 0) return []
@@ -54,7 +54,7 @@ export function purchaseDays(items: Furnishing[], from: string, to: string): Pur
   for (const item of dated) days.set(item.date, [...(days.get(item.date) ?? []), item])
   const eve = addDays([...days.keys()].sort()[0], -1)
   const start = from > eve ? from : eve
-  let cumulative = totalPaid(dated.filter(({ date }) => date < start))
+  let cumulative = totalPaid([...undatedPurchases(items), ...dated.filter(({ date }) => date < start)])
   const points: Array<Omit<PurchaseDay, 'curve'>> = []
   for (let period = start; period <= to; period = addDays(period, 1)) {
     const bought = days.get(period) ?? []

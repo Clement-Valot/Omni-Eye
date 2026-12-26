@@ -1,22 +1,20 @@
 // frontend/src/components/domain/HousingExpensesCard.tsx
 //
-// Dépenses classées « Logement » : ce qui revient chaque mois, et le reste.
+// Dépenses classées « Logement » : ce qui revient chaque mois, et le reste,
+// complété par les achats d'Ameublement quand les relevés manquent.
 import { useState, type ReactNode } from 'react'
+import { PeriodPicker } from '@/components/ui/PeriodPicker'
+import { useFurnishings } from '@/hooks/useFurnishings'
 import { useAssignCategory, useCategories, useRecurring, useSpending } from '@/hooks/useTransactions'
 import type { SpendingOperation } from '@/types'
 import { formatDay, localIsoDate } from '@/utils/date'
 import { formatCurrency } from '@/utils/format'
-import { housingMonth, housingMonths } from '@/utils/housing'
-import { periodLabel } from '@/utils/period'
+import { bankCoverage, housingMonths, housingPeriod, missingPurchases } from '@/utils/housing'
+import { periodOf, periodsOf, type PeriodKind } from '@/utils/period'
 import { TransactionRow } from './TransactionRow'
 
-const shortDay = (date: string): string => formatDay(date, { day: 'numeric', month: 'short' })
-
-// Premier jour du mois, onze mois plus tôt.
-function yearStart(today: string): string {
-  const [year, month] = today.split('-').map(Number)
-  return new Date(Date.UTC(year, month - 12, 1)).toISOString().slice(0, 10)
-}
+const KINDS: PeriodKind[] = ['mois', 'trimestre', 'annee', 'tout']
+const HISTORY_START = '2000-01-01'
 
 function Row({ nom, detail, montant, paid }: { nom: string; detail: string; montant: string; paid?: boolean }) {
   return (
@@ -35,30 +33,45 @@ function Column({ title, total, children }: { title: string; total: string; chil
       <h3 className="flex items-baseline justify-between gap-3 px-3 text-sm font-semibold text-gray-900">
         {title} <span className="tabular-nums">{total}</span>
       </h3>
-      <ul className="mt-2 space-y-1">{children}</ul>
+      <ul className="scrollbar-thin mt-2 max-h-96 space-y-1 overflow-y-auto">{children}</ul>
     </section>
   )
 }
 
 export function HousingExpensesCard() {
   const today = localIsoDate()
-  const spending = useSpending(yearStart(today), today)
+  const spending = useSpending(HISTORY_START, today)
+  const furnishings = useFurnishings()
   const recurring = useRecurring()
   const categories = useCategories()
   const assign = useAssignCategory()
+  const [kind, setKind] = useState<PeriodKind>('mois')
   const [chosen, setChosen] = useState<string | null>(null)
 
-  const failed = spending.isError || recurring.isError || categories.isError
-  const ready = spending.data && recurring.data && categories.data
-  const months = housingMonths(spending.data ?? [], today)
-  const month = chosen && months.includes(chosen) ? chosen : months[0]
-  const index = months.indexOf(month)
-  const { devise, fixes, aVenir, variables, totalFixes, totalAVenir, totalVariables } = housingMonth(
-    spending.data ?? [],
+  const failed = spending.isError || recurring.isError || categories.isError || furnishings.isError
+  const ready = spending.data && recurring.data && categories.data && furnishings.data
+  const operations = spending.data ?? []
+  const purchases = missingPurchases(furnishings.data ?? [], operations, today)
+  const months = housingMonths(operations, purchases, today)
+  const periods = periodsOf(months, kind)
+  const period = chosen && periods.includes(chosen) ? chosen : periods[0]
+  const { devise, fixes, aVenir, variables, achats, totalFixes, totalAVenir, totalVariables } = housingPeriod(
+    operations,
+    purchases,
     recurring.data?.depenses ?? [],
-    month,
-    today,
+    { kind, period, today },
   )
+  const isCovered = bankCoverage(operations, today)
+  const isIncomplete = operations.length > 0 && months.some((month) => periodOf(month, kind) === period && !isCovered(`${month}-01`))
+  const shortDay = (date: string): string => formatDay(date, { day: 'numeric', month: 'short', ...(kind === 'tout' && { year: 'numeric' }) })
+
+  // Reste au même endroit du calendrier : le trimestre ou l'année du mois affiché.
+  function changeKind(next: PeriodKind): void {
+    const current = months.find((month) => periodOf(month, kind) === period) ?? months[0]
+    setKind(next)
+    setChosen(periodOf(current, next))
+  }
+
   const money = (value: number): string => formatCurrency(value, devise)
 
   const operation = (tx: SpendingOperation, paid: boolean) => (
@@ -80,6 +93,18 @@ export function HousingExpensesCard() {
     </li>
   )
 
+  const variableRows = [
+    ...variables.map((tx) => ({ date: tx.date.slice(0, 10), row: operation(tx, false) })),
+    ...achats.map(({ id, nom, date, prix }) => ({
+      date,
+      row: (
+        <li key={id}>
+          <Row nom={nom} detail={`${shortDay(date)} · Ameublement`} montant={money(prix)} />
+        </li>
+      ),
+    })),
+  ].sort((a, b) => b.date.localeCompare(a.date))
+
   return (
     <section className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -88,28 +113,12 @@ export function HousingExpensesCard() {
           {ready && (
             <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
               <span className="text-2xl font-bold text-gray-900">{money(totalFixes + totalVariables)}</span>
-              {totalAVenir > 0 && <span className="text-xs text-gray-600">et {money(totalAVenir)} encore à payer</span>}
+              {totalAVenir > 0 && <span className="text-xs text-gray-600">et {money(totalAVenir)} encore à payer ce mois-ci</span>}
             </p>
           )}
         </div>
         {ready && (
-          <div className="flex items-center gap-1 text-sm">
-            <button
-              type="button"
-              disabled={index === months.length - 1}
-              onClick={() => setChosen(months[index + 1])}
-              aria-label="Mois précédent"
-              className="icon-btn disabled:opacity-30"
-            >
-              ‹
-            </button>
-            <span aria-live="polite" className="min-w-32 text-center font-medium capitalize text-gray-900">
-              {periodLabel(month)}
-            </span>
-            <button type="button" disabled={index === 0} onClick={() => setChosen(months[index - 1])} aria-label="Mois suivant" className="icon-btn disabled:opacity-30">
-              ›
-            </button>
-          </div>
+          <PeriodPicker kinds={KINDS} kind={kind} onKindChange={changeKind} periods={periods} period={period} onPeriodChange={setChosen} />
         )}
       </div>
       {!ready && !failed && <div className="mt-4 h-40 animate-pulse rounded-lg bg-gray-100" />}
@@ -129,16 +138,21 @@ export function HousingExpensesCard() {
                 </li>
               ))}
               {fixes.map((tx) => operation(tx, true))}
-              {fixes.length + aVenir.length === 0 && <li className="px-3 text-sm text-gray-600">Aucune ce mois-ci.</li>}
+              {fixes.length + aVenir.length === 0 && <li className="px-3 text-sm text-gray-600">Aucune sur cette période.</li>}
             </Column>
             <Column title="Charges variables" total={money(totalVariables)}>
-              {variables.map((tx) => operation(tx, false))}
-              {variables.length === 0 && <li className="px-3 text-sm text-gray-600">Aucune ce mois-ci.</li>}
+              {variableRows.map(({ row }) => row)}
+              {variableRows.length === 0 && <li className="px-3 text-sm text-gray-600">Aucune sur cette période.</li>}
             </Column>
           </div>
           <p className="mt-4 text-xs text-gray-500">
             Opérations classées « Logement » dans Finance. Fixes : celles qui reviennent chaque mois ; sur fond gris, déjà payées.
           </p>
+          {isIncomplete && (
+            <p className="mt-1 text-xs text-gray-700">
+              Relevés bancaires incomplets sur cette période : les achats d'Ameublement complètent les charges variables, mais des charges fixes manquent.
+            </p>
+          )}
         </>
       )}
     </section>
