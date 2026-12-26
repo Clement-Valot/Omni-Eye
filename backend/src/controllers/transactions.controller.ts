@@ -7,7 +7,7 @@ import { categoriesService } from '../services/categories.service'
 import { notesService } from '../services/notes.service'
 import { AuthenticatedRequest, routeParam } from '../types/express'
 import { transactionsService } from '../services/transactions.service'
-import type { AssignCategoryDto, BudgetOperationsQuery, BudgetQuery, SaveNoteDto, TransactionQuery } from '../types/transaction'
+import type { AssignCategoryDto, BudgetOperationsQuery, BudgetQuery, SaveNoteDto, SpendingQuery, TransactionQuery } from '../types/transaction'
 
 export async function listTransactions(
   req: Request,
@@ -60,6 +60,16 @@ export async function listBudgetOperations(req: Request, res: Response, next: Ne
     const { user } = req as AuthenticatedRequest
     const { periode } = req.query as unknown as BudgetOperationsQuery
     res.json({ data: await budgetService.operations(user.id, parisDay(new Date()), periode) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function listSpending(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    const { from, to } = req.query as unknown as SpendingQuery
+    res.json({ data: await budgetService.spending(user.id, from, to) })
   } catch (err) {
     next(err)
   }

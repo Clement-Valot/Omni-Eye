@@ -27,9 +27,4 @@ export const statsApi = {
     const { data } = await api.get<{ data: BalancePoint[] }>('/api/stats/balances', { params })
     return data.data
   },
-
-  spending: async (params: BalancesParams): Promise<BalancePoint[]> => {
-    const { data } = await api.get<{ data: BalancePoint[] }>('/api/stats/spending', { params })
-    return data.data
-  },
 }

@@ -103,19 +103,16 @@
   background-color: #257de0;
 }
 .spending-key {
-  background-color: #f47230;
+  background-color: #f5c518;
 }
 .wealth-chart .recharts-bar-rectangle path {
-  fill: #f47230;
+  fill: #f5c518;
+}
+.wealth-chart .recharts-surface {
+  cursor: pointer;
 }
 .dark .wealth-key {
   background-color: #338ced;
-}
-.dark .spending-key {
-  background-color: #e76624;
-}
-.dark .wealth-chart .recharts-bar-rectangle path {
-  fill: #e76624;
 }
 
 /* Courbes de projection : trois teintes validées, en clair et en sombre. */

@@ -1,5 +1,5 @@
 // frontend/src/components/charts/series.ts
-import type { BalancePoint, BudgetTracking, TrendPoint } from '@/types'
+import type { BalancePoint, BudgetTracking, SpendingOperation, TrendPoint } from '@/types'
 import { INCOME_COLORS, type SliceColor } from './categoryColors'
 
 export interface SeriesPoint {
@@ -60,22 +60,32 @@ export interface WealthPoint {
   period: string
   wealth: number | null
   spending: number
+  operations: number
+  recurring: number // dont celles qui reviennent chaque mois
 }
 
-// Patrimoine et dépenses réunis par devise, à partir du premier jour connu.
-export function wealthSeries(
-  balances: BalancePoint[],
-  spending: BalancePoint[],
-): Array<{ currency: string; points: WealthPoint[] }> {
-  const spent = new Map(spending.map(({ period, totals }) => [period, totals]))
-  const currencies = [...new Set([...balances, ...spending].flatMap(({ totals }) => Object.keys(totals)))].sort()
+type Spent = Pick<SpendingOperation, 'date' | 'amount' | 'currency' | 'recurrente'>
+
+// Patrimoine et dépenses de chaque jour réunis par devise, à partir du premier jour connu.
+export function wealthSeries(balances: BalancePoint[], spending: Spent[]): Array<{ currency: string; points: WealthPoint[] }> {
+  const currencies = [
+    ...new Set([...balances.flatMap(({ totals }) => Object.keys(totals)), ...spending.map(({ currency }) => currency)]),
+  ].sort()
   return currencies.map((currency) => {
+    const days = new Map<string, Pick<WealthPoint, 'spending' | 'operations' | 'recurring'>>()
+    for (const { date, amount, recurrente } of spending.filter((operation) => operation.currency === currency)) {
+      const day = days.get(date.slice(0, 10)) ?? { spending: 0, operations: 0, recurring: 0 }
+      day.spending -= amount
+      day.operations += 1
+      if (recurrente) day.recurring += 1
+      days.set(date.slice(0, 10), day)
+    }
     const points = balances.map(({ period, totals }) => ({
       period,
       wealth: totals[currency] ?? null,
-      spending: spent.get(period)?.[currency] ?? 0,
+      ...(days.get(period) ?? { spending: 0, operations: 0, recurring: 0 }),
     }))
-    const first = points.findIndex((point) => point.wealth !== null || point.spending > 0)
+    const first = points.findIndex((point) => point.wealth !== null || point.operations > 0)
     return { currency, points: first === -1 ? [] : points.slice(first) }
   })
 }

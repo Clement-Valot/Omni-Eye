@@ -69,10 +69,11 @@ interface TransactionRowProps {
   transaction: Transaction
   categories: string[]
   disabled: boolean
+  recurring?: boolean // revient chaque mois
   onAssign: (assignment: { id: string; category: string | null }) => void
 }
 
-export function TransactionRow({ transaction: tx, categories, disabled, onAssign }: TransactionRowProps) {
+export function TransactionRow({ transaction: tx, categories, disabled, recurring, onAssign }: TransactionRowProps) {
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -82,6 +83,7 @@ export function TransactionRow({ transaction: tx, categories, disabled, onAssign
           </p>
           <p className="truncate text-xs text-gray-500">
             {formatDay(tx.date)} · {tx.account}
+            {recurring && ' · récurrente'}
           </p>
         </div>
         <CategorySelect

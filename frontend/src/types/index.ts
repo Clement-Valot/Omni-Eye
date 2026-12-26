@@ -351,6 +351,11 @@ export interface BudgetOperation extends Transaction {
   cle: string // catégorie, '' à classer, ou source du revenu
 }
 
+// Dépense d'un jour, hors virements internes.
+export interface SpendingOperation extends Transaction {
+  recurrente: boolean // revient chaque mois
+}
+
 export interface RecurringExpense {
   nom: string
   montant: number

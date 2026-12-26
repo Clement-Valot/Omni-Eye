@@ -7,6 +7,7 @@ import {
   BudgetOperationsQuerySchema,
   BudgetQuerySchema,
   SaveNoteSchema,
+  SpendingQuerySchema,
   TransactionQuerySchema,
 } from '../types/transaction'
 import {
@@ -15,6 +16,7 @@ import {
   getRecurring,
   listBudgetOperations,
   listCategories,
+  listSpending,
   listTransactions,
   saveNote,
 } from '../controllers/transactions.controller'
@@ -29,6 +31,7 @@ router.get('/', validate(TransactionQuerySchema, 'query'), listTransactions)
 router.get('/categories', listCategories)
 router.get('/budget', validate(BudgetQuerySchema, 'query'), getBudget)
 router.get('/budget/operations', validate(BudgetOperationsQuerySchema, 'query'), listBudgetOperations)
+router.get('/spending', validate(SpendingQuerySchema, 'query'), listSpending)
 router.get('/recurring', getRecurring)
 router.patch('/:id/category', validate(AssignCategorySchema), assignCategory)
 router.patch('/:id/note', validate(SaveNoteSchema), saveNote)

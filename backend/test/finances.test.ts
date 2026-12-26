@@ -7,7 +7,7 @@ import { maskNumbers } from '../src/agents/finances'
 import { GauthierichePublication } from '../src/agents/registry'
 import { normalizeTransaction } from '../src/lib/enableBanking'
 import { counterparty, INTERNAL_TRANSFER, labelKey, suggestCategories } from '../src/lib/categories'
-import { payday, recurringExpenses } from '../src/lib/recurring'
+import { payday, recurringExpenses, recurringIds } from '../src/lib/recurring'
 import { inPeriod, readCeilings, trackBudget } from '../src/services/budget.service'
 
 describe('suivi du budget', () => {
@@ -119,6 +119,15 @@ describe('dépenses mensuelles', () => {
       ['Operateur', 9, 5, '2027-01-05'],
       ['Operateur', 24, 16, '2027-01-16'],
     ])
+  })
+
+  it('marque toutes les échéances, même celles d\'un abonnement arrêté', () => {
+    const operations = [
+      ...['2026-08-05', '2026-07-05', '2026-06-05'].map((day) => ({ ...op(day, -9, 'Ancien abonnement'), id: day })),
+      { ...op('2026-08-06', -9, 'Boulangerie'), id: 'seule' },
+    ]
+    expect([...recurringIds(operations)]).toEqual(['2026-08-05', '2026-07-05', '2026-06-05'])
+    expect(recurringExpenses([op('2026-12-20', -1, 'Autre'), ...operations], '2026-12-25')).toEqual([])
   })
 
   it('attend le prélèvement du mois et suit les fins de mois', () => {

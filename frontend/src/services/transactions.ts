@@ -1,6 +1,6 @@
 // frontend/src/services/transactions.ts
 import { api } from './api'
-import type { ApiResponse, BudgetOperation, BudgetTracking, RecurringCalendar, Transaction } from '@/types'
+import type { ApiResponse, BudgetOperation, BudgetTracking, RecurringCalendar, SpendingOperation, Transaction } from '@/types'
 
 export interface TransactionsQuery {
   from?: string
@@ -37,6 +37,11 @@ export const transactionsApi = {
 
   budgetOperations: async (periode: string): Promise<BudgetOperation[]> => {
     const { data } = await api.get<{ data: BudgetOperation[] }>('/api/transactions/budget/operations', { params: { periode } })
+    return data.data
+  },
+
+  spending: async (from: string, to: string): Promise<SpendingOperation[]> => {
+    const { data } = await api.get<{ data: SpendingOperation[] }>('/api/transactions/spending', { params: { from, to } })
     return data.data
   },
 

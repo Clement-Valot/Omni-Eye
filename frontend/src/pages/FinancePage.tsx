@@ -85,9 +85,9 @@ export function FinancePage() {
         }
       />
 
-      <PortfolioCard />
-
       <BudgetCard />
+
+      <PortfolioCard />
 
       <GauthiericheCard />
 

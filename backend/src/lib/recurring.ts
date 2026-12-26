@@ -54,13 +54,10 @@ function nextDate(last: Operation, jour: number, latest: number, today: string):
   return iso(dateIn(month, jour))
 }
 
-// `operations` de la plus récente à la plus ancienne.
-export function recurringExpenses(operations: Operation[], today: string): RecurringExpense[] {
-  const latest = new Map<string, number>()
+// Prélèvements mensuels, abonnements arrêtés compris. `operations` de la plus récente à la plus ancienne.
+function monthlyExpenses(operations: Operation[]): Array<{ cluster: Operation[]; jour: number }> {
   const groups = new Map<string, Operation[][]>()
   for (const operation of operations) {
-    const account = operation.externalAccountId
-    if (!latest.has(account)) latest.set(account, operation.date.getTime())
     const key = labelKey(operation.description)
     if (!key || operation.amount >= 0 || operation.category === INTERNAL_TRANSFER) continue
     const id = `${operation.currency}|${key}`
@@ -71,13 +68,27 @@ export function recurringExpenses(operations: Operation[], today: string): Recur
     groups.set(id, clusters)
   }
 
-  const found: RecurringExpense[] = []
-  for (const cluster of [...groups.values()].flat()) {
+  return [...groups.values()].flat().flatMap((cluster) => {
     const months = new Set(cluster.map(({ date }) => monthIndex(date)))
-    if (months.size < 2 || months.size !== cluster.length) continue
+    if (months.size < 2 || months.size !== cluster.length) return []
     const jour = usualDay(cluster.map(({ date }) => date))
-    if (jour === null) continue
+    return jour === null ? [] : [{ cluster, jour }]
+  })
+}
 
+export function recurringIds(operations: Operation[]): Set<string> {
+  return new Set(monthlyExpenses(operations).flatMap(({ cluster }) => cluster.map(({ id }) => id)))
+}
+
+// `operations` de la plus récente à la plus ancienne.
+export function recurringExpenses(operations: Operation[], today: string): RecurringExpense[] {
+  const latest = new Map<string, number>()
+  for (const { externalAccountId, date } of operations) {
+    if (!latest.has(externalAccountId)) latest.set(externalAccountId, date.getTime())
+  }
+
+  const found: RecurringExpense[] = []
+  for (const { cluster, jour } of monthlyExpenses(operations)) {
     const [last] = cluster
     const prochaine = nextDate(last, jour, latest.get(last.externalAccountId)!, today)
     if (!prochaine) continue

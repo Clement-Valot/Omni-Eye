@@ -1,9 +1,30 @@
 // frontend/src/components/charts/PortfolioChart.tsx
 import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
-import type { PortfolioPoint } from '@/types'
+import type { PortfolioPoint, PortfolioReturns } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCompact, formatCurrency } from '@/utils/format'
-import { gainOf } from '@/utils/portfolio'
+import { gainOf, yearMarks, type YearMark } from '@/utils/portfolio'
+
+const percent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
+
+export const formatRate = (value: number): string => percent.format(value / 100)
+
+const markColor = (taux: number): string => (taux > 0 ? 'text-green-700 dark:text-green-400' : 'text-red-600')
+
+// Au-dessus de la courbe, à gauche du trait. L'année en cours est une ligne plus
+// bas : en janvier, son trait touche celui de décembre.
+function MarkLabel({ viewBox, mark }: { viewBox?: { x?: number; y?: number }; mark: YearMark }) {
+  return (
+    <text
+      x={(viewBox?.x ?? 0) - 4}
+      y={(viewBox?.y ?? 0) - (mark.enCours ? 6 : 22)}
+      textAnchor="end"
+      className={`fill-current text-xs font-semibold ${markColor(mark.taux)}`}
+    >
+      {mark.annee} : {formatRate(mark.taux)}
+    </text>
+  )
+}
 
 function PortfolioTooltip({ active, payload, invested }: TooltipProps<number, string> & { invested: number }) {
   const point = payload?.[0]?.payload as PortfolioPoint | undefined
@@ -20,11 +41,17 @@ function PortfolioTooltip({ active, payload, invested }: TooltipProps<number, st
   )
 }
 
-export function PortfolioChart({ data, invested }: { data: PortfolioPoint[]; invested: number }) {
+interface PortfolioChartProps {
+  data: PortfolioPoint[]
+  invested: number
+  annees: PortfolioReturns['annees']
+}
+
+export function PortfolioChart({ data, invested, annees }: PortfolioChartProps) {
   return (
     <div className="trend-chart h-64 sm:h-80">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <LineChart data={data} margin={{ top: 40, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
           <XAxis
             dataKey="semaine"
@@ -36,6 +63,17 @@ export function PortfolioChart({ data, invested }: { data: PortfolioPoint[]; inv
           <YAxis width={48} tickLine={false} axisLine={false} tickCount={5} domain={[0, 'auto']} tickFormatter={formatCompact} />
           <Tooltip isAnimationActive={false} cursor={{ className: 'trend-crosshair' }} content={<PortfolioTooltip invested={invested} />} />
           <ReferenceLine y={invested} strokeWidth={2} strokeDasharray="6 4" style={{ stroke: 'rgb(var(--c-gray-500))' }} />
+          {yearMarks(data, annees).map((mark) => (
+            <ReferenceLine
+              key={mark.annee}
+              x={mark.semaine}
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeDasharray="4 4"
+              className={markColor(mark.taux)}
+              label={<MarkLabel mark={mark} />}
+            />
+          ))}
           <Line
             dataKey="valeur"
             type="linear"

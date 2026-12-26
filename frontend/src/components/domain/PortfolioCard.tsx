@@ -2,14 +2,13 @@
 //
 // Encadré « Bourse » : actions détenues, cours, plus-value et valeur sur trois ans.
 import { useState } from 'react'
-import { formatRate, PerformanceBars } from '@/components/charts/PerformanceBars'
-import { PortfolioChart } from '@/components/charts/PortfolioChart'
+import { formatRate, PortfolioChart } from '@/components/charts/PortfolioChart'
 import { Modal } from '@/components/ui/Modal'
 import { usePortfolio } from '@/hooks/usePortfolio'
-import type { Portfolio, PortfolioLine, PortfolioReturns, SellThreshold } from '@/types'
+import type { Portfolio, PortfolioLine, PortfolioPoint, PortfolioReturns, SellThreshold } from '@/types'
 import { formatDay } from '@/utils/date'
 import { formatCurrency } from '@/utils/format'
-import { byPlacement, gainOf, isReached, totalGain, type Gain } from '@/utils/portfolio'
+import { byPlacement, gainOf, isReached, totalGain, yearMarks, type Gain } from '@/utils/portfolio'
 import { PortfolioEditor } from './PortfolioEditor'
 
 const shares = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
@@ -57,22 +56,22 @@ function Threshold({ threshold, line }: { threshold: SellThreshold; line: Portfo
   )
 }
 
-function Returns({ returns }: { returns: PortfolioReturns }) {
+// Ce que la courbe ne peut pas montrer : moyenne, années antérieures et limites du calcul.
+function Returns({ returns, history }: { returns: PortfolioReturns; history: PortfolioPoint[] }) {
   const { annees, moyen, sansDate } = returns
   if (annees.length === 0) return null
+  const shown = new Set(yearMarks(history, annees).map(({ annee }) => annee))
+  const others = annees.filter(({ annee }) => !shown.has(annee))
   return (
-    <section className="mt-6">
-      <h3 className="text-sm font-medium text-gray-700">Taux de rendement interne par année</h3>
-      {moyen !== null && <p className="mt-1 text-lg font-bold text-gray-900">{formatRate(moyen)} par an depuis tes achats</p>}
-      <div className="mt-2">
-        <PerformanceBars annees={annees} />
-      </div>
-      <p className="mt-2 text-xs text-gray-500">
-        Dividendes bruts compris, hors frais et impôts.
+    <div className="mt-2 text-xs text-gray-500">
+      {moyen !== null && <p className="text-sm font-semibold text-gray-900">{formatRate(moyen)} par an depuis tes achats</p>}
+      {others.length > 0 && <p>Avant la courbe : {others.map(({ annee, taux }) => `${annee} : ${formatRate(taux)}`).join(', ')}.</p>}
+      <p>
+        Traits verticaux : taux de rendement interne de chaque année, dividendes bruts compris, hors frais et impôts.
         {sansDate > 0 &&
           ` ${sansDate} ligne${sansDate > 1 ? 's' : ''} sans date d'achat, supposée${sansDate > 1 ? 's' : ''} détenue${sansDate > 1 ? 's' : ''} depuis trois ans : ajoute les dates dans « Modifier mes actions » pour obtenir ton rendement réel.`}
       </p>
-    </section>
+    </div>
   )
 }
 
@@ -182,16 +181,16 @@ function PortfolioContent({ portfolio }: { portfolio: Portfolio }) {
           </div>
           <div
             role="img"
-            aria-label={`Valeur des actions sur trois ans : de ${euros(historique[0].valeur)} à ${euros(historique[historique.length - 1].valeur)}`}
+            aria-label={`Valeur des actions sur trois ans : de ${euros(historique[0].valeur)} à ${euros(historique[historique.length - 1].valeur)}. Taux de rendement interne : ${rendement.annees.map(({ annee, taux }) => `${annee}, ${formatRate(taux)}`).join(' ; ')}`}
           >
-            <PortfolioChart data={historique} invested={total.achat} />
+            <PortfolioChart data={historique} invested={total.achat} annees={rendement.annees} />
           </div>
           <p className="mt-2 text-xs text-gray-500">
             Valeur qu'auraient eue tes actions d'aujourd'hui à chaque date, sans tenir compte des dates d'achat ni des dividendes.
           </p>
         </div>
       )}
-      <Returns returns={rendement} />
+      <Returns returns={rendement} history={historique} />
       {reached.length > 0 && <p className="mt-4 text-sm font-medium text-red-600">Seuil de vente atteint : {reached.join(', ')}</p>}
       <details className="mt-5 text-sm">
         <summary className="cursor-pointer font-medium text-gray-700">Mes actions ({lignes.length})</summary>
