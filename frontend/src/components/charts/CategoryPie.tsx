@@ -10,7 +10,7 @@ import type { Slice } from './series'
 
 const MAX_SIZE = 620
 const CHAR_WIDTH = 7.6 // majorant pour du texte de 13 px semi-gras
-const LABEL_HEIGHT = 36
+const LINE_HEIGHT = 18
 
 export function SliceKey({ color }: { color: SliceColor }) {
   return <span aria-hidden className="h-3 w-3 shrink-0 rounded-sm" style={{ background: color.fill }} />
@@ -23,7 +23,7 @@ const percent = (value: number, total: number): string => {
 
 export interface PieSlice extends Slice {
   note?: string // précision affichée avec le détail
-  count?: string // écrit dans la part à la place du pourcentage
+  count?: string // écrit dans la part, sous le montant, à la place du pourcentage
 }
 
 interface CategoryPieProps {
@@ -59,15 +59,17 @@ export function CategoryPie({ slices, currency, selected, onSelect, hint = 'Touc
         {size > 0 && (
           <svg width={size} height={size} viewBox={`${-size / 2} ${-size / 2} ${size} ${size}`} className="block">
             {slices.map(({ name, value, color, count }, index) => {
-              const amount = `${formatWholeCurrency(value, currency)} · ${count ?? percent(value, total)}`
-              const spot = labelSpot(sectors[index], radius, Math.max(name.length, amount.length) * CHAR_WIDTH, LABEL_HEIGHT)
+              const amount = formatWholeCurrency(value, currency)
+              const lines = count ? [name, amount, count] : [name, `${amount} · ${percent(value, total)}`]
+              const width = Math.max(...lines.map(({ length }) => length)) * CHAR_WIDTH
+              const spot = labelSpot(sectors[index], radius, width, lines.length * LINE_HEIGHT)
               return (
                 <g
                   key={name}
                   role="button"
                   tabIndex={0}
                   aria-pressed={selected === name}
-                  aria-label={`${name} : ${amount}`}
+                  aria-label={`${name} : ${lines.slice(1).join(' · ')}`}
                   className={`pie-slice ${selected !== null && selected !== name ? 'opacity-40' : ''}`}
                   onClick={() => toggle(name)}
                   onKeyDown={(event) => {
@@ -79,12 +81,11 @@ export function CategoryPie({ slices, currency, selected, onSelect, hint = 'Touc
                   <path d={sectorPath(sectors[index], radius)} style={{ fill: color.fill }} />
                   {spot && (
                     <text x={spot[0]} y={spot[1]} textAnchor="middle" style={{ fill: color.ink, stroke: color.fill }}>
-                      <tspan x={spot[0]} dy="-0.25em" className="font-semibold">
-                        {name}
-                      </tspan>
-                      <tspan x={spot[0]} dy="1.3em">
-                        {amount}
-                      </tspan>
+                      {lines.map((line, row) => (
+                        <tspan key={row} x={spot[0]} dy={row === 0 ? `${1.05 - lines.length * 0.65}em` : '1.3em'} className={row === 0 ? 'font-semibold' : undefined}>
+                          {line}
+                        </tspan>
+                      ))}
                     </text>
                   )}
                 </g>

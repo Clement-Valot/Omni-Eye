@@ -39,6 +39,8 @@ function PurchaseTooltip({ active, payload, days }: TooltipProps<number, string>
   )
 }
 
+// Occupe deux tiers d'une grille de trois colonnes, à la hauteur de sa voisine ;
+// le détail d'un jour s'ouvre dessous, sur toute la largeur.
 interface PurchaseTrendsProps {
   items: Furnishing[]
   renderItems: (items: Furnishing[]) => ReactNode
@@ -53,49 +55,52 @@ export function PurchaseTrends({ items, renderItems }: PurchaseTrendsProps) {
   const shown = selected === UNDATED ? undated : items.filter(({ date }) => selected !== null && date === selected)
 
   return (
-    <div className="min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-medium text-gray-700">Montant dépensé au cours du temps</h4>
-        <RangeSelector value={range} onChange={setRange} ranges={RANGES} />
-      </div>
-      {data.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-600">Aucun achat daté pour l'instant.</p>
-      ) : (
-        <div className="mt-4">
-          <div className="mb-1 flex justify-between gap-3 text-xs text-gray-600">
-            <span className="flex items-center gap-1.5">
-              <span aria-hidden className="wealth-key h-0.5 w-3 rounded-full" />
-              Total dépensé (€)
-            </span>
-            <span className="flex items-center gap-1.5">
-              Achats du jour (€)
-              <span aria-hidden className="spending-key h-3 w-3 rounded-sm" />
-            </span>
-          </div>
-          <div role="img" aria-label="Montant dépensé au cours du temps : le détail de chaque achat est dans la liste par catégorie">
-            <CurveAndDayBars
-              data={data}
-              curveKey="cumulative"
-              barKey="spending"
-              selected={selected === UNDATED ? null : selected}
-              onSelect={(day) => setSelected(nearestPurchaseDay(data, day)?.period ?? day)}
-              tooltip={<PurchaseTooltip days={data} />}
-            />
-          </div>
+    <>
+      <div className="flex min-w-0 flex-col lg:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 lg:min-h-10">
+          <h4 className="text-sm font-medium text-gray-700">Montant dépensé au cours du temps</h4>
+          <RangeSelector value={range} onChange={setRange} ranges={RANGES} />
         </div>
-      )}
-      {undated.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={selected === UNDATED}
-          onClick={() => setSelected(selected === UNDATED ? null : UNDATED)}
-          className="mt-2 min-h-8 text-left text-xs text-gray-600 underline decoration-gray-300 underline-offset-2 hover:text-gray-900"
-        >
-          {purchaseCount(undated.length)} sans date ({formatEuros(totalPaid(undated))}), absents de la courbe
-        </button>
-      )}
+        {data.length === 0 ? (
+          <p className="mt-4 text-sm text-gray-600">Aucun achat daté pour l'instant.</p>
+        ) : (
+          <div className="mt-4 flex flex-1 flex-col">
+            <div className="mb-1 flex justify-between gap-3 text-xs text-gray-600">
+              <span className="flex items-center gap-1.5">
+                <span aria-hidden className="wealth-key h-0.5 w-3 rounded-full" />
+                Total dépensé (€)
+              </span>
+              <span className="flex items-center gap-1.5">
+                Achats du jour (€)
+                <span aria-hidden className="spending-key h-3 w-3 rounded-sm" />
+              </span>
+            </div>
+            <div className="relative h-64 lg:h-auto lg:flex-1" role="img" aria-label="Montant dépensé au cours du temps : le détail de chaque achat est dans la liste par catégorie">
+              <CurveAndDayBars
+                data={data}
+                curveKey="cumulative"
+                barKey="spending"
+                selected={selected === UNDATED ? null : selected}
+                onSelect={(day) => setSelected(nearestPurchaseDay(data, day)?.period ?? day)}
+                className="absolute inset-0"
+                tooltip={<PurchaseTooltip days={data} />}
+              />
+            </div>
+          </div>
+        )}
+        {undated.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={selected === UNDATED}
+            onClick={() => setSelected(selected === UNDATED ? null : UNDATED)}
+            className="mt-3 min-h-11 self-start text-left text-xs text-gray-600 underline decoration-gray-300 underline-offset-2 hover:text-gray-900"
+          >
+            {purchaseCount(undated.length)} sans date ({formatEuros(totalPaid(undated))}), absents de la courbe
+          </button>
+        )}
+      </div>
       {selected !== null && (selected !== UNDATED || shown.length > 0) && (
-        <section aria-label={selected === UNDATED ? 'Achats sans date' : `Achats du ${longDay(selected)}`} className="mt-3 border-t border-gray-200 pt-3">
+        <section aria-label={selected === UNDATED ? 'Achats sans date' : `Achats du ${longDay(selected)}`} className="border-t border-gray-200 pt-3 lg:col-span-3">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h5 className="text-sm font-medium text-gray-700">{selected === UNDATED ? 'Achats sans date' : `Achats du ${longDay(selected)}`}</h5>
@@ -110,6 +115,6 @@ export function PurchaseTrends({ items, renderItems }: PurchaseTrendsProps) {
           <div className="scrollbar-thin max-h-80 overflow-y-auto pr-2">{renderItems(shown)}</div>
         </section>
       )}
-    </div>
+    </>
   )
 }

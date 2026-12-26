@@ -149,10 +149,10 @@ export function FurnishingsCard() {
             </button>
           </div>
           {bought.length > 0 && (
-            <div className="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-3">
               <div className="min-w-0">
-                <h4 className="text-sm font-medium text-gray-700">Dépensé par catégorie</h4>
-                <div className="mx-auto mt-4 max-w-md">
+                <h4 className="flex items-center text-sm font-medium text-gray-700 lg:min-h-10">Dépensé par catégorie</h4>
+                <div className="mx-auto mt-4 max-w-sm">
                   <CategoryPie slices={slices} currency="EUR" selected={openType} onSelect={setOpenType} hint="Touche une part pour voir ses achats." />
                 </div>
               </div>

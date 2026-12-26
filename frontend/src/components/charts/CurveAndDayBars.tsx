@@ -25,13 +25,14 @@ interface CurveAndDayBarsProps<T extends { period: string }> {
   selected: string | null
   onSelect: (day: string) => void
   tooltip: ReactElement
+  className?: string // hauteur
 }
 
-export function CurveAndDayBars<T extends { period: string }>({ data, curveKey, barKey, selected, onSelect, tooltip }: CurveAndDayBarsProps<T>) {
+export function CurveAndDayBars<T extends { period: string }>({ data, curveKey, barKey, selected, onSelect, tooltip, className = 'h-64 sm:h-80' }: CurveAndDayBarsProps<T>) {
   const formatTick = (period: string): string =>
     data.length > YEAR_DAYS ? formatDay(period, { month: 'short', year: '2-digit' }) : formatPeriodTick(period, 'day')
   return (
-    <div className="trend-chart wealth-chart h-64 sm:h-80">
+    <div className={`trend-chart wealth-chart ${className}`}>
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart
           data={data}
