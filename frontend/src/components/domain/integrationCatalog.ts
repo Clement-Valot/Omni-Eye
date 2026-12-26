@@ -123,6 +123,19 @@ export const INTEGRATIONS: IntegrationInfo[] = [
     needsApproval: true,
   },
   {
+    provider: 'notion',
+    name: 'Notion',
+    accents: ['APARTMENT'],
+    imports: 'Travaux et achats de ta page Appartement, en lecture seule',
+    help: "Crée une connexion « Omni Eye » avec un jeton d'accès (API token) et ne lui laisse que la lecture du contenu. Dans son onglet « Content access », ajoute ta page Appartement. Copie ici le jeton, puis l'adresse de la page.",
+    helpUrl: 'https://app.notion.com/developers/connections',
+    helpLabel: 'Créer la connexion Notion',
+    fields: [
+      { name: 'token', label: "Jeton d'accès", secret: true },
+      { name: 'page', label: 'Adresse de la page', placeholder: 'https://app.notion.com/p/…', secret: false },
+    ],
+  },
+  {
     provider: 'steam',
     name: 'Steam',
     accents: ['LEISURE'],

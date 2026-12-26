@@ -166,6 +166,7 @@ export type IntegrationProvider =
   | 'google_calendar'
   | 'home_connect'
   | 'linky'
+  | 'notion'
   | 'smart_life'
   | 'steam'
   | 'apple_health'
@@ -200,6 +201,35 @@ export interface DeviceAuthorization {
   userCode: string
   verificationUrl: string
   expiresInSeconds: number
+}
+
+// Listes à cocher d'une page Notion.
+export interface TodoItem {
+  id: string
+  texte: string
+  liens: string[]
+  fait: boolean
+  enfants: TodoItem[]
+}
+
+export interface TodoList {
+  url: string
+  items: TodoItem[]
+}
+
+export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee'
+
+export interface ChoreInput {
+  nom: string
+  nombre: number // « toutes les 2 semaines » : nombre 2, unité semaine
+  unite: ChoreUnit
+  derniere: string | null // null : jamais faite
+}
+
+export interface Chore extends ChoreInput {
+  id: string
+  prochaine: string | null
+  aFaire: boolean
 }
 
 // Films et séries de TV Time. Sans `date` : vu avant la reprise de l'historique
@@ -354,6 +384,7 @@ export interface BudgetOperation extends Transaction {
 // Dépense d'un jour, hors virements internes.
 export interface SpendingOperation extends Transaction {
   recurrente: boolean // revient chaque mois
+  nom: string // autre partie, lisible
 }
 
 export interface RecurringExpense {

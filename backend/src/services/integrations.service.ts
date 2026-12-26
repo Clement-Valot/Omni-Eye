@@ -17,6 +17,7 @@ import {
 import { visitedBookmarks, type VisitedBookmark } from '../integrations/chromeBookmarks'
 import { downloadCalendars } from '../integrations/googleCalendar'
 import { fetchSitePreview, type SitePreview } from '../integrations/sitePreview'
+import { pageIdOf, readTodo, type TodoItem } from '../integrations/notion'
 import type { DeviceAuthorization, ExternalEntry } from '../integrations/types'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { appError } from '../lib/errors'
@@ -24,8 +25,10 @@ import { db } from '../lib/prisma'
 import type { AppError } from '../middleware/errorHandler'
 import { METRICS_SCHEMAS } from '../types/metrics'
 import { AGENT_PROVIDER_PREFIX } from './agents.service'
+import { CHORES_PROVIDER } from './chores.service'
 import { INVESTMENTS_PROVIDER } from './investments.service'
 import { NOTES_PROVIDER } from './notes.service'
+import { PUSH_PROVIDER } from './notifications.service'
 import { PORTFOLIO_PROVIDERS } from './portfolio.service'
 
 const DAY_MS = 86_400_000
@@ -48,6 +51,12 @@ export interface Agenda {
   connected: boolean
   // Un export iCal complet par agenda, analysé par le navigateur.
   calendars: string[]
+}
+
+// Listes à cocher de la page Notion de l'appartement.
+export interface TodoList {
+  url: string
+  items: TodoItem[]
 }
 
 export interface SyncResult {
@@ -175,7 +184,7 @@ export const integrationsService = {
     return db().integration.findMany({
       where: {
         userId,
-        provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER, INVESTMENTS_PROVIDER] },
+        provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER, INVESTMENTS_PROVIDER, CHORES_PROVIDER, PUSH_PROVIDER] },
         NOT: { provider: { startsWith: AGENT_PROVIDER_PREFIX } },
       },
       select: PUBLIC_FIELDS,
@@ -332,6 +341,18 @@ export const integrationsService = {
     if (!integration) return { connected: false, calendars: [] }
     const credentials = await decryptJson(integration.encryptedCredentials, credentialsContext(userId, provider))
     return { connected: true, calendars: await downloadCalendars(credentials) }
+  },
+
+  // Relue en direct, comme les agendas. null : Notion pas encore connecté.
+  async todoList(userId: string): Promise<TodoList | null> {
+    const provider: PullProvider = 'notion'
+    const integration = await db().integration.findUnique({
+      where: { userId_provider: { userId, provider } },
+    })
+    if (!integration) return null
+    const credentials = await decryptJson(integration.encryptedCredentials, credentialsContext(userId, provider))
+    const { page } = credentials as { page: string }
+    return { url: `https://www.notion.so/${pageIdOf(page)}`, items: await readTodo(credentials) }
   },
 
   // Efface la clé et le curseur ; les entrées déjà importées restent. Un

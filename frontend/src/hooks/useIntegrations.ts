@@ -35,6 +35,11 @@ export function useWatchLibrary() {
   return useQuery({ queryKey: [...integrationsKey, 'watch-library'], queryFn: integrationsApi.watchLibrary })
 }
 
+// null : Notion pas encore connecté.
+export function useTodoList() {
+  return useQuery({ queryKey: [...integrationsKey, 'todo'], queryFn: integrationsApi.todoList, staleTime: 60_000 })
+}
+
 export function useConnectIntegration() {
   const queryClient = useQueryClient()
   return useMutation({

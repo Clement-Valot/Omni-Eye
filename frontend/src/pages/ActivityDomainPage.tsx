@@ -15,7 +15,7 @@ import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTr
 const euro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 
 // Temps passé pour tous les domaines « activité », plus une courbe pour le
-// champ propre au domaine (note moyenne des loisirs, dépenses appartement).
+// champ propre au domaine (note moyenne des loisirs).
 export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] {
   const definitions: TrendDefinition[] = [
     {
@@ -53,54 +53,6 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
       imported('messages', 'Messages Discord', formatNumber),
       imported('cost', 'Achats Amazon', (v) => formatCurrency(v, 'EUR')),
     )
-  } else if (config.extra === 'cost') {
-    definitions.push({
-      domain: config.domain,
-      title: (unit) => `Dépenses par ${unit}`,
-      spec: { kind: 'sum', metric: 'cost' },
-      kind: 'bar',
-      seriesLabel: 'Dépenses',
-      formatValue: (v) => formatCurrency(v, 'EUR'),
-    })
-    definitions.push({
-      domain: config.domain,
-      title: (unit) => `Électricité par ${unit}`,
-      spec: { kind: 'sum', metric: 'energyKwh' },
-      kind: 'bar',
-      seriesLabel: 'Électricité',
-      formatValue: (v) => `${formatNumber(v)} kWh`,
-    })
-    definitions.push(
-      {
-        domain: config.domain,
-        title: (unit) => `Température moyenne par ${unit}`,
-        spec: { kind: 'avg', metric: 'temperatureC' },
-        kind: 'line',
-        seriesLabel: 'Température',
-        formatValue: (v) => `${formatNumber(v)} °C`,
-        yDomain: ['auto', 'auto'],
-        optional: true,
-      },
-      {
-        domain: config.domain,
-        title: (unit) => `Humidité moyenne par ${unit}`,
-        spec: { kind: 'avg', metric: 'humidityPct' },
-        kind: 'line',
-        seriesLabel: 'Humidité',
-        formatValue: (v) => `${formatNumber(v)} %`,
-        yDomain: ['auto', 'auto'],
-        optional: true,
-      },
-      {
-        domain: config.domain,
-        title: (unit) => `Cycles de lave-vaisselle par ${unit}`,
-        spec: { kind: 'sum', metric: 'cycles' },
-        kind: 'bar',
-        seriesLabel: 'Cycles',
-        formatValue: formatNumber,
-        optional: true,
-      },
-    )
   } else {
     definitions.push({
       domain: config.domain,
@@ -114,12 +66,13 @@ export function activityTrends(config: ActivityDomainConfig): TrendDefinition[] 
   return definitions
 }
 
-// Liste réutilisée telle quelle par la page Développement (fusionnée avec Lecture).
-export function ActivityEntryList({ config }: { config: ActivityDomainConfig }) {
+// Liste réutilisée par les pages Développement (fusionnée avec Lecture) et Appartement.
+export function ActivityEntryList({ config, hideWhenEmpty }: { config: ActivityDomainConfig; hideWhenEmpty?: boolean }) {
   // Un relevé par jour noierait le reste : ces sources ne sont que dans les courbes.
   const { data, isLoading, isError } = useEntries({ domain: config.domain, limit: 50, excludeSource: QUIET_SOURCES.join(',') })
   const deleteEntry = useDeleteEntry()
   const [editing, setEditing] = useState<Entry | null>(null)
+  if (hideWhenEmpty && data?.data.length === 0) return null
 
   return (
     <>

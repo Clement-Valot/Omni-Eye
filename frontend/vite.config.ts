@@ -37,6 +37,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Notifications push : public/push-sw.js.
+        importScripts: ['/push-sw.js'],
+        globIgnores: ['push-sw.js'],
         cleanupOutdatedCaches: true,
         // Navigation hors ligne → index.html, sauf l'API (callback bancaire
         // compris, qui doit toujours atteindre le Worker).

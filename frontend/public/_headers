@@ -19,6 +19,8 @@
 # déployée resterait invisible jusqu'à expiration du cache HTTP.
 /sw.js
   Cache-Control: no-cache
+/push-sw.js
+  Cache-Control: no-cache
 /registerSW.js
   Cache-Control: no-cache
 /manifest.webmanifest

@@ -9,6 +9,7 @@ import type {
   Integration,
   IntegrationProvider,
   IntegrationSyncResult,
+  TodoList,
   WatchLibrary,
 } from '@/types'
 
@@ -40,6 +41,11 @@ export const integrationsApi = {
 
   agenda: async (): Promise<AgendaFeed> => {
     const { data } = await api.get<{ data: AgendaFeed }>('/api/integrations/google_calendar/events')
+    return data.data
+  },
+
+  todoList: async (): Promise<TodoList | null> => {
+    const { data } = await api.get<{ data: TodoList | null }>('/api/integrations/notion/todo')
     return data.data
   },
 
