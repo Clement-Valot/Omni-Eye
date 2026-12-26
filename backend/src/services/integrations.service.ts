@@ -24,6 +24,7 @@ import { db } from '../lib/prisma'
 import type { AppError } from '../middleware/errorHandler'
 import { METRICS_SCHEMAS } from '../types/metrics'
 import { AGENT_PROVIDER_PREFIX } from './agents.service'
+import { NOTES_PROVIDER } from './notes.service'
 import { PORTFOLIO_PROVIDERS } from './portfolio.service'
 
 const DAY_MS = 86_400_000
@@ -173,7 +174,7 @@ export const integrationsService = {
     return db().integration.findMany({
       where: {
         userId,
-        provider: { notIn: PORTFOLIO_PROVIDERS },
+        provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER] },
         NOT: { provider: { startsWith: AGENT_PROVIDER_PREFIX } },
       },
       select: PUBLIC_FIELDS,

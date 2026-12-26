@@ -25,6 +25,26 @@ export function useBudget(periode?: string) {
   })
 }
 
+// Opérations derrière les camemberts, lues quand une part est ouverte.
+export function useBudgetOperations(periode: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...transactionsKey, 'budget-operations', periode],
+    queryFn: () => transactionsApi.budgetOperations(periode),
+    enabled,
+  })
+}
+
+export function useSaveNote() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, note }: { id: string; note: string | null }) => transactionsApi.saveNote(id, note),
+    onSuccess: () =>
+      Promise.all(
+        ['list', 'budget-operations'].map((name) => queryClient.invalidateQueries({ queryKey: [...transactionsKey, name] })),
+      ),
+  })
+}
+
 export function useRecurring() {
   return useQuery({ queryKey: [...transactionsKey, 'recurring'], queryFn: transactionsApi.recurring })
 }

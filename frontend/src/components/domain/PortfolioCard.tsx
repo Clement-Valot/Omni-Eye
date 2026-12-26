@@ -2,18 +2,22 @@
 //
 // Encadré « Bourse » : actions détenues, cours, plus-value et valeur sur trois ans.
 import { useState } from 'react'
+import { formatRate, PerformanceBars } from '@/components/charts/PerformanceBars'
 import { PortfolioChart } from '@/components/charts/PortfolioChart'
 import { Modal } from '@/components/ui/Modal'
 import { usePortfolio } from '@/hooks/usePortfolio'
-import type { Portfolio, PortfolioLine } from '@/types'
+import type { Portfolio, PortfolioLine, PortfolioReturns, SellThreshold } from '@/types'
+import { formatDay } from '@/utils/date'
 import { formatCurrency } from '@/utils/format'
-import { byPlacement, gainOf, totalGain, type Gain } from '@/utils/portfolio'
+import { byPlacement, gainOf, isReached, totalGain, type Gain } from '@/utils/portfolio'
 import { PortfolioEditor } from './PortfolioEditor'
 
 const shares = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
 const signedPercent = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero' })
 const signedEuros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', signDisplay: 'exceptZero' })
 const quoteTime = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+
+const rate = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 })
 
 const euros = (value: number): string => formatCurrency(value, 'EUR')
 
@@ -25,8 +29,55 @@ function GainText({ gain }: { gain: Gain }) {
   )
 }
 
+function Threshold({ threshold, line }: { threshold: SellThreshold; line: PortfolioLine }) {
+  const { sens, prix, justification, sources, publieLe } = threshold
+  const reached = isReached(threshold, line.cours)
+  const gain = gainOf(line.nombre * line.prixAchat, line.nombre * prix)
+  return (
+    <details>
+      <summary className={`cursor-pointer ${reached ? 'font-semibold text-red-600' : ''}`}>
+        {reached && 'Seuil atteint. '}
+        Seuil de vente : {sens === 'baisse' ? 'sous' : 'à partir de'} {euros(prix)}, soit <GainText gain={gain} />
+      </summary>
+      <div className="mt-1.5 space-y-1.5 pl-4">
+        <p className="whitespace-pre-line break-words text-gray-700">{justification}</p>
+        <p>
+          Seuil de Gauthiériche du {formatDay(publieLe, { day: 'numeric', month: 'long', year: 'numeric' })}. Sources :{' '}
+          {sources.map(({ titre, url }, index) => (
+            <span key={url}>
+              {index > 0 && ', '}
+              <a href={url} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
+                {titre}
+              </a>
+            </span>
+          ))}
+        </p>
+      </div>
+    </details>
+  )
+}
+
+function Returns({ returns }: { returns: PortfolioReturns }) {
+  const { annees, moyen, sansDate } = returns
+  if (annees.length === 0) return null
+  return (
+    <section className="mt-6">
+      <h3 className="text-sm font-medium text-gray-700">Taux de rendement interne par année</h3>
+      {moyen !== null && <p className="mt-1 text-lg font-bold text-gray-900">{formatRate(moyen)} par an depuis tes achats</p>}
+      <div className="mt-2">
+        <PerformanceBars annees={annees} />
+      </div>
+      <p className="mt-2 text-xs text-gray-500">
+        Dividendes bruts compris, hors frais et impôts.
+        {sansDate > 0 &&
+          ` ${sansDate} ligne${sansDate > 1 ? 's' : ''} sans date d'achat, supposée${sansDate > 1 ? 's' : ''} détenue${sansDate > 1 ? 's' : ''} depuis trois ans : ajoute les dates dans « Modifier mes actions » pour obtenir ton rendement réel.`}
+      </p>
+    </section>
+  )
+}
+
 function Line({ line }: { line: PortfolioLine }) {
-  const { valeur, nombre, prixAchat, cours } = line
+  const { valeur, nombre, prixAchat, cours, dividende, seuil } = line
   const gain = cours === null ? null : gainOf(nombre * prixAchat, nombre * cours)
   return (
     <li className="grid grid-cols-2 gap-x-3 gap-y-0.5 py-2.5 text-sm md:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.5fr)] md:items-center">
@@ -46,13 +97,23 @@ function Line({ line }: { line: PortfolioLine }) {
         {cours === null ? '—' : euros(cours)}
       </span>
       <span className="col-span-2 text-right md:order-5 md:col-span-1">{gain ? <GainText gain={gain} /> : 'Cours non reçu'}</span>
+      {cours !== null && (
+        <div className="col-span-full mt-1 space-y-1 text-xs text-gray-600 md:order-6">
+          <p>
+            {dividende
+              ? `Dividende ${dividende.frequence} : ${euros(dividende.parAction)} par action et par an, soit ${rate.format(dividende.rendement)} % du cours`
+              : 'Aucun dividende connu'}
+          </p>
+          {seuil && <Threshold threshold={seuil} line={line} />}
+        </div>
+      )}
     </li>
   )
 }
 
 function Lines({ lines }: { lines: PortfolioLine[] }) {
   return (
-    <div className="mt-5 space-y-5">
+    <div className="mt-3 space-y-5">
       {byPlacement(lines).map(([placement, group]) => (
         <section key={placement}>
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-gray-200 pb-1.5 text-sm">
@@ -81,8 +142,9 @@ function Lines({ lines }: { lines: PortfolioLine[] }) {
 }
 
 function PortfolioContent({ portfolio }: { portfolio: Portfolio }) {
-  const { lignes, historique, erreur } = portfolio
+  const { lignes, historique, rendement, erreur } = portfolio
   const priced = lignes.filter(({ cours }) => cours !== null)
+  const reached = lignes.filter(({ seuil, cours }) => seuil && isReached(seuil, cours)).map(({ valeur }) => valeur)
   const missing = lignes.filter(({ cours }) => cours === null).map(({ valeur }) => valeur)
   const total = totalGain(lignes)
   const times = priced.flatMap(({ heure }) => heure ?? []).sort()
@@ -103,7 +165,7 @@ function PortfolioContent({ portfolio }: { portfolio: Portfolio }) {
       {(missing.length > 0 || erreur) && (
         <p className="mt-2 text-sm text-red-600">
           {missing.length > 0
-            ? `Sans cours, hors du total : ${missing.join(', ')}. Vérifie le symbole dans « Mes actions ».`
+            ? `Sans cours, hors du total : ${missing.join(', ')}. Vérifie le symbole dans « Modifier mes actions ».`
             : "Les cours n'ont pas pu être tous rafraîchis : les derniers connus sont affichés."}
           {erreur && ` ${erreur}.`}
         </p>
@@ -129,7 +191,12 @@ function PortfolioContent({ portfolio }: { portfolio: Portfolio }) {
           </p>
         </div>
       )}
-      <Lines lines={lignes} />
+      <Returns returns={rendement} />
+      {reached.length > 0 && <p className="mt-4 text-sm font-medium text-red-600">Seuil de vente atteint : {reached.join(', ')}</p>}
+      <details className="mt-5 text-sm">
+        <summary className="cursor-pointer font-medium text-gray-700">Mes actions ({lignes.length})</summary>
+        <Lines lines={lignes} />
+      </details>
     </>
   )
 }
@@ -149,7 +216,7 @@ export function PortfolioCard() {
             onClick={() => setIsEditing(true)}
             className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
           >
-            {isEmpty ? 'Ajouter mes actions' : 'Mes actions'}
+            {isEmpty ? 'Ajouter mes actions' : 'Modifier mes actions'}
           </button>
         )}
       </div>

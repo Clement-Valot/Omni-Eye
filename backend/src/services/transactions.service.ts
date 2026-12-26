@@ -1,6 +1,7 @@
 // backend/src/services/transactions.service.ts
 import { db } from '../lib/prisma'
 import type { TransactionQuery } from '../types/transaction'
+import { notesService } from './notes.service'
 
 // Même barrière d'isolation applicative que entries.service.ts : toute
 // requête est scopée par userId (RLS non fiable, cf. dette technique
@@ -20,7 +21,7 @@ export const transactionsService = {
         : {}),
     }
 
-    const [data, total] = await Promise.all([
+    const [data, total, notes] = await Promise.all([
       db().transaction.findMany({
         where,
         orderBy: { date: 'desc' },
@@ -28,8 +29,9 @@ export const transactionsService = {
         skip: query.offset,
       }),
       db().transaction.count({ where }),
+      notesService.all(userId),
     ])
 
-    return { data, total }
+    return { data: data.map((operation) => ({ ...operation, note: notes[operation.id] ?? null })), total }
   },
 }

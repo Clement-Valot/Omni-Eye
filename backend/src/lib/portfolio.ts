@@ -1,10 +1,12 @@
 // backend/src/lib/portfolio.ts
 import type { Position } from '../types/portfolio'
+import { dividendOf, type Dividend } from './dividends'
 import type { Quote } from './quotes'
 
 export interface PortfolioLine extends Position {
   cours: number | null // en euros, null : pas encore reçu
   heure: string | null
+  dividende: Dividend | null // null : aucun versement connu
 }
 
 export interface PortfolioPoint {
@@ -29,6 +31,7 @@ function readerOf(series: Quote['semaines']): (week: string) => number | undefin
 export function valuePortfolio(
   positions: Position[],
   quotes: Map<string, Quote>,
+  today: string,
 ): { lignes: PortfolioLine[]; historique: PortfolioPoint[] } {
   const priced = positions.map((position) => {
     const quote = quotes.get(position.symbole)
@@ -39,6 +42,7 @@ export function valuePortfolio(
     ...position,
     cours: quote ? quote.cours / (rate?.cours ?? 1) : null,
     heure: quote?.heure ?? null,
+    dividende: quote ? dividendOf(quote, rate?.cours ?? 1, today) : null,
   }))
 
   // Quantités d'aujourd'hui à toutes les dates. La courbe commence quand

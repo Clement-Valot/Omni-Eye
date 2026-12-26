@@ -1,13 +1,18 @@
 // frontend/src/components/charts/ProjectionChart.tsx
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipProps } from 'recharts'
 import { formatCompact, formatWholeCurrency } from '@/utils/format'
-import { SliceKey } from './CategoryPie'
 
 export interface ProjectionPoint {
   year: number // année calendaire
   investi: number
   epargne: number // sans aucun placement
   epargneReelle: number // la même somme, en euros d'aujourd'hui
+}
+
+export const seriesColor = (slot: number): string => `var(--series-${slot + 1})`
+
+export function SeriesKey({ slot }: { slot: number }) {
+  return <span aria-hidden className="series-colors h-3 w-3 shrink-0 rounded-sm" style={{ background: seriesColor(slot) }} />
 }
 
 export const PROJECTION_SERIES = [
@@ -24,7 +29,7 @@ function ProjectionTooltip({ active, payload, currency }: TooltipProps<number, s
       <p className="text-gray-500">{point.year}</p>
       {PROJECTION_SERIES.map(({ key, label, slot }) => (
         <p key={key} className="mt-1 flex items-center gap-2">
-          <SliceKey slot={slot} />
+          <SeriesKey slot={slot} />
           <span className="text-sm font-semibold text-gray-900">{formatWholeCurrency(point[key], currency)}</span>
           <span className="text-gray-500">{label}</span>
         </p>
@@ -35,7 +40,7 @@ function ProjectionTooltip({ active, payload, currency }: TooltipProps<number, s
 
 export function ProjectionChart({ data, currency }: { data: ProjectionPoint[]; currency: string }) {
   return (
-    <div className="trend-chart pie-colors h-64 sm:h-80">
+    <div className="trend-chart series-colors h-64 sm:h-80">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
@@ -54,7 +59,7 @@ export function ProjectionChart({ data, currency }: { data: ProjectionPoint[]; c
               type="monotone"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, style: { fill: `var(--pie-${slot + 1})` } }}
+              activeDot={{ r: 4, style: { fill: seriesColor(slot) } }}
               isAnimationActive={false}
             />
           ))}

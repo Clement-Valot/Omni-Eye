@@ -1,5 +1,5 @@
 // frontend/src/utils/portfolio.ts
-import type { PortfolioLine } from '@/types'
+import type { PortfolioLine, SellThreshold } from '@/types'
 
 export interface Gain {
   achat: number
@@ -30,4 +30,9 @@ export function byPlacement(lines: PortfolioLine[]): Array<[string, PortfolioLin
   const groups = new Map<string, PortfolioLine[]>()
   for (const line of lines) groups.set(line.placement, [...(groups.get(line.placement) ?? []), line])
   return [...groups]
+}
+
+export function isReached({ sens, prix }: SellThreshold, cours: number | null): boolean {
+  if (cours === null) return false
+  return sens === 'baisse' ? cours <= prix : cours >= prix
 }

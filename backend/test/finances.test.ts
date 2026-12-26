@@ -30,6 +30,8 @@ describe('suivi du budget', () => {
           op(-200, INTERNAL_TRANSFER),
           op(-7, null),
           op(1500, null, 'EUR', 'VIR RECU 1S DE: EMPLOYEUR SA MOTIF: PAIE'),
+          op(4, null, 'EUR', 'VIR INST RE 1 DE: M ALEX DEMO DATE: 1 MOTIF: Abonnement novembre'),
+          op(4, null, 'EUR', 'VIR INST RE 2 DE: M ALEX DEMO DATE: 2 MOTIF: Abonnement decembre'),
           op(500, INTERNAL_TRANSFER, 'EUR', 'topup from MOI'),
           op(1, null, 'EUR', 'MOI · Refund from Boutique'),
           op(-99, 'Courses', 'USD'),
@@ -43,7 +45,7 @@ describe('suivi du budget', () => {
         { nom: 'Transport', depense: 2.5 },
       ],
       nonClasse: 6,
-      revenus: [{ nom: 'Employeur Sa', montant: 1500 }],
+      revenus: [{ nom: 'Employeur Sa', cle: 'employeur sa', montant: 1500 }, { nom: 'Alex Demo', cle: 'alex demo', montant: 8 }],
     })
   })
 

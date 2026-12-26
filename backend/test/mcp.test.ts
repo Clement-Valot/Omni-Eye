@@ -12,6 +12,8 @@ const services = vi.hoisted(() => ({
   journal: vi.fn(),
   transactions: vi.fn(),
   connections: vi.fn(),
+  portfolio: vi.fn(async () => ({ lignes: [], historique: [], rendement: null, erreur: null })),
+  saveThresholds: vi.fn(async () => ['ZZZ']),
 }))
 const auth = vi.hoisted(() => ({ keys: undefined as JWTVerifyGetKey | undefined }))
 vi.mock('jose', async (original) => ({
@@ -29,6 +31,9 @@ vi.mock('../src/services/agents.service', () => ({
 vi.mock('../src/services/transactions.service', () => ({ transactionsService: { list: services.transactions } }))
 vi.mock('../src/services/categories.service', () => ({ categoriesService: { list: async () => ['Courses'] } }))
 vi.mock('../src/services/budget.service', () => ({ budgetService: { period: async () => null, recurring: async () => [] } }))
+vi.mock('../src/services/portfolio.service', () => ({
+  portfolioService: { get: services.portfolio, saveThresholds: services.saveThresholds },
+}))
 vi.mock('../src/services/bankConnections.service', () => ({ bankConnectionsService: { list: services.connections } }))
 
 const publication = {
@@ -122,6 +127,7 @@ describe('connecteur Claude', () => {
       ['turabdos_publier', false],
       ['gauthieriche_lire_finances', true],
       ['gauthieriche_publier', false],
+      ['gauthieriche_publier_seuils', false],
     ])
     expect(tools[0].inputSchema.required ?? []).toEqual([])
     expect((await rpc('inconnue')).body.error.code).toBe(-32601)
@@ -178,6 +184,19 @@ describe('connecteur Claude', () => {
       operationsNonLues: 1,
     })
     expect(services.entries.mock.calls.map(([user, query]) => [user, query.domain])).toEqual([['user-1', 'FINANCE']])
+  })
+
+  it('publie des seuils de vente sourcés, sans toucher au reste', async () => {
+    const seuil = { symbole: 'A.PA', sens: 'baisse', prix: 60, justification: 'Plus bas de novembre.', sources: [{ titre: 'Presse', url: 'https://presse.test/a' }] }
+    const publish = (seuils: unknown[]) => rpc('tools/call', { name: 'gauthieriche_publier_seuils', arguments: { seuils } })
+    const { body } = await publish([seuil, { ...seuil, symbole: 'ZZZ' }])
+    expect(JSON.parse(body.result.content[0].text)).toEqual({ publie: true, seuils: 1, nonDetenus: ['ZZZ'] })
+    expect(services.publish).not.toHaveBeenCalled()
+    services.saveThresholds.mockClear()
+    // Un lien qui n'est pas une page web ne doit jamais être cliquable dans l'app.
+    await publish([{ ...seuil, sources: [{ titre: 'x', url: 'javascript:alert(1)' }] }])
+    await publish([{ ...seuil, sources: [] }])
+    expect(services.saveThresholds).not.toHaveBeenCalled()
   })
 
   it("n'expose pas le détail d'une erreur imprévue", async () => {

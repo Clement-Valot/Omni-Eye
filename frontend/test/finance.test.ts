@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { projectedCapital, realValue } from '../src/utils/agentActions'
-import { guessSymbol, toPositions } from '../src/utils/imports/portfolio'
+import { guessSymbol, toIsoDate, toPositions } from '../src/utils/imports/portfolio'
 import { periodLabel, periodsOf } from '../src/utils/period'
 import { labelSpot, sectorsOf } from '../src/utils/pie'
-import { totalGain } from '../src/utils/portfolio'
+import { isReached, totalGain } from '../src/utils/portfolio'
 
 describe('camembert', () => {
   it("n'écrit que dans les parts assez grandes", () => {
@@ -50,8 +50,14 @@ describe('actions détenues', () => {
     expect(['LVMH', 'Alphabet A', 'Orangina', "L'Oréal"].map(guessSymbol)).toEqual(['MC.PA', 'GOOGL', '', 'OR.PA'])
   })
 
+  it("lit la date d'achat et le seuil", () => {
+    expect([45_291, '01/03/2024', '1.3.2024', '', null, 'x'].map(toIsoDate)).toEqual(['2023-12-31', '2024-03-01', '2024-03-01', undefined, undefined, undefined])
+    const seuil = { sens: 'baisse' as const, prix: 10, justification: '', sources: [], publieLe: '' }
+    expect([isReached(seuil, 9), isReached(seuil, 11), isReached({ ...seuil, sens: 'hausse' }, 11), isReached(seuil, null)]).toEqual([true, false, true, false])
+  })
+
   it('rapporte la plus-value aux sommes investies', () => {
-    const line = (prixAchat: number, cours: number | null) => ({ placement: 'a', valeur: 'b', symbole: 'c', nombre: 1, prixAchat, cours, heure: null })
+    const line = (prixAchat: number, cours: number | null) => ({ placement: 'a', valeur: 'b', symbole: 'c', nombre: 1, prixAchat, cours, heure: null, dividende: null, seuil: null })
     // +100 % sur 10 €, 0 % sur 90 € : +10 %, pas la moyenne de 50 %.
     expect(totalGain([line(10, 20), line(90, 90), line(500, null)])).toEqual({ achat: 100, valeur: 110, ecart: 10, pct: 10 })
   })

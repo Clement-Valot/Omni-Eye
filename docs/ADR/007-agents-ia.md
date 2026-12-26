@@ -51,6 +51,11 @@ dans Claude, sans coût en plus de l'abonnement existant.
     seul achat chez un commerçant déjà classé. Les virements entre ses propres
     comptes sont reconnus par paire et sortent des dépenses.
 
+12. **Commentaires d'opérations** dans `integrations.state` (`transaction_notes`), par
+    identifiant d'opération, transmis à l'agent. Pas une colonne : elle demanderait
+    une migration. Contrepartie : reconnecter une banque change les identifiants,
+    les commentaires restent sur les anciennes opérations.
+
 ## Ajouter un agent
 
 Schéma dans `agents/registry.ts`, outils dans `agents/tools.ts`, encart dans la

@@ -21,11 +21,11 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Dashboard branché sur les vraies données (entrées du jour/semaine, activité récente)
 - [ ] Domaines restants : Santé, Nutrition, Développement personnel, Lecture, Loisirs, Finance, Appartement
 - [ ] API Goals (objectifs par domaine)
-- [x] Domaine Finance : synchronisation bancaire (Enable Banking), patrimoine et dépenses quotidiennes, budget par catégories mémorisées, revenus, dépenses récurrentes, cours des actions détenues
+- [x] Domaine Finance : synchronisation bancaire (Enable Banking), patrimoine et dépenses quotidiennes, budget par catégories mémorisées, revenus, dépenses récurrentes, commentaires par opération, cours, rendement annuel et dividendes des actions détenues
 - [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub, Steam et thermomètre Smart Life en synchro quotidienne ; cycles du lave-vaisselle Siemens ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon, LinkedIn et TV Time par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
 - [x] Page Favoris : sites enregistrés dans Chrome, nombre de visites, recherche par mots-clés, dossiers et aperçus, par une extension privée
 - [x] Agents IA dans Claude : Turabdos (Sport) publie les prochaines séances, cochées série par série puis archivées avec un commentaire, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
-- [x] Gauthiériche (Finance) : actions à cocher, plafonds de budget et projection, publiés depuis Claude
+- [x] Gauthiériche (Finance) : actions à cocher, plafonds de budget, projection et seuils de vente, publiés depuis Claude
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis
