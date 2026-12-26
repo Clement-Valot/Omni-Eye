@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RecurringExpense, Furnishing, SpendingOperation, Todo } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
-import { housingMonth, housingMonths } from '@/utils/housing'
+import { housingMonths, housingPeriod, missingPurchases } from '@/utils/housing'
 import { estimateLabel, nearestPurchaseDay, purchaseDays, purchasesByType, remainingToBuy } from '@/utils/furnishings'
 import { roomsOf, toLink } from '@/utils/todos'
 
@@ -34,17 +34,55 @@ describe("dépenses de l'appartement", () => {
 
   it('sépare fixes et variables, et ajoute les prélèvements à venir du mois en cours', () => {
     const recurring = [expense('2026-12-28'), expense('2027-01-07'), expense('2026-12-29', 'Loisirs')]
-    const december = housingMonth(operations, recurring, '2026-12', '2026-12-26')
+    const december = housingPeriod(operations, [], recurring, { kind: 'mois', period: '2026-12', today: '2026-12-26' })
     expect([december.totalFixes, december.totalAVenir, december.totalVariables]).toEqual([900, 40, 30])
-    expect(housingMonth(operations, recurring, '2026-10', '2026-12-26')).toMatchObject({ totalAVenir: 0, totalVariables: 50 })
+    expect(housingPeriod(operations, [], recurring, { kind: 'mois', period: '2026-10', today: '2026-12-26' })).toMatchObject({ totalAVenir: 0, totalVariables: 50 })
   })
 
   it('garde le mois en cours même sans dépense', () => {
-    expect(housingMonths(operations, '2027-01-02')).toEqual(['2027-01', '2026-12', '2026-10'])
+    expect(housingMonths(operations, [], '2027-01-02')).toEqual(['2027-01', '2026-12', '2026-10'])
   })
 })
 
-describe('travaux et achats', () => {
+describe('charges variables complétées par Ameublement', () => {
+  const operation = (account: string, date: string, amount = -5, category = 'Courses') =>
+    ({ id: account + date, account, date, amount, currency: 'EUR', category, recurrente: false }) as SpendingOperation
+  const purchase = (id: string, date: string | null, prix: number | null, achete = true) => ({ id, nom: id, date, prix, achete }) as Furnishing
+  // Banque A reconnectée en octobre, banque B connue depuis octobre seulement.
+  const operations = [
+    operation('A · 1', '2026-06-01'),
+    operation('A · 1', '2026-06-22', -80, 'Logement'),
+    operation('A · 1', '2026-08-20'),
+    operation('A · 2', '2026-10-01'),
+    operation('B · 3', '2026-10-01'),
+  ]
+  const purchases = missingPurchases(
+    [
+      purchase('avant', '2026-03-10', 500),
+      purchase('même jour', '2026-06-22', 70),
+      purchase('autre banque', '2026-08-08', 600),
+      purchase('trou', '2026-09-10', 30),
+      purchase('relevé complet', '2026-11-02', 40),
+      purchase('sans date', null, 9),
+      purchase('à acheter', '2026-03-10', 9, false),
+    ],
+    operations,
+    '2026-12-26',
+  )
+
+  it('ajoute les achats des jours sans relevé complet, sans compter deux fois', () => {
+    expect(purchases.map(({ id }) => id)).toEqual(['avant', 'autre banque', 'trou'])
+  })
+
+  it('totalise par trimestre, année ou depuis le début', () => {
+    const total = (kind: 'trimestre' | 'annee' | 'tout', period: string) =>
+      housingPeriod(operations, purchases, [], { kind, period, today: '2026-12-26' }).totalVariables
+    expect([total('trimestre', '2026-T1'), total('trimestre', '2026-T2'), total('trimestre', '2026-T3')]).toEqual([500, 80, 630])
+    expect([total('annee', '2026'), total('tout', 'tout')]).toEqual([1210, 1210])
+  })
+})
+
+describe('travaux et décoration', () => {
   const todo = (id: string, piece: string) => ({ id, piece, texte: id }) as Todo
 
   it("groupe par pièce, dans l'ordre d'apparition", () => {
@@ -82,8 +120,8 @@ describe('ameublement', () => {
     ]
     const points = (from: string) =>
       purchaseDays(items, from, '2026-03-05').map(({ period, cumulative, spending, purchases }) => [period.slice(8), cumulative, spending, purchases])
-    expect(points('2026-03-03')).toEqual([['03', 100, 0, 0], ['04', 120, 20, 2], ['05', 120, 0, 0]])
-    expect(points('')[0]).toEqual(['28', 0, 0, 0])
+    expect(points('2026-03-03')).toEqual([['03', 107, 0, 0], ['04', 127, 20, 2], ['05', 127, 0, 0]])
+    expect(points('')[0]).toEqual(['28', 7, 0, 0])
     expect(purchaseDays([item('d', {})], '', '2026-03-05')).toEqual([])
   })
 

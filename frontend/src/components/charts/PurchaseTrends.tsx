@@ -95,7 +95,7 @@ export function PurchaseTrends({ items, renderItems }: PurchaseTrendsProps) {
             onClick={() => setSelected(selected === UNDATED ? null : UNDATED)}
             className="mt-3 min-h-11 self-start text-left text-xs text-gray-600 underline decoration-gray-300 underline-offset-2 hover:text-gray-900"
           >
-            {purchaseCount(undated.length)} sans date ({formatEuros(totalPaid(undated))}), absents de la courbe
+            {purchaseCount(undated.length)} sans date ({formatEuros(totalPaid(undated))}), comptés dès le début de la courbe
           </button>
         )}
       </div>

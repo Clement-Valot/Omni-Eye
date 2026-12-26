@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { CategoryPie, type PieSlice } from '@/components/charts/CategoryPie'
 import { categoryColor, NEUTRAL } from '@/components/charts/categoryColors'
 import { incomeSlices } from '@/components/charts/series'
+import { PeriodPicker } from '@/components/ui/PeriodPicker'
 import { useAssignCategory, useBudget, useBudgetOperations, useCategories } from '@/hooks/useTransactions'
 import type { BudgetOperation, BudgetTracking } from '@/types'
 import { formatWholeCurrency } from '@/utils/format'
-import { PERIOD_LABELS, periodLabel, periodOf, periodsOf, type PeriodKind } from '@/utils/period'
+import { periodOf, periodsOf, type PeriodKind } from '@/utils/period'
 import { TransactionRow } from './TransactionRow'
 
 // Le lien mène à une section repliée : l'ouvrir avant d'y défiler.
@@ -135,7 +136,7 @@ function BudgetContent({ budget, categories }: { budget: BudgetTracking; categor
   )
 }
 
-const KINDS = Object.keys(PERIOD_LABELS) as PeriodKind[]
+const KINDS: PeriodKind[] = ['mois', 'trimestre', 'annee']
 
 export function BudgetCard() {
   const [kind, setKind] = useState<PeriodKind>('mois')
@@ -156,36 +157,14 @@ export function BudgetCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-gray-500">Dépenses et Revenus</h2>
         {budget.data && (
-          <div className="flex flex-wrap items-center gap-2">
-            <div role="radiogroup" aria-label="Durée affichée" className="inline-flex rounded-lg bg-gray-100 p-1">
-              {KINDS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={kind === value}
-                  onClick={() => changeKind(value)}
-                  className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    kind === value ? 'bg-surface text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {PERIOD_LABELS[value]}
-                </button>
-              ))}
-            </div>
-            <select
-              aria-label="Période affichée"
-              value={period ?? budget.data.periode}
-              onChange={(e) => setPeriod(e.target.value)}
-              className="form-field py-1.5"
-            >
-              {periodsOf(months, kind).map((value) => (
-                <option key={value} value={value}>
-                  {periodLabel(value)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PeriodPicker
+            kinds={KINDS}
+            kind={kind}
+            onKindChange={changeKind}
+            periods={periodsOf(months, kind)}
+            period={period ?? budget.data.periode}
+            onPeriodChange={setPeriod}
+          />
         )}
       </div>
       {(budget.isLoading || categories.isLoading) && <div className="mt-4 h-96 animate-pulse rounded-lg bg-gray-100" />}

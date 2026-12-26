@@ -58,16 +58,12 @@ export function ApartmentPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader accent="APARTMENT" title={`${icon} ${title}`} subtitle={subtitle}>
-        <button type="button" onClick={() => setManaging(true)} className="btn-primary px-4 py-2">
-          Tâches ménagères
-        </button>
-      </PageHeader>
+      <PageHeader accent="APARTMENT" title={`${icon} ${title}`} subtitle={subtitle} />
 
+      <HousingExpensesCard />
       <ChoresCard onManage={() => setManaging(true)} />
       <TodoCard />
       <FurnishingsCard />
-      <HousingExpensesCard />
       <DomainTrends definitions={TRENDS} />
       <ActivityEntryList config={APARTMENT_CONFIG} hideWhenEmpty />
 

@@ -202,7 +202,7 @@ export interface DeviceAuthorization {
   expiresInSeconds: number
 }
 
-// Travaux et achats de l'appartement.
+// Travaux et décoration de l'appartement.
 export interface TodoInput {
   texte: string
   piece: string
