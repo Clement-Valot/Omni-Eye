@@ -234,6 +234,25 @@ export interface Furnishing extends FurnishingInput {
   id: string
 }
 
+// Fiche de l'appartement et événements de son achat (rubriques « etape »).
+export type SheetSection = 'bien' | 'acces' | 'contacts' | `etape${1 | 2 | 3 | 4 | 5 | 6}`
+export type EventPicto = 'visite' | 'offre' | 'document' | 'signature' | 'argent' | 'cles' | 'demarche'
+
+export interface SheetItemInput {
+  rubrique: SheetSection
+  libelle: string // rôle d'un contact, titre d'un événement
+  valeur: string | null // null : à compléter
+  detail: string | null
+  telephone: string | null
+  email: string | null
+  date: string | null
+  picto: EventPicto | null
+}
+
+export interface SheetItem extends SheetItemInput {
+  id: string
+}
+
 export type ChoreUnit = 'jour' | 'semaine' | 'mois' | 'annee' | 'besoin'
 
 export interface ChoreInput {

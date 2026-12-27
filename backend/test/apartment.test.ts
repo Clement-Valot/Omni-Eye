@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { dueMark, isDue, nextDue, orderChores, reminderText, type StoredChore } from '../src/lib/chores'
 import { SaveFurnishingSchema } from '../src/types/furnishing'
+import { SaveSheetItemSchema } from '../src/types/sheet'
 import { SaveTodoSchema } from '../src/types/todo'
 import { createVapidKeys, encryptPayload, isPushEndpoint, vapidHeader } from '../src/lib/webPush'
 
@@ -100,5 +101,16 @@ describe('ameublement', () => {
     const item = { nom: 'Lampe', type: 'Décoration', priorite: null, detail: null, prix: null, date: null, lien: null, achete: false }
     const accepts = (prixMin: number | null, prixMax: number | null) => SaveFurnishingSchema.safeParse({ ...item, prixMin, prixMax }).success
     expect([accepts(10, 20), accepts(10, 10), accepts(10, null), accepts(null, 5), accepts(20, 10)]).toEqual([true, true, true, true, false])
+  })
+})
+
+describe("fiche de l'appartement", () => {
+  const item = { rubrique: 'contacts', libelle: 'Syndic', valeur: null, detail: null, telephone: '01 02 03 04 05', email: 'a@b.test', date: null, picto: null }
+
+  it('valide téléphone, adresse e-mail et rubrique', () => {
+    expect(SaveSheetItemSchema.safeParse(item).success).toBe(true)
+    expect(SaveSheetItemSchema.safeParse({ ...item, telephone: 'javascript:1' }).success).toBe(false)
+    expect(SaveSheetItemSchema.safeParse({ ...item, email: 'non' }).success).toBe(false)
+    expect(SaveSheetItemSchema.safeParse({ ...item, rubrique: 'etape7' }).success).toBe(false)
   })
 })

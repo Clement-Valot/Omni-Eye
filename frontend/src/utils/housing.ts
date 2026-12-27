@@ -32,13 +32,14 @@ const dayOf = ({ date }: SpendingOperation): string => date.slice(0, 10)
 const spentOn = (operations: SpendingOperation[]): number => operations.reduce((sum, { amount }) => sum - amount, 0)
 
 // Un jour est couvert quand chaque banque en a un relevé. Reconnecter une banque
-// crée un autre compte du même nom (« Banque · a1b2 ») : leurs périodes s'ajoutent.
+// crée un autre compte, parfois du même libellé : leurs périodes s'ajoutent sans
+// couvrir le trou entre les deux.
 export function bankCoverage(operations: SpendingOperation[], today: string): (day: string) => boolean {
   const accounts = new Map<string, { bank: string; from: string; to: string }>()
   for (const operation of operations) {
     const day = dayOf(operation)
-    const known = accounts.get(operation.account)
-    accounts.set(operation.account, {
+    const known = accounts.get(operation.externalAccountId)
+    accounts.set(operation.externalAccountId, {
       bank: operation.account.split(' · ')[0],
       from: known && known.from < day ? known.from : day,
       to: known && known.to > day ? known.to : day,

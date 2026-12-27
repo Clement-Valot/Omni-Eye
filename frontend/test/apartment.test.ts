@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { RecurringExpense, Furnishing, SpendingOperation, Todo } from '@/types'
+import type { RecurringExpense, Furnishing, SheetItem, SpendingOperation, Todo } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
 import { housingMonths, housingPeriod, missingPurchases } from '@/utils/housing'
 import { estimateLabel, nearestPurchaseDay, purchaseDays, purchasesByType, remainingToBuy } from '@/utils/furnishings'
+import { eventsOf, periodLabel } from '@/utils/purchase'
 import { roomsOf, toLink } from '@/utils/todos'
 
 describe('tâches ménagères', () => {
@@ -46,7 +47,7 @@ describe("dépenses de l'appartement", () => {
 
 describe('charges variables complétées par Ameublement', () => {
   const operation = (account: string, date: string, amount = -5, category = 'Courses') =>
-    ({ id: account + date, account, date, amount, currency: 'EUR', category, recurrente: false }) as SpendingOperation
+    ({ id: account + date, account: account.split(' · ')[0] + ' · Compte', externalAccountId: account, date, amount, currency: 'EUR', category, recurrente: false }) as SpendingOperation
   const purchase = (id: string, date: string | null, prix: number | null, achete = true) => ({ id, nom: id, date, prix, achete }) as Furnishing
   // Banque A reconnectée en octobre, banque B connue depuis octobre seulement.
   const operations = [
@@ -92,6 +93,22 @@ describe('travaux et décoration', () => {
 
   it('complète une adresse saisie sans protocole', () => {
     expect([toLink(' '), toLink('magasin.test/x'), toLink('http://a.test')]).toEqual([null, 'https://magasin.test/x', 'http://a.test'])
+  })
+})
+
+describe("achat de l'appartement", () => {
+  const event = (id: string, rubrique: SheetItem['rubrique'], date: string | null) => ({ id, rubrique, date }) as SheetItem
+
+  it("range les événements d'une étape par date, sans date à la fin", () => {
+    const items = [event('a', 'etape2', null), event('b', 'etape2', '2026-02-03'), event('c', 'etape2', '2026-01-09'), event('d', 'etape3', '2026-01-01'), event('e', 'bien', null)]
+    expect(eventsOf(items, 'etape2').map(({ id }) => id)).toEqual(['c', 'b', 'a'])
+  })
+
+  it('résume la période réelle', () => {
+    expect(periodLabel([event('a', 'etape2', null)])).toBeNull()
+    expect(periodLabel([event('a', 'etape2', '2026-03-18'), event('b', 'etape2', '2026-03-18')])).toBe('18 mars 2026')
+    expect(periodLabel([event('a', 'etape2', '2026-02-03'), event('b', 'etape2', '2025-12-09')])).toBe('9 déc. 2025 au 3 févr. 2026')
+    expect(periodLabel([event('a', 'etape2', '2026-02-03'), event('b', 'etape2', '2026-02-09')])).toBe('3 au 9 févr. 2026')
   })
 })
 

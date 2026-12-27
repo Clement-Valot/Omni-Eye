@@ -2,10 +2,12 @@
 import { useState } from 'react'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
 import { APARTMENT_CONFIG } from '@/components/domain/activityDomains'
+import { ApartmentSheetCard } from '@/components/domain/ApartmentSheetCard'
 import { ChoreManager } from '@/components/domain/ChoreManager'
 import { ChoresCard } from '@/components/domain/ChoresCard'
 import { FurnishingsCard } from '@/components/domain/FurnishingsCard'
 import { HousingExpensesCard } from '@/components/domain/HousingExpensesCard'
+import { PurchaseTimelineCard } from '@/components/domain/PurchaseTimelineCard'
 import { TodoCard } from '@/components/domain/TodoCard'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -66,6 +68,8 @@ export function ApartmentPage() {
       <FurnishingsCard />
       <DomainTrends definitions={TRENDS} />
       <ActivityEntryList config={APARTMENT_CONFIG} hideWhenEmpty />
+      <PurchaseTimelineCard />
+      <ApartmentSheetCard />
 
       <Modal open={managing} onClose={() => setManaging(false)} title="Tâches ménagères">
         <ChoreManager />
