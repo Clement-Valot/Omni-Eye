@@ -17,6 +17,7 @@ import investmentsRouter from './routes/investments'
 import portfolioRouter from './routes/portfolio'
 import choresRouter from './routes/chores'
 import furnishingsRouter from './routes/furnishings'
+import sheetRouter from './routes/sheet'
 import todosRouter from './routes/todos'
 import notificationsRouter from './routes/notifications'
 import goalsRouter from './routes/goals'
@@ -46,6 +47,7 @@ app.use('/api/portfolio', portfolioRouter)
 app.use('/api/investments', investmentsRouter)
 app.use('/api/chores', choresRouter)
 app.use('/api/furnishings', furnishingsRouter)
+app.use('/api/apartment-sheet', sheetRouter)
 app.use('/api/todos', todosRouter)
 app.use('/api/notifications', notificationsRouter)
 app.use('/api/goals', goalsRouter)
