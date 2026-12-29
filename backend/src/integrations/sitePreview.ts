@@ -98,6 +98,14 @@ async function readImage({ kind, url }: Candidate): Promise<SitePreview | null> 
   }
 }
 
+// Photo donnée par son adresse, ou par celle de la page qui la montre.
+export async function fetchCover(url: string): Promise<SitePreview | null> {
+  const image = await readImage({ kind: 'cover', url })
+  if (image) return image
+  const preview = await fetchSitePreview(url)
+  return preview?.kind === 'cover' ? preview : null
+}
+
 // null : site injoignable (réseau local, page fermée) ou sans aucune image.
 export async function fetchSitePreview(url: string): Promise<SitePreview | null> {
   let html = ''

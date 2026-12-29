@@ -6,7 +6,10 @@ import { z } from 'zod/v4'
 import { agentsService } from '../services/agents.service'
 import { entriesService } from '../services/entries.service'
 import { goalsService } from '../services/goals.service'
+import { nutritionService } from '../services/nutrition.service'
+import { FoodsPublication, MenuPublication, RecipesPublication } from '../types/nutrition'
 import { readFinances } from './finances'
+import { readNutrition } from './nutrition'
 import { portfolioService } from '../services/portfolio.service'
 import { GauthierichePublication, ThresholdsPublication, TurabdosPublication } from './registry'
 
@@ -145,5 +148,46 @@ export const TOOLS: AgentTool[] = [
       const ecartes = await portfolioService.saveThresholds(userId, seuils)
       return { publie: true, seuils: seuils.length - ecartes.length, nonDetenus: ecartes }
     },
+  }),
+  tool({
+    name: 'nutrition_lire',
+    title: "Lire l'alimentation",
+    description:
+      "Besoins par jour, base d'aliments (valeurs et prix), catalogue de recettes avec apports et coût par personne, plats mangés et menu à venir. À appeler avant toute proposition. `besoinsParJour` null : l'utilisateur doit remplir « Mes besoins » dans la page Nutrition. `conseille` false : aliment à limiter. Les apports, les besoins et les coûts sont calculés par Omni Eye : ne pas les recalculer. `choisiParUtilisateur` : repas qu'il a changé lui-même, y voir ses goûts et ses écarts, sans jugement.",
+    readOnly: true,
+    input: z.strictObject({
+      jours: z.number().int().min(1).max(365).default(28).describe("Profondeur de l'historique des repas, en jours"),
+    }),
+    run: (userId, { jours }) => readNutrition(userId, jours, parisDay(new Date())),
+  }),
+  tool({
+    name: 'nutrition_publier_aliments',
+    title: 'Ajouter des aliments',
+    description:
+      "Ajoute des aliments à la base d'Omni Eye, ou remplace ceux du même nom : pour corriger un aliment, renvoyer ses valeurs lues avec nutrition_lire ; les vitamines et minéraux omis sont gardés. Valeurs moyennes pour 100 g de l'aliment tel que pesé dans les recettes (cru et sec), tirées d'une table reconnue comme la table Ciqual ; ne pas inventer une valeur, omettre le micronutriment inconnu.",
+    readOnly: false,
+    input: FoodsPublication,
+    run: async (userId, { aliments }) => {
+      await nutritionService.publishFoods(userId, aliments)
+      return { publie: true, aliments: aliments.length }
+    },
+  }),
+  tool({
+    name: 'nutrition_publier_recettes',
+    title: 'Publier des recettes',
+    description:
+      "Ajoute des recettes au catalogue d'Omni Eye, ou remplace celles du même nom. Chaque ingrédient est un aliment de la base : publier d'abord les aliments manquants. Donne en retour les apports et le coût par personne. Texte simple, sans Markdown.",
+    readOnly: false,
+    input: RecipesPublication,
+    run: async (userId, publication) => ({ publie: true, recettes: await nutritionService.publishRecipes(userId, publication) }),
+  }),
+  tool({
+    name: 'nutrition_publier_menu',
+    title: 'Publier le menu',
+    description:
+      "Place des recettes du catalogue dans le menu, à partir d'aujourd'hui ; la liste de courses en découle. Les déjeuners des jours de travail viennent surtout de recettes `batch`, préparées le dimanche soir. Choisir des fruits et légumes de saison, varier les protéines et ne pas répéter les plats récents. Un repas choisi par l'utilisateur n'est jamais remplacé (`gardes`). Donne en retour les apports de chaque jour à comparer aux besoins : corriger le menu si l'écart est grand.",
+    readOnly: false,
+    input: MenuPublication,
+    run: (userId, publication) => nutritionService.publishMenu(userId, publication, parisDay(new Date())),
   }),
 ]

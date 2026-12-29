@@ -19,7 +19,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] API CRUD `/api/entries`, isolée par utilisateur
 - [x] Domaine pilote **Sport** (formulaire de saisie, historique, suppression) — sert de modèle pour les domaines suivants
 - [x] Dashboard branché sur les vraies données (entrées du jour/semaine, activité récente)
-- [ ] Domaines restants : Santé, Nutrition, Développement personnel, Lecture, Loisirs, Finance, Appartement
+- [ ] Domaines restants : Santé, Développement personnel, Lecture, Loisirs, Finance, Appartement
 - [ ] API Goals (objectifs par domaine)
 - [x] Domaine Finance : synchronisation bancaire (Enable Banking), patrimoine et dépenses quotidiennes, budget par catégories mémorisées, revenus, dépenses récurrentes, commentaires par opération, cours, rendement annuel et dividendes des actions détenues, relevés mensuels de SCPI, PER et assurance vie
 - [x] Page Connexions : Garmin (activité, récupération, sommeil, séances), GitHub, Steam et thermomètre Smart Life en synchro quotidienne ; cycles du lave-vaisselle Siemens ; Google Agenda complet en vues mois, semaine et jour ; poids Apple Health et FitGo, électricité Linky par raccourci iOS ; exports YouTube, Discord, Amazon, LinkedIn et TV Time par fichier ([ADR 006](docs/ADR/006-sources-externes.md))
@@ -27,6 +27,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Agents IA dans Claude : Turabdos (Sport) publie les prochaines séances, cochées série par série puis archivées avec un commentaire, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
 - [x] Page Appartement : tâches ménagères à fréquence avec notification push, travaux et achats par pièce, dépenses fixes et variables ([ADR 009](docs/ADR/009-page-appartement.md))
 - [x] Gauthiériche (Finance) : actions à cocher, plafonds de budget, projection et seuils de vente, publiés depuis Claude
+- [x] Page Nutrition en onglets : catalogue de recettes (apports, coût, portions), menu comparé aux besoins et historique, liste de courses par rayon, base d'aliments et scan de codes-barres ; recettes et menu publiés depuis Claude ([ADR 010](docs/ADR/010-page-nutrition.md))
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis

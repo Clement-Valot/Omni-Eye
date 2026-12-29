@@ -19,6 +19,7 @@ import choresRouter from './routes/chores'
 import furnishingsRouter from './routes/furnishings'
 import sheetRouter from './routes/sheet'
 import todosRouter from './routes/todos'
+import nutritionRouter from './routes/nutrition'
 import notificationsRouter from './routes/notifications'
 import goalsRouter from './routes/goals'
 import statsRouter from './routes/stats'
@@ -49,6 +50,7 @@ app.use('/api/chores', choresRouter)
 app.use('/api/furnishings', furnishingsRouter)
 app.use('/api/apartment-sheet', sheetRouter)
 app.use('/api/todos', todosRouter)
+app.use('/api/nutrition', nutritionRouter)
 app.use('/api/notifications', notificationsRouter)
 app.use('/api/goals', goalsRouter)
 app.use('/api/stats', statsRouter)

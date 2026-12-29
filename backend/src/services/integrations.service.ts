@@ -30,6 +30,7 @@ import { INVESTMENTS_PROVIDER } from './investments.service'
 import { NOTES_PROVIDER } from './notes.service'
 import { PUSH_PROVIDER } from './notifications.service'
 import { PORTFOLIO_PROVIDERS } from './portfolio.service'
+import { NUTRITION_PROVIDER_PREFIX } from './nutrition.service'
 import { SHEET_PROVIDER } from './sheet.service'
 import { TODOS_PROVIDER } from './todos.service'
 
@@ -181,7 +182,7 @@ export const integrationsService = {
       where: {
         userId,
         provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER, INVESTMENTS_PROVIDER, CHORES_PROVIDER, TODOS_PROVIDER, FURNISHINGS_PROVIDER, SHEET_PROVIDER, PUSH_PROVIDER] },
-        NOT: { provider: { startsWith: AGENT_PROVIDER_PREFIX } },
+        NOT: [{ provider: { startsWith: AGENT_PROVIDER_PREFIX } }, { provider: { startsWith: NUTRITION_PROVIDER_PREFIX } }],
       },
       select: PUBLIC_FIELDS,
       orderBy: { createdAt: 'asc' },

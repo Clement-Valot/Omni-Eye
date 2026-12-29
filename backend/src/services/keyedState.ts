@@ -16,14 +16,19 @@ export function keyedState<T extends object>(provider: string, accountLabel: str
       return (row?.state as unknown as Record<string, T> | null | undefined) ?? {}
     },
 
-    async add(userId: string, item: T): Promise<void> {
+    // Ajoute ou remplace des éléments entiers, clé par clé.
+    async merge(userId: string, items: Record<string, T>): Promise<void> {
       await db().integration.createMany({
         data: [{ userId, provider, accountLabel, encryptedCredentials: '', state: {} }],
         skipDuplicates: true, // deux premiers ajouts simultanés
       })
       await db().$executeRaw`
-        UPDATE integrations SET state = state || ${JSON.stringify({ [randomUUID()]: item })}::jsonb
+        UPDATE integrations SET state = state || ${JSON.stringify(items)}::jsonb
         WHERE user_id = ${userId} AND provider = ${provider}`
+    },
+
+    add(userId: string, item: T): Promise<void> {
+      return this.merge(userId, { [randomUUID()]: item })
     },
 
     // false : élément supprimé entre-temps.

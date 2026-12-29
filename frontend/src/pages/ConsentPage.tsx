@@ -39,10 +39,11 @@ export function ConsentPage() {
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-gray-700">
               <li>lire tes séances et leurs commentaires, tes objectifs sportifs et ta récupération (sommeil, stress, fréquence cardiaque, pas) ;</li>
               <li>lire tes soldes, tes opérations bancaires et leurs commentaires, tes actions en bourse, tes placements (SCPI, PER, assurance vie) et tes objectifs financiers, numéros de compte masqués ;</li>
-              <li>publier le programme de Turabdos dans la page Sport, et les actions à faire et les seuils de vente de Gauthiériche dans la page Finance.</li>
+              <li>lire tes repas, tes recettes, tes aliments et tes besoins nutritionnels par jour, sans ton poids ;</li>
+              <li>publier le programme de Turabdos dans la page Sport, les actions à faire et les seuils de vente de Gauthiériche dans la page Finance, et les aliments, les recettes et le menu de l'agent nutrition dans la page Nutrition.</li>
             </ul>
             <p className="mt-4 text-sm text-gray-600">
-              Les outils du connecteur ne donnent pas tes autres pages, ne modifient pas tes saisies et ne passent aucun ordre bancaire. Tu peux couper l'accès dans Connexions.
+              Les outils du connecteur ne donnent pas tes autres pages, ne modifient pas tes séances, tes opérations ni les repas que tu as choisis, et ne passent aucun ordre bancaire. Tu peux couper l'accès dans Connexions.
             </p>
             <div className="mt-6 flex gap-3">
               <button
