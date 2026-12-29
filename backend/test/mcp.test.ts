@@ -14,6 +14,8 @@ const services = vi.hoisted(() => ({
   connections: vi.fn(),
   portfolio: vi.fn(async () => ({ lignes: [], historique: [], rendement: null, erreur: null })),
   saveThresholds: vi.fn(async () => ['ZZZ']),
+  nutrition: vi.fn(),
+  publishMenu: vi.fn(async () => ({ publie: 1 })),
 }))
 const auth = vi.hoisted(() => ({ keys: undefined as JWTVerifyGetKey | undefined }))
 vi.mock('jose', async (original) => ({
@@ -35,6 +37,10 @@ vi.mock('../src/services/portfolio.service', () => ({
   portfolioService: { get: services.portfolio, saveThresholds: services.saveThresholds },
 }))
 vi.mock('../src/services/investments.service', () => ({ investmentsService: { list: async () => [] } }))
+vi.mock('../src/services/nutrition.service', () => ({
+  summary: ({ apports, cout }: { apports: object; cout: number | null }) => ({ ...apports, cout }),
+  nutritionService: { overview: services.nutrition, publishMenu: services.publishMenu },
+}))
 vi.mock('../src/services/bankConnections.service', () => ({ bankConnectionsService: { list: services.connections } }))
 
 const publication = {
@@ -129,6 +135,10 @@ describe('connecteur Claude', () => {
       ['gauthieriche_lire_finances', true],
       ['gauthieriche_publier', false],
       ['gauthieriche_publier_seuils', false],
+      ['nutrition_lire', true],
+      ['nutrition_publier_aliments', false],
+      ['nutrition_publier_recettes', false],
+      ['nutrition_publier_menu', false],
     ])
     expect(tools[0].inputSchema.required ?? []).toEqual([])
     expect((await rpc('inconnue')).body.error.code).toBe(-32601)
@@ -198,6 +208,33 @@ describe('connecteur Claude', () => {
     await publish([{ ...seuil, sources: [{ titre: 'x', url: 'javascript:alert(1)' }] }])
     await publish([{ ...seuil, sources: [] }])
     expect(services.saveThresholds).not.toHaveBeenCalled()
+  })
+
+  it('donne les besoins alimentaires sans le poids', async () => {
+    services.nutrition.mockResolvedValue({
+      aliments: [{ id: 'a', nom: 'Riz', kcal: 350, micros: { fer: 1 }, codeBarres: null }],
+      recettes: [{ id: 'r', nom: 'Bol', archivee: false, ingredients: [{ aliment: 'a', grammes: 100 }], personnes: 1, apports: { kcal: 350 }, cout: 0.2, cuisinee: 0, dernierJour: null }],
+      repas: [{ id: 'x', date: '2999-01-01', moment: 'midi', recette: 'r', libre: null, personnes: 1, choisi: false }],
+      profil: { poids: 71.5, objectif: 'maintien' },
+      besoins: { besoins: { kcal: 2400 }, poids: 71.5, depense: 2400, source: 'montre' },
+    })
+    const { body } = await rpc('tools/call', { name: 'nutrition_lire', arguments: {} })
+    const text = body.result.content[0].text
+    expect(text).not.toContain('71.5')
+    expect(JSON.parse(text)).toMatchObject({
+      besoinsParJour: { kcal: 2400 },
+      recettes: [{ nom: 'Bol', ingredients: [{ aliment: 'Riz', grammes: 100 }], parPersonne: { kcal: 350, cout: 0.2 } }],
+      menu: [{ date: '2999-01-01', plat: 'Bol', horsCatalogue: false }],
+    })
+  })
+
+  it('refuse un menu mal formé avant de l\'enregistrer', async () => {
+    const repas = { date: '2027-01-04', moment: 'midi', recette: 'Bol' }
+    await rpc('tools/call', { name: 'nutrition_publier_menu', arguments: { repas: [repas] } })
+    expect(services.publishMenu).toHaveBeenCalledWith('user-1', { repas: [{ ...repas, personnes: 1 }] }, expect.any(String))
+    services.publishMenu.mockClear()
+    await rpc('tools/call', { name: 'nutrition_publier_menu', arguments: { repas: [{ ...repas, moment: 'goûter' }] } })
+    expect(services.publishMenu).not.toHaveBeenCalled()
   })
 
   it("n'expose pas le détail d'une erreur imprévue", async () => {
