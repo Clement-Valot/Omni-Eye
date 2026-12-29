@@ -41,13 +41,18 @@ export function MenuSection({ data }: { data: Nutrition }) {
             ›
           </button>
           <h2 className="font-semibold text-gray-900">{weekLabel(monday, today)}</h2>
-          <button
-            type="button"
-            onClick={() => setOpen({ date: days.includes(today) ? today : monday, moment: 'petit-dejeuner' })}
-            className="ml-auto min-h-10 text-sm font-medium text-brand-700 underline"
-          >
-            Petit-déjeuner ou collation
-          </button>
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 text-sm font-medium text-brand-700">
+            <a href="https://claude.ai/projects" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center underline">
+              Parler à Bastiéuntigre
+            </a>
+            <button
+              type="button"
+              onClick={() => setOpen({ date: days.includes(today) ? today : monday, moment: 'petit-dejeuner' })}
+              className="min-h-10 underline"
+            >
+              Petit-déjeuner ou collation
+            </button>
+          </div>
         </div>
         {batches.length > 0 && addDays(monday, -1) >= today && (
           <p className="mt-3 text-sm text-gray-700">
