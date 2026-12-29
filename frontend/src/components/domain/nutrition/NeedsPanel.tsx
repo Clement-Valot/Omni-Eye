@@ -35,6 +35,10 @@ export function NeedsPanel({ data, meals, recipes }: { data: Nutrition; meals: M
   const [editing, setEditing] = useState(false)
   const { besoins, profil } = data
   const { apports, jours, sansEstimation } = averageIntake(meals, recipes)
+  const foods = new Map(data.aliments.map((food) => [food.id, food]))
+  const incomplete = meals.some(({ recette }) =>
+    recipes.get(recette ?? '')?.ingredients.some(({ aliment }) => MICROS.some(({ key }) => foods.get(aliment)?.micros[key] === undefined)),
+  )
   const meters = (rows: { key: keyof Intake; label: string; unit: string }[], target: Intake) =>
     rows.map(({ key, label, unit }) => <Meter key={key} label={label} unit={key === 'kcal' ? '' : unit} value={apports[key]} target={target[key]} />)
 
@@ -66,6 +70,7 @@ export function NeedsPanel({ data, meals, recipes }: { data: Nutrition; meals: M
           <p className="mt-4 text-xs text-gray-500">
             Moyenne sur {jours} {jours > 1 ? 'jours' : 'jour'}, avec les seuls repas du menu : ce que tu manges en dehors s'y ajoute.
             {sansEstimation > 0 && ` ${sansEstimation} ${sansEstimation > 1 ? 'repas sans calories ne comptent pas' : 'repas sans calories ne compte pas'}.`}
+            {incomplete && ' Vitamines et minéraux sous-estimés : ils manquent pour certains aliments.'}
           </p>
         </>
       )}

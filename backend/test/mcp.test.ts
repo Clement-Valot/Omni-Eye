@@ -223,7 +223,7 @@ describe('connecteur Claude', () => {
     expect(text).not.toContain('71.5')
     expect(JSON.parse(text)).toMatchObject({
       besoinsParJour: { kcal: 2400 },
-      recettes: [{ nom: 'Bol', ingredients: [{ aliment: 'Riz', grammes: 100 }], parPersonne: { kcal: 350, cout: 0.2 } }],
+      recettes: [{ nom: 'Bol', ingredients: [{ aliment: 'Riz', grammes: 100 }], parPersonne: { kcal: 350, cout: 0.2 }, vitaminesIncompletes: true }],
       menu: [{ date: '2999-01-01', plat: 'Bol', horsCatalogue: false }],
     })
   })

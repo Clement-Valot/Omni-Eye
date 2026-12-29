@@ -1,4 +1,5 @@
 // backend/src/agents/nutrition.ts
+import { MICROS } from '../lib/nutrition'
 import { nutritionService, summary } from '../services/nutrition.service'
 
 const DAY_MS = 86_400_000
@@ -9,6 +10,7 @@ export async function readNutrition(userId: string, jours: number, today: string
   const from = new Date(Date.parse(today) - jours * DAY_MS).toISOString().slice(0, 10)
   const foodName = new Map(aliments.map(({ id, nom }) => [id, nom]))
   const recipeName = new Map(recettes.map(({ id, nom }) => [id, nom]))
+  const incomplete = new Set(aliments.filter(({ micros }) => MICROS.some((key) => micros[key] === undefined)).map(({ id }) => id))
   const describe = ({ date, moment, recette, libre, personnes, choisi }: (typeof repas)[number]) => ({
     date,
     moment,
@@ -34,6 +36,7 @@ export async function readNutrition(userId: string, jours: number, today: string
         personnes: recipe.personnes,
         ingredients: recipe.ingredients.map(({ aliment, grammes }) => ({ aliment: foodName.get(aliment), grammes })),
         parPersonne: summary(recipe),
+        vitaminesIncompletes: recipe.ingredients.some(({ aliment }) => incomplete.has(aliment)),
         cuisinee: recipe.cuisinee,
         dernierJour: recipe.dernierJour,
       })),

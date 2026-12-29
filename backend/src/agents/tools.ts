@@ -153,7 +153,7 @@ export const TOOLS: AgentTool[] = [
     name: 'nutrition_lire',
     title: "Lire l'alimentation",
     description:
-      "Besoins par jour, base d'aliments (valeurs et prix), catalogue de recettes avec apports et coût par personne, plats mangés et menu à venir. À appeler avant toute proposition. `besoinsParJour` null : l'utilisateur doit remplir « Mes besoins » dans la page Nutrition. `conseille` false : aliment à limiter. Les apports, les besoins et les coûts sont calculés par Omni Eye : ne pas les recalculer. `choisiParUtilisateur` : repas qu'il a changé lui-même, y voir ses goûts et ses écarts, sans jugement.",
+      "Besoins par jour, base d'aliments (valeurs et prix), catalogue de recettes avec apports et coût par personne, plats mangés et menu à venir. À appeler avant toute proposition. `besoinsParJour` null : l'utilisateur doit remplir « Mes besoins » dans la page Nutrition. `conseille` false : aliment à limiter. Les apports, les besoins et les coûts sont calculés par Omni Eye : ne pas les recalculer. `vitaminesIncompletes` : vitamines et minéraux sous-estimés, faute de valeurs pour un ingrédient ; ne pas en conclure un manque. `choisiParUtilisateur` : repas qu'il a changé lui-même, y voir ses goûts et ses écarts, sans jugement.",
     readOnly: true,
     input: z.strictObject({
       jours: z.number().int().min(1).max(365).default(28).describe("Profondeur de l'historique des repas, en jours"),
