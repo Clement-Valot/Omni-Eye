@@ -2,7 +2,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { notificationsService } from '../services/notifications.service'
 import type { AuthenticatedRequest } from '../types/express'
-import type { SubscribeDto, UnsubscribeDto } from '../types/notification'
+import type { MarkReadDto, SubscribeDto, UnsubscribeDto } from '../types/notification'
 
 export async function getNotificationSettings(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -35,6 +35,25 @@ export async function unsubscribe(req: Request, res: Response, next: NextFunctio
   try {
     const { user } = req as AuthenticatedRequest
     await notificationsService.unsubscribe(user.id, (req.body as UnsubscribeDto).endpoint)
+    res.status(204).end()
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function getReadNotifications(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    res.json({ data: await notificationsService.readIds(user.id) })
+  } catch (err) {
+    next(err)
+  }
+}
+
+export async function markNotificationsRead(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { user } = req as AuthenticatedRequest
+    await notificationsService.markRead(user.id, (req.body as MarkReadDto).ids)
     res.status(204).end()
   } catch (err) {
     next(err)

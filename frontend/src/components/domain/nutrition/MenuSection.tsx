@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import type { Meal, Moment, Nutrition, Recipe } from '@/types/nutrition'
 import { addDays, formatDay, localIsoDate } from '@/utils/date'
-import { mealIntake, mealName, momentLabel, MOMENTS, mondayOf, weekDays, weekLabel } from '@/utils/nutrition'
+import { batchRecipes, mealIntake, mealName, momentLabel, MOMENTS, mondayOf, weekDays, weekLabel } from '@/utils/nutrition'
 import { MealForm } from './MealForm'
 import { NeedsPanel } from './NeedsPanel'
 import { RecipeImage } from './RecipeImage'
@@ -24,7 +24,7 @@ export function MenuSection({ data }: { data: Nutrition }) {
   const eaten = data.repas.filter(({ date }) => date < today).reverse()
   // Petit-déjeuner et collation : seulement les semaines où il y en a.
   const moments = MOMENTS.filter(({ key }) => key === 'midi' || key === 'soir' || weekMeals.some(({ moment }) => moment === key))
-  const batches = [...new Set(weekMeals.flatMap(({ date, recette, moment }) => (moment === 'midi' && date < addDays(monday, 5) && recette && recipes.get(recette)?.batch ? [recipes.get(recette)!.nom] : [])))]
+  const batches = batchRecipes(data, monday)
   const kcal = (meal: Meal): string => {
     const value = mealIntake(meal, recipes)?.kcal
     return value === undefined ? 'Non estimé' : `${Math.round(value)} kcal`

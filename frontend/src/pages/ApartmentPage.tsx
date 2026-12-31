@@ -11,6 +11,7 @@ import { PurchaseTimelineCard } from '@/components/domain/PurchaseTimelineCard'
 import { TodoCard } from '@/components/domain/TodoCard'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Tabs } from '@/components/ui/Tabs'
 import { formatNumber } from '@/utils/format'
 import { ActivityEntryList } from './ActivityDomainPage'
 
@@ -59,17 +60,46 @@ export function ApartmentPage() {
   const { icon, title, subtitle } = APARTMENT_CONFIG
 
   return (
-    <div className="space-y-6">
+    <div data-accent="APARTMENT" className="space-y-4">
       <PageHeader accent="APARTMENT" title={`${icon} ${title}`} subtitle={subtitle} />
 
-      <HousingExpensesCard />
-      <ChoresCard onManage={() => setManaging(true)} />
-      <TodoCard />
-      <FurnishingsCard />
-      <DomainTrends definitions={TRENDS} />
-      <ActivityEntryList config={APARTMENT_CONFIG} hideWhenEmpty />
-      <PurchaseTimelineCard />
-      <ApartmentSheetCard />
+      <Tabs
+        label="Sections de la page Appartement"
+        tabs={[
+          {
+            id: 'taches',
+            label: 'Tâches',
+            render: () => (
+              <div className="space-y-4">
+                <ChoresCard onManage={() => setManaging(true)} />
+                <TodoCard />
+              </div>
+            ),
+          },
+          { id: 'depenses', label: 'Dépenses', render: () => <HousingExpensesCard /> },
+          { id: 'ameublement', label: 'Ameublement', render: () => <FurnishingsCard /> },
+          {
+            id: 'suivi',
+            label: 'Suivi',
+            render: () => (
+              <div className="space-y-4">
+                <DomainTrends definitions={TRENDS} />
+                <ActivityEntryList config={APARTMENT_CONFIG} hideWhenEmpty />
+              </div>
+            ),
+          },
+          {
+            id: 'fiche',
+            label: 'Fiche',
+            render: () => (
+              <div className="space-y-4">
+                <PurchaseTimelineCard />
+                <ApartmentSheetCard />
+              </div>
+            ),
+          },
+        ]}
+      />
 
       <Modal open={managing} onClose={() => setManaging(false)} title="Tâches ménagères">
         <ChoreManager />

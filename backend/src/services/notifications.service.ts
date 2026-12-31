@@ -7,9 +7,12 @@ import { createHash } from 'node:crypto'
 import { decryptJson, encryptJson } from '../lib/crypto'
 import { env } from '../lib/env'
 import { db } from '../lib/prisma'
+import { keyedState } from './keyedState'
 import { createVapidKeys, sendPush, type PushSubscription, type VapidKeys } from '../lib/webPush'
 
 export const PUSH_PROVIDER = 'web_push'
+export const READS_PROVIDER = 'notification_reads'
+const reads = keyedState<{ luLe: string }>(READS_PROVIDER, 'Notifications lues')
 
 export interface PushMessage {
   title: string
@@ -50,6 +53,17 @@ const keysOf = async (userId: string, encrypted: string): Promise<VapidKeys> =>
   (await decryptJson(encrypted, context(userId))) as VapidKeys
 
 export const notificationsService = {
+  // Informations déjà lues, communes à tous les appareils. La liste elle-même
+  // est calculée par la page (frontend/src/utils/notifications.ts).
+  async readIds(userId: string): Promise<string[]> {
+    return Object.keys(await reads.read(userId))
+  },
+
+  markRead(userId: string, ids: string[]): Promise<void> {
+    const luLe = new Date().toISOString()
+    return reads.merge(userId, Object.fromEntries(ids.map((id) => [id, { luLe }])))
+  },
+
   async settings(userId: string): Promise<{ publicKey: string; endpoints: string[] }> {
     const { row, subscriptions } = await loadOrCreate(userId)
     const { publicKey } = await keysOf(userId, row.encryptedCredentials)

@@ -6,6 +6,7 @@ import { asActivityMetrics, type ActivityDomainConfig } from '@/components/domai
 import { WatchLibraryCard } from '@/components/domain/WatchLibraryCard'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Tabs } from '@/components/ui/Tabs'
 import { useDeleteEntry, useEntries } from '@/hooks/useEntries'
 import { QUIET_SOURCES, type Entry } from '@/types'
 import { formatDay } from '@/utils/date'
@@ -129,7 +130,7 @@ export function ActivityDomainPage({ config }: { config: ActivityDomainConfig })
   const [formOpen, setFormOpen] = useState(false)
 
   return (
-    <div className="space-y-6">
+    <div data-accent={config.domain} className="space-y-4">
       <PageHeader
         accent={config.domain}
         title={`${config.icon} ${config.title}`}
@@ -138,11 +139,14 @@ export function ActivityDomainPage({ config }: { config: ActivityDomainConfig })
         onAction={() => setFormOpen(true)}
       />
 
-      <DomainTrends definitions={activityTrends(config)} />
-
-      {config.domain === 'LEISURE' && <WatchLibraryCard />}
-
-      <ActivityEntryList config={config} />
+      <Tabs
+        label={`Sections de la page ${config.title}`}
+        tabs={[
+          { id: 'progres', label: 'Progrès', render: () => <DomainTrends definitions={activityTrends(config)} /> },
+          ...(config.domain === 'LEISURE' ? [{ id: 'films', label: 'Films et séries', render: () => <WatchLibraryCard /> }] : []),
+          { id: 'entrees', label: 'Entrées', render: () => <ActivityEntryList config={config} /> },
+        ]}
+      />
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={config.formTitle}>
         <ActivityEntryForm config={config} onSuccess={() => setFormOpen(false)} />

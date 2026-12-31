@@ -5,12 +5,13 @@ import { portfolioApi } from '@/services/portfolio'
 const portfolioKey = ['portfolio'] as const
 const REFRESH_MS = 5 * 60_000 // rythme auquel le serveur redemande les cours
 
-export function usePortfolio() {
+// `live` : cours suivis en continu, pour la page qui les affiche.
+export function usePortfolio(live = true) {
   return useQuery({
     queryKey: portfolioKey,
     queryFn: portfolioApi.get,
-    staleTime: 60_000,
-    refetchInterval: REFRESH_MS,
+    staleTime: live ? 60_000 : REFRESH_MS,
+    refetchInterval: live && REFRESH_MS,
     refetchOnWindowFocus: true,
   })
 }
