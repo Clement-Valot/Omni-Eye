@@ -2,6 +2,7 @@
 //
 // Films et séries de la dernière sauvegarde TV Time importée.
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useWatchLibrary } from '@/hooks/useIntegrations'
 import type { WatchLibrary } from '@/types'
 import { formatDay } from '@/utils/date'
@@ -32,10 +33,22 @@ function compare(a: Row, b: Row): number {
 }
 
 export function WatchLibraryCard() {
-  const { data: library } = useWatchLibrary()
+  const { data: library, isError } = useWatchLibrary()
   const [tab, setTab] = useState<Tab>('series')
   const [expanded, setExpanded] = useState(false)
-  if (!library) return null
+  if (isError) return <p className="text-sm text-red-600">Impossible de charger tes films et séries.</p>
+  if (library === undefined) return <div className="h-64 animate-pulse rounded-xl bg-gray-100" />
+  if (library === null) {
+    return (
+      <p className="rounded-xl bg-surface p-5 text-sm text-gray-600 shadow-sm ring-1 ring-gray-100">
+        Aucun film ni série. Importe ta sauvegarde TV Time dans{' '}
+        <Link to="/integrations" className="font-medium text-brand-700 underline">
+          Connexions
+        </Link>
+        .
+      </p>
+    )
+  }
 
   const rows = rowsOf(library, tab).sort(compare)
   const visible = expanded ? rows : rows.slice(0, PREVIEW)

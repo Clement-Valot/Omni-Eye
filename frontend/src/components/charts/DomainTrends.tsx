@@ -62,16 +62,24 @@ function DomainTrendCard({
 export function DomainTrends({
   definitions,
   defaultRange = '12w',
+  onRangeChange,
 }: {
   definitions: TrendDefinition[]
   defaultRange?: TrendRange
+  onRangeChange?: (range: TrendRange) => void // période gardée d'un onglet à l'autre
 }) {
   const [range, setRange] = useState<TrendRange>(defaultRange)
   const span = trendWindow(range)
 
   return (
     <section aria-label="Tendances" className="space-y-4">
-      <RangeSelector value={range} onChange={setRange} />
+      <RangeSelector
+        value={range}
+        onChange={(value) => {
+          setRange(value)
+          onRangeChange?.(value)
+        }}
+      />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {definitions.map((definition) => (
           <DomainTrendCard

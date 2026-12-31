@@ -1,6 +1,7 @@
 // frontend/src/pages/SportPage.tsx
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Tabs } from '@/components/ui/Tabs'
 import { useState } from 'react'
 import { SportEntryForm, type SportMetrics } from '@/components/domain/SportEntryForm'
 import { CompletedSession } from '@/components/domain/CompletedSession'
@@ -53,7 +54,7 @@ export function SportPage() {
   const deleteEntry = useDeleteEntry()
 
   return (
-    <div className="space-y-6">
+    <div data-accent="SPORT" className="space-y-4">
       <PageHeader
         accent="SPORT"
         title="🏃 Sport"
@@ -62,49 +63,58 @@ export function SportPage() {
         onAction={() => setFormOpen(true)}
       />
 
-      <TurabdosCard />
-
-      <DomainTrends definitions={SPORT_TRENDS} />
-
-      <EntryList
-        title="Séances récentes"
-        initialCount={5}
-        renderDetails={(entry) => <CompletedSession entry={entry} />}
-        entries={history.data}
-        isLoading={history.isLoading}
-        isError={history.isError && !history.data}
-        onLoadMore={history.hasNextPage ? () => void history.fetchNextPage() : undefined}
-        isLoadingMore={history.isFetchingNextPage}
-        onDelete={(id) => deleteEntry.mutate(id)}
-        isDeleting={deleteEntry.isPending}
-        deleteFailed={deleteEntry.isError}
-        onEdit={setEditing}
-        emptyLabel="Aucune séance enregistrée"
-        renderPrimary={(entry) => asSportMetrics(entry.metrics)?.activity ?? '—'}
-        renderSecondary={(entry) => {
-          const metrics = asSportMetrics(entry.metrics)
-          return (
-            <>
-              {formatDay(entry.date)}
-              {metrics && ` · ${metrics.durationMin} min`}
-              {metrics?.distanceKm !== undefined && ` · ${formatNumber(metrics.distanceKm)} km`}
-              {metrics?.averageHr !== undefined && ` · ${metrics.averageHr} bpm`}
-            </>
-          )
-        }}
-        renderBadge={(entry) => {
-          const metrics = asSportMetrics(entry.metrics)
-          if (!metrics) return null
-          return (
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                INTENSITY_BADGE[metrics.intensity] ?? 'bg-gray-100 text-gray-600'
-              }`}
-            >
-              {INTENSITY_LABELS[metrics.intensity] ?? metrics.intensity}
-            </span>
-          )
-        }}
+      <Tabs
+        label="Sections de la page Sport"
+        tabs={[
+          { id: 'programme', label: 'Programme', render: () => <TurabdosCard /> },
+          { id: 'progres', label: 'Progrès', render: () => <DomainTrends definitions={SPORT_TRENDS} /> },
+          {
+            id: 'seances',
+            label: 'Séances',
+            render: () => (
+              <EntryList
+                title="Séances récentes"
+                initialCount={5}
+                renderDetails={(entry) => <CompletedSession entry={entry} />}
+                entries={history.data}
+                isLoading={history.isLoading}
+                isError={history.isError && !history.data}
+                onLoadMore={history.hasNextPage ? () => void history.fetchNextPage() : undefined}
+                isLoadingMore={history.isFetchingNextPage}
+                onDelete={(id) => deleteEntry.mutate(id)}
+                isDeleting={deleteEntry.isPending}
+                deleteFailed={deleteEntry.isError}
+                onEdit={setEditing}
+                emptyLabel="Aucune séance enregistrée"
+                renderPrimary={(entry) => asSportMetrics(entry.metrics)?.activity ?? '—'}
+                renderSecondary={(entry) => {
+                  const metrics = asSportMetrics(entry.metrics)
+                  return (
+                    <>
+                      {formatDay(entry.date)}
+                      {metrics && ` · ${metrics.durationMin} min`}
+                      {metrics?.distanceKm !== undefined && ` · ${formatNumber(metrics.distanceKm)} km`}
+                      {metrics?.averageHr !== undefined && ` · ${metrics.averageHr} bpm`}
+                    </>
+                  )
+                }}
+                renderBadge={(entry) => {
+                  const metrics = asSportMetrics(entry.metrics)
+                  if (!metrics) return null
+                  return (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        INTENSITY_BADGE[metrics.intensity] ?? 'bg-gray-100 text-gray-600'
+                      }`}
+                    >
+                      {INTENSITY_LABELS[metrics.intensity] ?? metrics.intensity}
+                    </span>
+                  )
+                }}
+              />
+            ),
+          },
+        ]}
       />
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvelle séance">

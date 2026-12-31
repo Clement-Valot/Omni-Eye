@@ -2,8 +2,11 @@
 import { useState } from 'react'
 import { Outlet, NavLink } from 'react-router-dom'
 import { useAuthStore } from '@/store/authStore'
+import { NotificationCenter } from '@/components/domain/NotificationCenter'
 import { AppVersion } from '@/components/ui/AppVersion'
+import { CountBadge } from '@/components/ui/CountBadge'
 import { useAppBadge } from '@/hooks/useAppBadge'
+import { useNotifications } from '@/hooks/useNotifications'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
 import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
 
@@ -19,6 +22,7 @@ export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const { user, signOut } = useAuthStore()
   useAppBadge()
+  const { notifications, tasks, isLoading, isPartial } = useNotifications()
 
   return (
     // Scroll natif du document (pas de conteneur h-screen + overflow) : sur
@@ -92,6 +96,7 @@ export function AppLayout() {
             >
               <span>{DOMAIN_ICONS[domain]}</span>
               {DOMAIN_LABELS[domain]}
+              <CountBadge count={tasks[domain] ?? 0} label={tasks[domain] === 1 ? 'tâche à faire' : 'tâches à faire'} className="ml-auto" />
             </NavLink>
           ))}
         </nav>
@@ -122,11 +127,11 @@ export function AppLayout() {
 
       {/* Main content */}
       <div className="min-w-0 flex-1">
-        {/* Top bar (mobile) — collante pour garder le menu accessible en scrollant */}
-        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b bg-surface/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:hidden">
+        {/* Barre du haut, collante : menu (mobile) et notifications */}
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b bg-surface/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:min-h-12 lg:px-8">
           <button
             onClick={() => setSidebarOpen(true)}
-            className="icon-btn text-gray-500"
+            className="icon-btn text-gray-500 lg:hidden"
             aria-label="Ouvrir le menu"
             aria-expanded={sidebarOpen}
           >
@@ -134,8 +139,11 @@ export function AppLayout() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
-          <span className="text-lg font-semibold">Omni Eye</span>
-          <AppVersion className="ml-auto pr-2" />
+          <span className="text-lg font-semibold lg:hidden">Omni Eye</span>
+          <AppVersion className="lg:hidden" />
+          <div className="ml-auto">
+            <NotificationCenter notifications={notifications} isLoading={isLoading} isPartial={isPartial} />
+          </div>
         </header>
 
         {/* Page outlet */}

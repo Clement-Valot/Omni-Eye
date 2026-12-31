@@ -73,7 +73,7 @@ export default function App() {
           <Route path="finance" element={<FinancePage />} />
           <Route path="personal-development" element={<PersonalDevelopmentPage />} />
           {/* Lecture est fusionnée dans Développement : ancienne URL conservée */}
-          <Route path="reading" element={<Navigate to="/personal-development" replace />} />
+          <Route path="reading" element={<Navigate to="/personal-development?onglet=lecture" replace />} />
           <Route path="leisure" element={<ActivityDomainPage config={LEISURE_CONFIG} />} />
           <Route path="apartment" element={<ApartmentPage />} />
         </Route>

@@ -1,5 +1,6 @@
 // frontend/src/pages/FinancePage.tsx
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { WealthTrends } from '@/components/charts/WealthTrends'
 import { BankConnections } from '@/components/domain/BankConnections'
 import { BudgetCard } from '@/components/domain/BudgetCard'
@@ -11,6 +12,7 @@ import { RecurringTimeline } from '@/components/domain/RecurringTimeline'
 import { TransactionList } from '@/components/domain/TransactionList'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Tabs } from '@/components/ui/Tabs'
 import { useBankConnections } from '@/hooks/useBankConnections'
 
 // Lit ?bank_connection=success|error déposé par le callback PSD2 du backend et
@@ -40,6 +42,12 @@ const CARD_BUTTON =
 export function FinancePage() {
   const [open, setOpen] = useState<OpenWindow>(null)
   const close = () => setOpen(null)
+  const [, setParams] = useSearchParams()
+  // La fenêtre du relevé appartient à l'onglet Placements.
+  const openStatement = () => {
+    setParams({ onglet: 'placements' })
+    setOpen('statement')
+  }
   const callback = useBankCallback()
   const connections = useBankConnections()
   const broken = connections.data?.filter(({ status }) => status === 'ERROR' || status === 'EXPIRED') ?? []
@@ -50,7 +58,7 @@ export function FinancePage() {
   }, [callback])
 
   return (
-    <div className="space-y-6">
+    <div data-accent="FINANCE" className="space-y-4">
       <PageHeader
         accent="FINANCE"
         title="💰 Finance"
@@ -73,30 +81,52 @@ export function FinancePage() {
         </p>
       )}
 
-      <InvestmentReminder onOpen={() => setOpen('statement')} />
+      <InvestmentReminder onOpen={openStatement} />
 
-      <WealthTrends
-        actions={
-          <>
-            <button type="button" onClick={() => setOpen('projections')} className={CARD_BUTTON}>
-              Projections
-            </button>
-            <button type="button" onClick={() => setOpen('recurring')} className={CARD_BUTTON}>
-              Récurrence
-            </button>
-          </>
-        }
+      <Tabs
+        label="Sections de la page Finance"
+        tabs={[
+          {
+            id: 'patrimoine',
+            label: 'Patrimoine',
+            render: () => (
+              <WealthTrends
+                actions={
+                  <>
+                    <button type="button" onClick={() => setOpen('projections')} className={CARD_BUTTON}>
+                      Projections
+                    </button>
+                    <button type="button" onClick={() => setOpen('recurring')} className={CARD_BUTTON}>
+                      Récurrence
+                    </button>
+                  </>
+                }
+              />
+            ),
+          },
+          {
+            id: 'budget',
+            label: 'Budget',
+            render: () => (
+              <div className="space-y-4">
+                <BudgetCard />
+                <TransactionList />
+              </div>
+            ),
+          },
+          {
+            id: 'placements',
+            label: 'Placements',
+            render: () => (
+              <div className="space-y-4">
+                <PortfolioCard />
+                <InvestmentsCard isAdding={open === 'statement'} onAdd={() => setOpen('statement')} onClose={close} />
+              </div>
+            ),
+          },
+          { id: 'actions', label: 'Actions', render: () => <GauthiericheCard /> },
+        ]}
       />
-
-      <BudgetCard />
-
-      <PortfolioCard />
-
-      <InvestmentsCard isAdding={open === 'statement'} onAdd={() => setOpen('statement')} onClose={close} />
-
-      <GauthiericheCard />
-
-      <TransactionList />
 
       <Modal open={open === 'banks'} onClose={close} title="Connecter une banque">
         <BankConnections />

@@ -11,6 +11,7 @@ import { ReadingEntryForm } from '@/components/domain/ReadingEntryForm'
 import { ReadingEntryList } from '@/components/domain/ReadingEntryList'
 import { Modal } from '@/components/ui/Modal'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Tabs } from '@/components/ui/Tabs'
 import { ActivityEntryList } from '@/pages/ActivityDomainPage'
 import { formatHoursTick, formatDuration, formatNumber } from '@/utils/format'
 import { DomainTrends, type TrendDefinition } from '@/components/charts/DomainTrends'
@@ -91,7 +92,7 @@ export function PersonalDevelopmentPage() {
   const failed = readingYear.isError || learningYear.isError
 
   return (
-    <div className="space-y-6">
+    <div data-accent="PERSONAL_DEVELOPMENT" className="space-y-4">
       <PageHeader
         accent="PERSONAL_DEVELOPMENT"
         title="🧠 Développement personnel"
@@ -100,18 +101,27 @@ export function PersonalDevelopmentPage() {
         onAction={() => setFormOpen(true)}
       />
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <StatCard label={`Apprentissage ${year}`} value={loading ? '…' : failed ? '—' : formatDuration(learningMinutes)} />
-        <StatCard label={`Livres finis ${year}`} value={loading ? '…' : failed ? '—' : String(booksFinished)} />
-        <StatCard label={`Pages lues ${year}`} value={loading ? '…' : failed ? '—' : pagesRead.toLocaleString('fr-FR')} />
-      </div>
-
-      <DomainTrends definitions={DEVELOPMENT_TRENDS} />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <ActivityEntryList config={PERSONAL_DEVELOPMENT_CONFIG} />
-        <ReadingEntryList />
-      </div>
+      <Tabs
+        label="Sections de la page Développement personnel"
+        tabs={[
+          {
+            id: 'progres',
+            label: 'Progrès',
+            render: () => (
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <StatCard label={`Apprentissage ${year}`} value={loading ? '…' : failed ? '—' : formatDuration(learningMinutes)} />
+                  <StatCard label={`Livres finis ${year}`} value={loading ? '…' : failed ? '—' : String(booksFinished)} />
+                  <StatCard label={`Pages lues ${year}`} value={loading ? '…' : failed ? '—' : pagesRead.toLocaleString('fr-FR')} />
+                </div>
+                <DomainTrends definitions={DEVELOPMENT_TRENDS} />
+              </div>
+            ),
+          },
+          { id: 'apprentissage', label: 'Apprentissage', render: () => <ActivityEntryList config={PERSONAL_DEVELOPMENT_CONFIG} /> },
+          { id: 'lecture', label: 'Lecture', render: () => <ReadingEntryList /> },
+        ]}
+      />
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Nouvelle entrée">
         <div role="radiogroup" aria-label="Type d'entrée" className="mb-4 flex rounded-lg bg-gray-100 p-1">

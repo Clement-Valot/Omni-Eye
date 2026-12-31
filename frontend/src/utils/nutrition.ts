@@ -64,6 +64,15 @@ export function mealName(meal: Meal, recipes: Map<string, Recipe>): string {
   return meal.libre?.nom ?? recipes.get(meal.recette ?? '')?.nom ?? 'Recette supprimée'
 }
 
+// Recettes des midis de semaine, à préparer la veille du lundi au soir.
+export function batchRecipes({ recettes, repas }: Pick<Nutrition, 'recettes' | 'repas'>, monday: string): string[] {
+  const batches = new Map(recettes.filter(({ batch }) => batch).map(({ id, nom }) => [id, nom]))
+  const names = repas
+    .filter(({ date, moment }) => moment === 'midi' && date >= monday && date < addDays(monday, 5))
+    .flatMap(({ recette }) => batches.get(recette ?? '') ?? [])
+  return [...new Set(names)]
+}
+
 // null : plat libre sans estimation.
 export function mealIntake(meal: Meal, recipes: Map<string, Recipe>): Partial<Intake> | null {
   if (meal.recette) return recipes.get(meal.recette)?.apports ?? null

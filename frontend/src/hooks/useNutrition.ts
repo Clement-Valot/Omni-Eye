@@ -6,8 +6,8 @@ import type { FoodInput, GroceryInput, MealInput, Moment, Nutrition, RecipeInput
 const nutritionKey = ['nutrition'] as const
 
 // Recettes et menu sont publiés depuis Claude : relus à chaque retour sur la page.
-export function useNutrition() {
-  return useQuery({ queryKey: nutritionKey, queryFn: nutritionApi.get, staleTime: 0, refetchOnWindowFocus: true })
+export function useNutrition(live = true) {
+  return useQuery({ queryKey: nutritionKey, queryFn: nutritionApi.get, refetchOnWindowFocus: live, ...(live && { staleTime: 0 }) })
 }
 
 function useNutritionMutation<T, R>(mutationFn: (input: T) => Promise<R>) {

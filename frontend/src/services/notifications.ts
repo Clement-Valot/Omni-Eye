@@ -18,6 +18,16 @@ export const notificationsApi = {
     return data.data
   },
 
+  // Informations déjà lues, sur n'importe quel appareil.
+  readIds: async (): Promise<string[]> => {
+    const { data } = await api.get<{ data: string[] }>('/api/notifications/read')
+    return data.data
+  },
+
+  markRead: async (ids: string[]): Promise<void> => {
+    await api.post('/api/notifications/read', { ids })
+  },
+
   unsubscribe: async (endpoint: string): Promise<void> => {
     await api.post('/api/notifications/subscriptions/remove', { endpoint })
   },
