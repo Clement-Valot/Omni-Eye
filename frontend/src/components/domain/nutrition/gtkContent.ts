@@ -83,7 +83,7 @@ export const FIBERS: Side[] = [
 ]
 export const FIBERS_WARNING = "Augmente petit à petit : trop de fibres d'un coup provoque des ballonnements."
 export const VITAMINS: Side[] = [
-  { icon: '💧', title: "Solubles dans l'eau : B et C", effect: 'Peu stockées : en manger régulièrement', foods: 'Fruits, légumes, légumineuses, œufs, laitages' },
+  { icon: '💧', title: "Solubles dans l'eau : B et C", effect: 'Peu stockées, sauf la B12 : en manger régulièrement', foods: 'Fruits, légumes, légumineuses, œufs, laitages' },
   {
     icon: '🫒',
     title: 'Solubles dans le gras : A, D, E, K',
@@ -92,7 +92,7 @@ export const VITAMINS: Side[] = [
   },
 ]
 export const VITAMINS_WARNING =
-  "Foie de morue en boîte : petite portion et de temps en temps. 100 g dépassent la limite de vitamine A d'une journée (3 000 µg, EFSA 2024)."
+  "Foie de morue en boîte : petite portion, une fois par mois au plus. 100 g dépassent la limite de vitamine A d'une journée (3 000 µg, EFSA 2024)."
 
 export const WEEK = [
   { icon: '🐟', mark: '2 fois', period: 'par semaine', food: 'Poisson, dont 1 poisson gras' },
