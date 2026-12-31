@@ -1,5 +1,6 @@
 // frontend/src/pages/NutritionPage.tsx
 import { GroceriesSection } from '@/components/domain/nutrition/GroceriesSection'
+import { GtkSection } from '@/components/domain/nutrition/GtkSection'
 import { MenuSection } from '@/components/domain/nutrition/MenuSection'
 import { RecipesSection } from '@/components/domain/nutrition/RecipesSection'
 import { WikiFoodSection } from '@/components/domain/nutrition/WikiFoodSection'
@@ -23,6 +24,7 @@ export function NutritionPage() {
             { id: 'menu', label: 'Menu', render: () => <MenuSection data={data} /> },
             { id: 'courses', label: 'Courses', render: () => <GroceriesSection data={data} /> },
             { id: 'wikifood', label: 'WikiFood', render: () => <WikiFoodSection data={data} /> },
+            { id: 'gtk', label: 'GTK', render: () => <GtkSection data={data} /> },
           ]}
         />
       )}

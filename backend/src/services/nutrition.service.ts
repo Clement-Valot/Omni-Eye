@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto'
 import { fetchProduct, type ScannedProduct } from '../integrations/openFoodFacts'
 import { fetchCover, type SitePreview } from '../integrations/sitePreview'
 import { appError } from '../lib/errors'
-import { cookedCount, dailyNeeds, mealIntake, mealKey, recipePortion, sumIntakes, type Intake, type Moment, type Needs } from '../lib/nutrition'
+import { cookedCount, dailyNeeds, mealIntake, mealKey, recentExpenses, recipePortion, sumIntakes, type Intake, type Moment, type Needs } from '../lib/nutrition'
 import { db } from '../lib/prisma'
 import type { FoodDto, GroceryDto, MealDto, MenuPublicationDto, ProfileDto, RecipeDto, RecipesPublicationDto } from '../types/nutrition'
 import { keyedState } from './keyedState'
@@ -36,8 +36,6 @@ const profiles = keyedState<ProfileDto>(`${NUTRITION_PROVIDER_PREFIX}profil`, 'P
 
 const NO_PROFILE: ProfileDto = { sexe: null, naissance: null, taille: null, poids: null, objectif: 'maintien' }
 const YEAR_MS = 365 * 86_400_000
-const EXPENSE_DAYS = 28
-const MIN_FULL_DAY_KCAL = 1200 // en dessous, la montre n'a pas été portée toute la journée
 
 const withIds = <T extends object>(state: Record<string, T>): (T & { id: string })[] => Object.entries(state).map(([id, item]) => ({ id, ...item }))
 const sameName = (a: string, b: string): boolean => a.localeCompare(b, 'fr', { sensitivity: 'base' }) === 0
@@ -46,15 +44,15 @@ const sameName = (a: string, b: string): boolean => a.localeCompare(b, 'fr', { s
 async function bodyData(userId: string, today: string): Promise<{ weight: number | null; burned: number[] }> {
   const rows = await db().entry.findMany({
     where: { userId, domain: 'HEALTH', date: { gte: new Date(Date.parse(today) - YEAR_MS), lt: new Date(today) } },
-    select: { metrics: true },
+    select: { date: true, metrics: true },
     orderBy: { date: 'desc' },
   })
-  const values = (key: string): number[] =>
-    rows.flatMap(({ metrics }) => {
+  const values = (key: string): { date: Date; value: number }[] =>
+    rows.flatMap(({ date, metrics }) => {
       const value = (metrics as Record<string, unknown>)[key]
-      return typeof value === 'number' ? [value] : []
+      return typeof value === 'number' ? [{ date, value }] : []
     })
-  return { weight: values('weightKg')[0] ?? null, burned: values('caloriesBurned').filter((kcal) => kcal >= MIN_FULL_DAY_KCAL).slice(0, EXPENSE_DAYS) }
+  return { weight: values('weightKg')[0]?.value ?? null, burned: recentExpenses(values('caloriesBurned'), today) }
 }
 
 async function needs(userId: string, today: string): Promise<{ profil: ProfileDto; besoins: Needs | null }> {

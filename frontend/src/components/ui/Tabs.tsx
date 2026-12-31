@@ -42,7 +42,7 @@ export function Tabs({ label, tabs }: TabsProps) {
         role="tablist"
         aria-label={label}
         onKeyDown={handleKeyDown}
-        className="grid gap-1 rounded-xl bg-surface p-1 shadow-sm ring-1 ring-gray-100"
+        className="grid gap-0.5 rounded-xl bg-surface p-1 sm:gap-1 shadow-sm ring-1 ring-gray-100"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, auto))` }}
       >
         {tabs.map(({ id, label: name }, index) => (
@@ -55,7 +55,7 @@ export function Tabs({ label, tabs }: TabsProps) {
             aria-controls={`section-${id}`}
             tabIndex={index === active ? 0 : -1}
             onClick={() => open(index)}
-            className={`min-h-11 rounded-lg px-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
+            className={`min-h-11 rounded-lg px-0.5 text-sm sm:px-2 font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 ${
               index === active ? 'bg-accent/40 text-gray-900 ring-1 ring-accent' : 'text-gray-600 hover:bg-gray-100'
             }`}
           >

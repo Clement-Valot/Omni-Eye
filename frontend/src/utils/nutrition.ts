@@ -90,6 +90,17 @@ export function averageIntake(meals: Meal[], recipes: Map<string, Recipe>): { ap
   return { apports, jours: days.size, sansEstimation }
 }
 
+// Part de chaque macro dans les calories, en pourcentage entier. Les glucides
+// prennent le reste de l'arrondi : le total fait toujours 100 (ou 0 sans calorie).
+export function macroShares({ proteines, lipides, glucides }: Pick<Intake, 'proteines' | 'lipides' | 'glucides'>): Record<'proteines' | 'lipides' | 'glucides', number> {
+  const [protein, fat, carbs] = [proteines * 4, lipides * 9, Math.max(0, glucides) * 4]
+  const total = protein + fat + carbs
+  if (total <= 0) return { proteines: 0, lipides: 0, glucides: 0 }
+  const proteinShare = Math.round((protein / total) * 100)
+  const fatShare = Math.min(100 - proteinShare, Math.round((fat / total) * 100))
+  return { proteines: proteinShare, lipides: fatShare, glucides: 100 - proteinShare - fatShare }
+}
+
 // ── Courses ────────────────────────────────────────────────────────────────
 
 export interface GroceryLine {

@@ -14,6 +14,7 @@ Date : 2026-12-29
 - **Prix** : moyennes saisies au kilo dans la base d'aliments, au prorata. Aucune enseigne n'offre de prix par une API gratuite.
 - **Scan** : décodeur `@zxing/library` chargé à la demande (Safari n'a pas `BarcodeDetector`), produit lu dans Open Food Facts par le Worker. La note reprend les poids publiés par Yuka (60 % Nutri-Score, 30 % additifs, 10 % bio, 49 au plus avec un additif à risque élevé), mais ses tables ne sont pas publiques : le barème et la liste d'additifs de `integrations/openFoodFacts.ts` sont les nôtres.
 - **Photos** relayées par l'API, comme les aperçus de favoris : la CSP reste fermée. Sans photo, un dessin est composé à partir des ingrédients (`utils/dish.ts`). Wikimedia refuse les robots sans adresse de contact : ses images ne passent pas par le relais.
+- **GTK** (Good To Know) : fiche mémo en lecture seule, sans donnée stockée. Textes dans `components/domain/nutrition/gtkContent.ts` ; la répartition des calories suit les besoins calculés (`macroShares`).
 
 ## Dette assumée
 

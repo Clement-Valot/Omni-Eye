@@ -72,7 +72,7 @@ export function RecipesSection({ data }: { data: Nutrition }) {
       )}
       {shown.length === 0 && (
         <p className="rounded-xl bg-surface p-6 text-center text-sm text-gray-600 ring-1 ring-gray-100">
-          {catalogue.length === 0 ? "Aucune recette. Demande à ton agent nutrition d'en publier, ou ajoute la première." : 'Aucune recette ne correspond.'}
+          {catalogue.length === 0 ? "Aucune recette. Demande à Bastiéuntigre d'en publier, ou ajoute la première." : 'Aucune recette ne correspond.'}
         </p>
       )}
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

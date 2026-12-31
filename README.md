@@ -27,7 +27,7 @@ Détail des choix et des trade-offs : [`docs/ADR/001-stack-technique.md`](docs/A
 - [x] Agents IA dans Claude : Turabdos (Sport) publie les prochaines séances, cochées série par série puis archivées avec un commentaire, par un connecteur MCP ([ADR 007](docs/ADR/007-agents-ia.md))
 - [x] Page Appartement : tâches ménagères à fréquence avec notification push, travaux et achats par pièce, dépenses fixes et variables ([ADR 009](docs/ADR/009-page-appartement.md))
 - [x] Gauthiériche (Finance) : actions à cocher, plafonds de budget, projection et seuils de vente, publiés depuis Claude
-- [x] Page Nutrition en onglets : catalogue de recettes (apports, coût, portions), menu comparé aux besoins et historique, liste de courses par rayon, base d'aliments et scan de codes-barres ; recettes et menu publiés depuis Claude ([ADR 010](docs/ADR/010-page-nutrition.md))
+- [x] Page Nutrition en onglets : catalogue de recettes (apports, coût, portions), menu comparé aux besoins et historique, liste de courses par rayon, base d'aliments et scan de codes-barres, fiche mémo GTK ; recettes et menu publiés depuis Claude ([ADR 010](docs/ADR/010-page-nutrition.md))
 - [ ] Déploiement sur Cloudflare Workers (remplace Netlify + Railway)
 
 ## Prérequis

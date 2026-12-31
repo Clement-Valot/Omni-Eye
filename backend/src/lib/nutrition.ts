@@ -71,6 +71,7 @@ const ENERGY = { seche: 0.85, maintien: 1, masse: 1.1 }
 const PROTEIN_PER_KG = { seche: 2, maintien: 1.6, masse: 1.8 }
 const LIPIDS_SHARE = 0.3
 const MODERATE_ACTIVITY = 1.55
+const MIN_FULL_DAY_KCAL = 1200 // en dessous, la montre n'a pas été portée toute la journée
 
 // Dépense au repos, Mifflin-St Jeor.
 function restingExpense(profile: ProfileDto, weight: number, year: number): number | null {
@@ -99,6 +100,12 @@ function references(sexe: ProfileDto['sexe']): Omit<Intake, 'kcal' | 'proteines'
     zinc: pick(11.7, 9.3),
     omega3: 2.5,
   }
+}
+
+// Quatre dernières semaines : une vieille synchronisation ne dit rien d'aujourd'hui.
+export function recentExpenses(days: { date: Date; value: number }[], today: string): number[] {
+  const from = Date.parse(today) - 28 * DAY_MS
+  return days.filter(({ date, value }) => date.getTime() >= from && value >= MIN_FULL_DAY_KCAL).map(({ value }) => value)
 }
 
 // Besoins d'une journée. null : ni poids, ni de quoi estimer la dépense.

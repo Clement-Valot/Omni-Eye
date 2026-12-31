@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseProduct, productScore } from '../src/integrations/openFoodFacts'
-import { cookedCount, dailyNeeds, mondayOf, recipePortion } from '../src/lib/nutrition'
+import { cookedCount, dailyNeeds, mondayOf, recentExpenses, recipePortion } from '../src/lib/nutrition'
 import { FoodSchema, MealSchema, type FoodDto, type ProfileDto } from '../src/types/nutrition'
 
 const food = (values: Partial<FoodDto>): FoodDto =>
@@ -44,6 +44,11 @@ describe('besoins', () => {
   it('ne devine rien sans poids ni profil', () => {
     expect(dailyNeeds({ ...profile, poids: null }, null, Array(7).fill(2500), 2026)).toBeNull()
     expect(dailyNeeds({ ...profile, taille: null }, null, [], 2026)).toBeNull()
+  })
+
+  it('ignore les dépenses de plus de quatre semaines et les jours incomplets', () => {
+    const day = (date: string, value: number) => ({ date: new Date(date), value })
+    expect(recentExpenses([day('2026-12-28', 2400), day('2026-12-27', 600), day('2026-12-01', 2300), day('2026-11-30', 2900)], '2026-12-29')).toEqual([2400, 2300])
   })
 })
 
