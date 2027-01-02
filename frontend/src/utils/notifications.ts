@@ -3,9 +3,11 @@
 // Centre de notifications, calculé à partir des listes de chaque page : une
 // tâche cochée en disparaît sans autre enregistrement. Seules les informations
 // lues sont enregistrées (`id`, qui change si le même fait se reproduit).
-import type { AgentAction, BankConnection, Chore, Domain, Goal, Investment, PlannedSession, PortfolioLine, Todo } from '@/types'
+import type { AgentAction, BankConnection, Chore, Domain, Investment, PlannedSession, PortfolioLine, Todo } from '@/types'
+import { DOMAIN_PATHS, NAV_DOMAINS } from '@/types'
+import type { DomainTask } from '@/types/harada'
 import type { Nutrition } from '@/types/nutrition'
-import { addDays, formatDay } from './date'
+import { addDays } from './date'
 import { dueInvestments } from './investments'
 import { batchRecipes, groceryLines, mondayOf, weekLabel } from './nutrition'
 import { formatCurrency } from './format'
@@ -37,17 +39,15 @@ export interface NotificationSources {
   banks?: BankConnection[]
   lines?: PortfolioLine[]
   nutrition?: Nutrition
-  goals?: Goal[]
+  domainTasks?: DomainTask[]
   failures?: SourceFailure[]
 }
 
 const SHOWN = 3
-const GOAL_NOTICE_DAYS = 7
 
 const listed = (names: string[]): string =>
   names.slice(0, SHOWN).join(', ') + (names.length > SHOWN ? ` et ${names.length - SHOWN} de plus` : '')
 const plural = (count: number, one: string, many: string): string => `${count} ${count > 1 ? many : one}`
-const longDay = (date: string): string => formatDay(date, { day: 'numeric', month: 'long' })
 
 function group(id: string, domain: Domain, names: string[], [one, many]: [string, string], to: string): AppNotification[] {
   if (names.length === 0) return []
@@ -96,25 +96,8 @@ function nutritionNotifications(data: Nutrition, today: string): AppNotification
   ]
 }
 
-function goalNotifications(goals: Goal[], today: string): AppNotification[] {
-  return goals.flatMap(({ id, domain, title, deadline, isCompleted }) => {
-    const day = deadline?.slice(0, 10)
-    if (!day || isCompleted || day > addDays(today, GOAL_NOTICE_DAYS)) return []
-    const passed = day < today
-    return [
-      info(
-        `objectif|${id}|${day}|${passed ? 'depasse' : 'proche'}`,
-        domain,
-        `Objectif : ${title}`,
-        passed ? `Échéance dépassée depuis le ${longDay(day)}` : `Échéance le ${longDay(day)}`,
-        '/goals',
-      ),
-    ]
-  })
-}
-
 export function buildNotifications(sources: NotificationSources, today: string): AppNotification[] {
-  const { chores, todos, sessions, actions, investments, banks, lines, nutrition, goals, failures } = sources
+  const { chores, todos, sessions, actions, investments, banks, lines, nutrition, domainTasks, failures } = sources
   return [
     // Les séances à venir ne sont pas encore à faire.
     ...group('seances', 'SPORT', (sessions ?? []).filter(({ date }) => date <= today).map(({ titre }) => titre), ['séance à faire', 'séances à faire'], '/sport'),
@@ -128,8 +111,16 @@ export function buildNotifications(sources: NotificationSources, today: string):
     ),
     ...group('menage', 'APARTMENT', (chores ?? []).filter(({ aFaire }) => aFaire).map(({ nom }) => nom), ['tâche ménagère', 'tâches ménagères'], '/apartment'),
     ...group('travaux', 'APARTMENT', (todos ?? []).filter(({ fait }) => !fait).map(({ texte }) => texte), ['action travaux et décoration', 'actions travaux et décoration'], '/apartment'),
+    ...NAV_DOMAINS.flatMap((domain) =>
+      group(
+        `domaine|${domain}`,
+        domain,
+        (domainTasks ?? []).filter(({ domaine, aFaire }) => domaine === domain && aFaire).map(({ nom }) => nom),
+        ['action de ta grille à faire', 'actions de ta grille à faire'],
+        DOMAIN_PATHS[domain],
+      ),
+    ),
     ...(nutrition ? nutritionNotifications(nutrition, today) : []),
-    ...goalNotifications(goals ?? [], today),
     ...(failures ?? []).map(({ provider, name, domain, lastSyncedAt }) =>
       info(`connexion|${provider}|${lastSyncedAt}`, domain, `${name} ne se synchronise plus`, 'Détail dans Connexions', '/integrations'),
     ),

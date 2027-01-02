@@ -25,6 +25,8 @@ import type { AppError } from '../middleware/errorHandler'
 import { METRICS_SCHEMAS } from '../types/metrics'
 import { AGENT_PROVIDER_PREFIX } from './agents.service'
 import { CHORES_PROVIDER } from './chores.service'
+import { DOMAIN_TASKS_PROVIDER } from './domainTasks.service'
+import { HARADA_PROVIDER } from './harada.service'
 import { FURNISHINGS_PROVIDER } from './furnishings.service'
 import { INVESTMENTS_PROVIDER } from './investments.service'
 import { NOTES_PROVIDER } from './notes.service'
@@ -181,7 +183,7 @@ export const integrationsService = {
     return db().integration.findMany({
       where: {
         userId,
-        provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER, INVESTMENTS_PROVIDER, CHORES_PROVIDER, TODOS_PROVIDER, FURNISHINGS_PROVIDER, SHEET_PROVIDER, PUSH_PROVIDER, READS_PROVIDER] },
+        provider: { notIn: [...PORTFOLIO_PROVIDERS, NOTES_PROVIDER, INVESTMENTS_PROVIDER, CHORES_PROVIDER, TODOS_PROVIDER, FURNISHINGS_PROVIDER, SHEET_PROVIDER, PUSH_PROVIDER, READS_PROVIDER, DOMAIN_TASKS_PROVIDER, HARADA_PROVIDER] },
         NOT: [{ provider: { startsWith: AGENT_PROVIDER_PREFIX } }, { provider: { startsWith: NUTRITION_PROVIDER_PREFIX } }],
       },
       select: PUBLIC_FIELDS,

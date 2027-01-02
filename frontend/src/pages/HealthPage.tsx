@@ -1,5 +1,6 @@
 // frontend/src/pages/HealthPage.tsx
 import { Modal } from '@/components/ui/Modal'
+import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { useState } from 'react'
@@ -132,6 +133,8 @@ export function HealthPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTasksCard domain="HEALTH" />
 
       <Tabs
         label="Sections de la page Santé"

@@ -1,5 +1,6 @@
 // frontend/src/pages/SportPage.tsx
 import { Modal } from '@/components/ui/Modal'
+import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { useState } from 'react'
@@ -62,6 +63,8 @@ export function SportPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTasksCard domain="SPORT" />
 
       <Tabs
         label="Sections de la page Sport"

@@ -2,6 +2,8 @@
 
 Date : 2026-12-21 · Statut : accepté
 
+> La page Objectifs et la saisie manuelle de la progression sont remplacées par la grille Harada ([ADR 012](012-grille-harada.md)). Le thème sombre reste valable.
+
 ## 1. Progression des objectifs : saisie manuelle
 
 **Décision.** `currentValue` est saisi à la main (`PATCH /api/goals/:id`). Il n'est pas calculé à partir des entrées.

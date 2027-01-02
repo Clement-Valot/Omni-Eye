@@ -27,7 +27,6 @@
   [data-accent='FINANCE'] { --c-accent: 253 224 71; }
   [data-accent='NUTRITION'] { --c-accent: 134 239 172; }
   [data-accent='LEISURE'] { --c-accent: 125 211 252; }
-  [data-accent='GOALS'] { --c-accent: 196 181 253; }
   [data-accent='APARTMENT'] { --c-accent: 181 136 99; }
 }
 
@@ -224,4 +223,27 @@
 .trend-chart .recharts-wrapper:focus,
 .trend-chart .recharts-surface:focus {
   outline: none;
+}
+
+/* ── Grille Harada ────────────────────────────────────────────────────────
+   Bleu : action unique ; rose violacé : routine. Rouge, orange, jaune et vert
+   sont réservés à la progression. */
+.harada-unique { background-color: #bfdbfe; color: #172554; }
+.harada-routine { background-color: #f5d0fe; color: #4a044e; }
+.dark .harada-unique { background-color: #1e3a8a; color: #eff6ff; }
+.dark .harada-routine { background-color: #701a75; color: #fdf4ff; }
+.harada-vide { background-color: rgb(var(--c-surface)); color: rgb(var(--c-gray-400)); }
+.harada-pilier { background-color: rgb(var(--c-gray-200)); color: rgb(var(--c-gray-900)); box-shadow: inset 0 0 0 2px rgb(var(--c-gray-400)); }
+.harada-objectif { background-color: rgb(var(--c-gray-900)); color: rgb(var(--c-surface)); }
+.harada-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  /* Le reste à parcourir, en gris, couvre le dégradé. */
+  background:
+    conic-gradient(transparent var(--progress), #9ca3af 0),
+    conic-gradient(#dc2626 0%, #f97316 35%, #facc15 65%, #16a34a 100%);
+  -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 80%);
+  mask: radial-gradient(closest-side, transparent 78%, #000 80%);
 }
