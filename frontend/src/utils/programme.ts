@@ -49,11 +49,3 @@ export function pendingSessions(planned: PlannedSession[], entries: Entry[], tod
     ...pending.filter((s) => s.date < today).sort((a, b) => b.date.localeCompare(a.date)),
   ]
 }
-
-// Une séance du jour pas encore faite n'est pas manquée.
-export function adherence(planned: PlannedSession[], pending: PlannedSession[], today: string): number | null {
-  const missed = pending.filter(({ date }) => date < today).length
-  const due = planned.filter(({ date }) => date < today).length
-  const doneEarly = planned.length - due - (pending.length - missed)
-  return due + doneEarly === 0 ? null : 1 - missed / (due + doneEarly)
-}

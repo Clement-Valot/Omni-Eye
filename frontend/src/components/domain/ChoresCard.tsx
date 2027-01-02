@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom'
 import { useChores, useCompleteChore, useSaveChore } from '@/hooks/useChores'
 import type { Chore } from '@/types'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
+import { Comments } from './Comments'
 import { ChoreTip } from './ChoreTip'
 import { PushToggle } from './PushToggle'
 
@@ -51,21 +52,24 @@ export function ChoresCard({ onManage }: { onManage: () => void }) {
             const isChecking = complete.isPending && complete.variables === chore.id
             return (
               <li key={chore.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={isChecking}
-                    disabled={complete.isPending}
-                    onChange={() => check(chore)}
-                    className="h-5 w-5 shrink-0 accent-brand-600"
-                  />
-                  <span className="min-w-0">
-                    <span className="block break-words font-medium text-gray-900">{chore.nom}</span>
-                    <span className="block text-xs text-gray-600">
-                      {dueLabel(chore)} · {frequencyLabel(chore).toLowerCase()}
+                <div className="flex items-center gap-1">
+                  <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 py-1.5 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={isChecking}
+                      disabled={complete.isPending}
+                      onChange={() => check(chore)}
+                      className="h-5 w-5 shrink-0 accent-brand-600"
+                    />
+                    <span className="min-w-0">
+                      <span className="block break-words font-medium text-gray-900">{chore.nom}</span>
+                      <span className="block text-xs text-gray-600">
+                        {dueLabel(chore)} · {frequencyLabel(chore).toLowerCase()}
+                      </span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  <Comments cible={`menage|${chore.id}`} nom={chore.nom} />
+                </div>
                 <ChoreTip chore={chore} />
               </li>
             )

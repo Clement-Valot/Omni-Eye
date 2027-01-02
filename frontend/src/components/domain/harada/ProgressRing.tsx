@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react'
 export function ProgressRing({ value, size }: { value: number | null; size: number }) {
   return (
     <span
-      className="harada-ring relative inline-flex shrink-0 items-center justify-center rounded-full"
+      className="harada-ring relative inline-flex shrink-0 items-center justify-center rounded-full bg-surface text-gray-900"
       style={{ width: size, height: size, '--progress': `${(value ?? 0) * 100}%` } as CSSProperties}
     >
       <span className="font-bold tabular-nums leading-none" style={{ fontSize: size * 0.25 }}>

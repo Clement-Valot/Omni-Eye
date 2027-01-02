@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toDomainTask } from '../src/lib/domainTasks'
 import { SaveDomainTaskSchema } from '../src/types/domainTask'
+import { CreateJournalSchema } from '../src/types/journal'
 import { HaradaParamsSchema, SaveHaradaCellSchema } from '../src/types/harada'
 
 describe('actions par domaine', () => {
@@ -32,5 +33,25 @@ describe('grille Harada', () => {
     expect(SaveHaradaCellSchema.safeParse(cell).success).toBe(true)
     expect(SaveHaradaCellSchema.safeParse({ ...cell, texte: ' ' }).success).toBe(false)
     expect(SaveHaradaCellSchema.safeParse({ ...cell, liens: [{ source: 'autre', id: 'x', nom: 'X' }] }).success).toBe(false)
+  })
+
+  it('garde lisible une case enregistrée avant les domaines et les fréquences', () => {
+    const cell = { texte: 'Courir', mode: 'routine', fait: false, liens: [] }
+    expect(SaveHaradaCellSchema.parse(cell)).toMatchObject({ domaine: null, frequence: null })
+    expect(SaveHaradaCellSchema.safeParse({ ...cell, frequence: { fois: 0, nombre: 1, unite: 'mois' } }).success).toBe(false)
+  })
+})
+
+describe('journal des tâches', () => {
+  const ok = (cible: string, texte: string | null) => CreateJournalSchema.safeParse({ cible, date: '2027-01-02', texte }).success
+  const uuid = '5f0c2b8e-1a2b-4c3d-8e9f-0123456789ab'
+
+  it("accepte une réalisation sans commentaire, mais pas un commentaire vide", () => {
+    expect([ok('routine|p0-0', null), ok('routine|p0-0', 'Fait dehors'), ok(`action|${uuid}`, 'Commencé')]).toEqual([true, true, true])
+    expect([ok(`action|${uuid}`, null), ok(`action|${uuid}`, '  '), ok('sous-objectif|p0-0', null)]).toEqual([false, false, false])
+  })
+
+  it('refuse une tâche inconnue', () => {
+    expect([ok('routine|p8-0', null), ok('routine|p0', null), ok('action|x', 'a'), ok(`autre|${uuid}`, 'a')]).toEqual([false, false, false, false])
   })
 })

@@ -2,6 +2,7 @@
 import { dueMark, isDue, orderChores, reminderText, type Chore, type StoredChore } from '../lib/chores'
 import { db } from '../lib/prisma'
 import type { SaveChoreDto } from '../types/chore'
+import { journalService } from './journal.service'
 import { keyedState } from './keyedState'
 import { notificationsService } from './notifications.service'
 
@@ -16,7 +17,10 @@ export const choresService = {
   create: (userId: string, chore: SaveChoreDto): Promise<void> => store.add(userId, chore),
   update: (userId: string, id: string, chore: SaveChoreDto): Promise<boolean> => store.patch(userId, id, chore),
   complete: (userId: string, id: string, today: string): Promise<boolean> => store.patch(userId, id, { derniere: today }),
-  remove: (userId: string, id: string): Promise<void> => store.remove(userId, id),
+  async remove(userId: string, id: string): Promise<void> {
+    await store.remove(userId, id)
+    await journalService.removeTargets(userId, [`menage|${id}`])
+  },
 
   // Cron du matin : une notification qui regroupe les tâches devenues dues
   // depuis la précédente. Sans appareil joint, elle est retentée le lendemain.

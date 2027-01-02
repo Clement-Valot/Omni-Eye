@@ -11,7 +11,7 @@ import { ProjectionPanel } from '@/components/domain/ProjectionPanel'
 import { RecurringTimeline } from '@/components/domain/RecurringTimeline'
 import { TransactionList } from '@/components/domain/TransactionList'
 import { Modal } from '@/components/ui/Modal'
-import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
+import { SubGoalsCard } from '@/components/domain/harada/SubGoalsCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { useBankConnections } from '@/hooks/useBankConnections'
@@ -82,7 +82,7 @@ export function FinancePage() {
         </p>
       )}
 
-      <DomainTasksCard domain="FINANCE" />
+      <SubGoalsCard domain="FINANCE" />
 
       <InvestmentReminder onOpen={openStatement} />
 

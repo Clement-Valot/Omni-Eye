@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useChores, useRemoveChore } from '@/hooks/useChores'
 import { dueLabel, frequencyLabel } from '@/utils/chores'
 import { formatDay } from '@/utils/date'
+import { Comments } from './Comments'
 import { ChoreForm } from './ChoreForm'
 
 const NEW = 'new'
@@ -49,7 +50,8 @@ export function ChoreManager() {
                 </p>
               </div>
               <span className={`text-xs ${chore.aFaire ? 'font-semibold text-gray-900' : 'text-gray-600'}`}>{dueLabel(chore)}</span>
-              <span className="flex gap-3 text-xs font-medium">
+              <span className="flex items-center gap-3 text-xs font-medium">
+                <Comments cible={`menage|${chore.id}`} nom={chore.nom} />
                 <button type="button" onClick={() => setEditing(chore.id)} aria-label={`Modifier ${chore.nom}`} className="min-h-8 text-brand-700 underline">
                   Modifier
                 </button>

@@ -17,6 +17,7 @@ import { TermsPage } from '@/pages/TermsPage'
 import { PersonalDevelopmentPage } from '@/pages/PersonalDevelopmentPage'
 import { IntegrationsPage } from '@/pages/IntegrationsPage'
 import { ActivityDomainPage } from '@/pages/ActivityDomainPage'
+import { BusinessPage } from '@/pages/BusinessPage'
 import { ApartmentPage } from '@/pages/ApartmentPage'
 import { LEISURE_CONFIG } from '@/components/domain/activityDomains'
 import { AppLayout } from '@/components/ui/AppLayout'
@@ -76,6 +77,7 @@ export default function App() {
           <Route path="reading" element={<Navigate to="/personal-development?onglet=lecture" replace />} />
           <Route path="leisure" element={<ActivityDomainPage config={LEISURE_CONFIG} />} />
           <Route path="apartment" element={<ApartmentPage />} />
+          <Route path="business" element={<BusinessPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

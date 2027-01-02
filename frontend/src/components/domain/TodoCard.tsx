@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useSetTodoDone, useTodos } from '@/hooks/useTodos'
 import type { Todo } from '@/types'
 import { hostOf, roomsOf } from '@/utils/todos'
+import { Comments } from './Comments'
 import { TodoForm } from './TodoForm'
 
 type OpenForm = { id: string } | { room: string } | null
@@ -86,7 +87,7 @@ export function TodoCard() {
                   ) : (
                     <li key={todo.id} className="flex items-start gap-3 py-1 text-sm">
                       {checkbox(todo)}
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <button
                           type="button"
                           onClick={() => setOpen({ id: todo.id })}
@@ -100,6 +101,9 @@ export function TodoCard() {
                             {hostOf(todo.lien)}
                           </a>
                         )}
+                      </span>
+                      <span className="-my-2">
+                        <Comments cible={`travaux|${todo.id}`} nom={todo.texte} />
                       </span>
                     </li>
                   ),
@@ -121,8 +125,11 @@ export function TodoCard() {
             {done.map((todo) => (
               <li key={todo.id} className="flex items-start gap-3 py-1 text-gray-600">
                 {checkbox(todo)}
-                <span className="min-w-0 break-words">
+                <span className="min-w-0 flex-1 break-words">
                   {todo.texte} <span className="text-xs text-gray-500">{todo.piece}</span>
+                </span>
+                <span className="-my-2">
+                  <Comments cible={`travaux|${todo.id}`} nom={todo.texte} />
                 </span>
               </li>
             ))}

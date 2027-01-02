@@ -5,6 +5,7 @@
 import { randomUUID } from 'node:crypto'
 import { toDomainTask, type DomainTask, type StoredTask } from '../lib/domainTasks'
 import type { SaveDomainTaskDto } from '../types/domainTask'
+import { journalService } from './journal.service'
 import { keyedState } from './keyedState'
 
 export const DOMAIN_TASKS_PROVIDER = 'domain_tasks'
@@ -26,5 +27,8 @@ export const domainTasksService = {
   },
   update: (userId: string, id: string, task: SaveDomainTaskDto): Promise<boolean> => store.patch(userId, id, task),
   setDone: (userId: string, id: string, derniere: string | null): Promise<boolean> => store.patch(userId, id, { derniere }),
-  remove: (userId: string, id: string): Promise<void> => store.remove(userId, id),
+  async remove(userId: string, id: string): Promise<void> {
+    await store.remove(userId, id)
+    await journalService.removeTargets(userId, [`action|${id}`])
+  },
 }
