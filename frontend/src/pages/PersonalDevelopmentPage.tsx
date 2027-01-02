@@ -10,6 +10,7 @@ import { PERSONAL_DEVELOPMENT_CONFIG } from '@/components/domain/activityDomains
 import { ReadingEntryForm } from '@/components/domain/ReadingEntryForm'
 import { ReadingEntryList } from '@/components/domain/ReadingEntryList'
 import { Modal } from '@/components/ui/Modal'
+import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { ActivityEntryList } from '@/pages/ActivityDomainPage'
@@ -100,6 +101,8 @@ export function PersonalDevelopmentPage() {
         actionLabel="Nouvelle entrée"
         onAction={() => setFormOpen(true)}
       />
+
+      <DomainTasksCard domain="PERSONAL_DEVELOPMENT" />
 
       <Tabs
         label="Sections de la page Développement personnel"

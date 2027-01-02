@@ -10,6 +10,7 @@ import { HousingExpensesCard } from '@/components/domain/HousingExpensesCard'
 import { PurchaseTimelineCard } from '@/components/domain/PurchaseTimelineCard'
 import { TodoCard } from '@/components/domain/TodoCard'
 import { Modal } from '@/components/ui/Modal'
+import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { formatNumber } from '@/utils/format'
@@ -62,6 +63,8 @@ export function ApartmentPage() {
   return (
     <div data-accent="APARTMENT" className="space-y-4">
       <PageHeader accent="APARTMENT" title={`${icon} ${title}`} subtitle={subtitle} />
+
+      <DomainTasksCard domain="APARTMENT" />
 
       <Tabs
         label="Sections de la page Appartement"

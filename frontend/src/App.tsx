@@ -14,7 +14,6 @@ import { NutritionPage } from '@/pages/NutritionPage'
 import { FinancePage } from '@/pages/FinancePage'
 import { PrivacyPage } from '@/pages/PrivacyPage'
 import { TermsPage } from '@/pages/TermsPage'
-import { GoalsPage } from '@/pages/GoalsPage'
 import { PersonalDevelopmentPage } from '@/pages/PersonalDevelopmentPage'
 import { IntegrationsPage } from '@/pages/IntegrationsPage'
 import { ActivityDomainPage } from '@/pages/ActivityDomainPage'
@@ -65,7 +64,8 @@ export default function App() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="agenda" element={<AgendaPage />} />
           <Route path="bookmarks" element={<BookmarksPage />} />
-          <Route path="goals" element={<GoalsPage />} />
+          {/* Objectifs est fusionnée dans le tableau de bord : ancienne URL conservée */}
+          <Route path="goals" element={<Navigate to="/dashboard" replace />} />
           <Route path="integrations" element={<IntegrationsPage />} />
           <Route path="sport" element={<SportPage />} />
           <Route path="health" element={<HealthPage />} />

@@ -11,7 +11,7 @@ export type Domain =
   | 'APARTMENT'
 
 // Clé de couleur d'un onglet (attribut data-accent, teintes dans index.css).
-export type Accent = Domain | 'GOALS'
+export type Accent = Domain
 
 export const DOMAIN_LABELS: Record<Domain, string> = {
   SPORT: 'Sport',
@@ -24,7 +24,7 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   APARTMENT: 'Appartement',
 }
 
-// Ordre d'affichage des domaines (navigation, dashboard, sélecteurs).
+// Ordre d'affichage des domaines (navigation, sélecteurs).
 export const DOMAINS: Domain[] = [
   'SPORT',
   'HEALTH',
@@ -36,8 +36,8 @@ export const DOMAINS: Domain[] = [
   'APARTMENT',
 ]
 
-// Domaines affichés dans la navigation et la grille du dashboard. READING
-// reste un domaine de données (entrées, objectifs) mais s'affiche dans la
+// Domaines affichés dans la navigation. READING
+// reste un domaine de données (entrées) mais s'affiche dans la
 // page Développement : il n'a pas d'entrée de menu propre.
 export const NAV_DOMAINS: Domain[] = DOMAINS.filter((d) => d !== 'READING')
 
@@ -75,38 +75,6 @@ export interface Entry {
   createdAt: string
   updatedAt: string
 }
-
-// Objectif quantitatif (targetValue défini : barre de progression) ou binaire
-// (targetValue null : seul isCompleted compte). L'API renvoie null, jamais
-// undefined, pour les champs optionnels.
-export interface Goal {
-  id: string
-  userId: string
-  domain: Domain
-  title: string
-  description: string | null
-  targetValue: number | null
-  currentValue: number | null
-  unit: string | null
-  deadline: string | null // ISO date string
-  isCompleted: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export interface CreateGoalInput {
-  domain: Domain
-  title: string
-  description?: string | null
-  targetValue?: number | null
-  currentValue?: number | null
-  unit?: string | null
-  deadline?: string | null // "YYYY-MM-DD"
-}
-
-export type UpdateGoalInput = Partial<CreateGoalInput> & { isCompleted?: boolean }
-
-export type GoalStatus = 'active' | 'completed' | 'all'
 
 export interface Streak {
   current: number

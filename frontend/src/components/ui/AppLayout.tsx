@@ -68,15 +68,6 @@ export function AppLayout() {
             <span>🔖</span>
             Favoris
           </NavLink>
-          <NavLink
-            to="/goals"
-            data-accent="GOALS"
-            onClick={() => setSidebarOpen(false)}
-            className={navLinkClass}
-          >
-            <span>🎯</span>
-            Objectifs
-          </NavLink>
           <NavLink to="/integrations" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <span>🔌</span>
             Connexions

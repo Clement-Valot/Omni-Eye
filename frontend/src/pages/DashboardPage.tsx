@@ -1,20 +1,12 @@
 // frontend/src/pages/DashboardPage.tsx
 import { useAuthStore } from '@/store/authStore'
-import { Link } from 'react-router-dom'
 import { useEntries } from '@/hooks/useEntries'
-import { useGoals } from '@/hooks/useGoals'
 import { useStreak } from '@/hooks/useStreak'
+import { HaradaCard } from '@/components/domain/harada/HaradaCard'
 import { ChoreReminder } from '@/components/domain/ChoresCard'
-import { AgendaCard } from '@/components/domain/AgendaCard'
-import { GoalCard } from '@/components/domain/GoalCard'
-import { TrendCard } from '@/components/charts/TrendCard'
-import { toSeries } from '@/components/charts/series'
-import { useTrends } from '@/hooks/useTrends'
-import { formatNumber } from '@/utils/format'
 import { healthDetails, healthSummary } from '@/utils/health'
-import { trendWindow } from '@/utils/trendRange'
 import { formatDay, localIsoDate } from '@/utils/date'
-import { DOMAIN_ICONS, DOMAIN_LABELS, DOMAIN_PATHS, NAV_DOMAINS, QUIET_SOURCES, type Domain, type Entry } from '@/types'
+import { DOMAIN_ICONS, QUIET_SOURCES, type Entry } from '@/types'
 
 function startOfWeekIso(): string {
   const now = new Date()
@@ -60,25 +52,9 @@ export function DashboardPage() {
     day: 'numeric',
   })
 
-  // Fenêtre large (semaine en cours) : suffisant pour dériver les deux stats
-  // ci-dessous côté client, tant que le volume d'entrées reste faible.
   const { data, isLoading } = useEntries({ from: startOfWeekIso(), to: todayIso, limit: 500 })
   const entries = data?.data ?? []
-
-  const todayCount = entries.filter((e) => e.date.slice(0, 10) === todayIso).length
-  const weekCount = entries.length
-  const weekByDomain = entries.reduce<Partial<Record<Domain, number>>>((acc, e) => {
-    acc[e.domain] = (acc[e.domain] ?? 0) + 1
-    return acc
-  }, {})
-  const goalsQuery = useGoals({ status: 'active' })
-  const activeGoals = goalsQuery.data?.data ?? []
-  const streakQuery = useStreak()
-  const streak = streakQuery.data
-
-  // Toutes les entrées, tous domaines : la régularité, pas le volume d'un domaine.
-  const activitySpan = trendWindow('12w')
-  const activity = useTrends(activitySpan)
+  const streak = useStreak().data
 
   const recent = entries
     .filter((e) => !e.source || !QUIET_SOURCES.includes(e.source))
@@ -86,158 +62,25 @@ export function DashboardPage() {
     .slice(0, 5)
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">
           Bonjour {displayName(user)} 👋
         </h1>
-        <p className="mt-1 text-sm text-gray-500 capitalize">{today}</p>
+        <p className="mt-1 text-sm text-gray-500">
+          <span className="capitalize">{today}</span>
+          {streak && streak.current > 1 && ` · 🔥 ${streak.current >= 366 ? '365+' : streak.current} jours de suite`}
+        </p>
       </div>
 
       <ChoreReminder />
 
-      {/* Stats rapides */}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-            Entrées aujourd'hui
-          </p>
-          {isLoading ? (
-            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
-          ) : (
-            <p className="mt-2 text-2xl font-bold text-gray-900">{todayCount}</p>
-          )}
-        </div>
+      <HaradaCard />
 
-        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-            Cette semaine
-          </p>
-          {isLoading ? (
-            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
-          ) : (
-            <p className="mt-2 text-2xl font-bold text-gray-900">{weekCount}</p>
-          )}
-        </div>
-
-        <Link
-          to="/goals"
-          className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100 transition-shadow hover:shadow-md hover:ring-brand-200"
-        >
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
-            Objectifs actifs
-          </p>
-          {goalsQuery.isLoading ? (
-            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
-          ) : (
-            <p className="mt-2 text-2xl font-bold text-gray-900">
-              {goalsQuery.isError ? '—' : activeGoals.length}
-            </p>
-          )}
-        </Link>
-
-        <div className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-500">Streak</p>
-          {streakQuery.isLoading ? (
-            <div className="mt-2 h-6 w-12 animate-pulse rounded bg-gray-100" />
-          ) : !streak ? (
-            <p className="mt-2 text-2xl font-bold text-gray-300">—</p>
-          ) : (
-            <>
-              <p className="mt-2 text-2xl font-bold text-gray-900">
-                {streak.current >= 366 ? '365+' : streak.current}
-                <span className="ml-1 text-sm font-medium text-gray-500">
-                  {streak.current > 1 ? 'jours' : 'jour'}
-                </span>
-                {streak.current > 0 && <span className="ml-1">🔥</span>}
-              </p>
-              {streak.current > 0 && !streak.activeToday && (
-                <p className="mt-1 text-xs text-amber-700">Saisis une entrée aujourd'hui pour la prolonger</p>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      <AgendaCard />
-
-      {/* Régularité : entrées par semaine, tous domaines */}
-      <TrendCard
-        title="Entrées par semaine"
-        summary={activity.data ? formatNumber(activity.data.points.reduce((n, p) => n + p.count, 0)) : undefined}
-        summaryCaption="sur 12 semaines"
-        isLoading={activity.isLoading}
-        isError={activity.isError}
-        data={toSeries(activity.data?.points ?? [], { kind: 'count' })}
-        kind="bar"
-        bucket={activitySpan.bucket}
-        seriesLabel="Entrées"
-        formatValue={formatNumber}
-      />
-
-      {/* Objectifs en cours : les 3 plus urgents (tri API : échéance la plus proche) */}
-      {activeGoals.length > 0 && (
-        <div>
-          <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-gray-500">
-              Objectifs en cours
-            </h2>
-            <Link to="/goals" className="text-sm font-medium text-brand-600 hover:text-brand-700">
-              Tout voir
-            </Link>
-          </div>
-          <div className="grid grid-cols-1 gap-3 rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100 md:grid-cols-3">
-            {activeGoals.slice(0, 3).map((goal) => (
-              <GoalCard key={goal.id} goal={goal} compact />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Grille des domaines */}
-      <div>
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-          Domaines
-        </h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-          {NAV_DOMAINS.map((domain) => {
-            // La carte Développement agrège aussi la lecture (page commune).
-            const count =
-              (weekByDomain[domain] ?? 0) +
-              (domain === 'PERSONAL_DEVELOPMENT' ? (weekByDomain.READING ?? 0) : 0)
-            return (
-              <Link
-                key={domain}
-                to={DOMAIN_PATHS[domain]}
-                data-accent={domain}
-                className="flex flex-col gap-3 rounded-xl bg-accent/30 p-5 shadow-sm ring-1 ring-accent/50 transition-all hover:shadow-md hover:ring-accent"
-              >
-                <span className="text-3xl">{DOMAIN_ICONS[domain]}</span>
-                <div>
-                  <p className="text-sm font-semibold text-gray-800">
-                    {DOMAIN_LABELS[domain]}
-                  </p>
-                  <p className="mt-1 text-xs text-gray-600">
-                    {isLoading
-                      ? '…'
-                      : count > 0
-                        ? `${count} entrée${count > 1 ? 's' : ''} cette semaine`
-                        : 'Rien cette semaine'}
-                  </p>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Activité récente */}
-      <div>
-        <h2 className="mb-4 text-sm font-semibold uppercase tracking-wider text-gray-500">
-          Activité récente
-        </h2>
-        <div className="rounded-xl bg-surface p-6 shadow-sm ring-1 ring-gray-100">
+      <details className="rounded-xl bg-surface p-4 shadow-sm ring-1 ring-gray-100">
+        <summary className="cursor-pointer text-sm font-semibold text-gray-700">Activité récente</summary>
+        <div className="mt-3">
           {isLoading && (
             <div className="space-y-2">
               {[0, 1, 2].map((i) => (
@@ -268,7 +111,7 @@ export function DashboardPage() {
             </ul>
           )}
         </div>
-      </div>
+      </details>
     </div>
   )
 }

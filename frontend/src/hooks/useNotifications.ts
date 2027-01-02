@@ -8,7 +8,7 @@ import { buildNotifications, tasksByDomain, type AppNotification, type SourceFai
 import { useFinancePlan, useProgramme } from './useAgents'
 import { useBankConnections } from './useBankConnections'
 import { useChores } from './useChores'
-import { useGoals } from './useGoals'
+import { useDomainTasks } from './useDomainTasks'
 import { useIntegrations } from './useIntegrations'
 import { useInvestments } from './useInvestments'
 import { useNutrition } from './useNutrition'
@@ -19,8 +19,7 @@ const readsKey = ['notification-reads'] as const
 
 function toFailure({ provider, accountLabel, lastSyncedAt }: Integration): SourceFailure {
   const source = INTEGRATIONS.find((other) => other.provider === provider)
-  const domain = source?.accents.find((accent): accent is Domain => accent !== 'GOALS') ?? null
-  return { provider, name: source?.name ?? accountLabel, domain, lastSyncedAt }
+  return { provider, name: source?.name ?? accountLabel, domain: source?.accents[0] ?? null, lastSyncedAt }
 }
 
 export function useNotifications(): {
@@ -37,7 +36,7 @@ export function useNotifications(): {
   const banks = useBankConnections()
   const portfolio = usePortfolio(false)
   const nutrition = useNutrition(false)
-  const goals = useGoals({ status: 'active' })
+  const domainTasks = useDomainTasks()
   const integrations = useIntegrations()
   const reads = useQuery({ queryKey: readsKey, queryFn: notificationsApi.readIds })
 
@@ -51,12 +50,12 @@ export function useNotifications(): {
       banks: banks.data,
       lines: portfolio.data?.lignes,
       nutrition: nutrition.data,
-      goals: goals.data?.data,
+      domainTasks: domainTasks.data,
       failures: integrations.data?.filter(({ status }) => status === 'ERROR').map(toFailure),
     },
     localIsoDate(),
   )
-  const sources = [chores, todos, programme, plan, investments, banks, portfolio, nutrition, goals, integrations, reads]
+  const sources = [chores, todos, programme, plan, investments, banks, portfolio, nutrition, domainTasks, integrations, reads]
   return {
     // Tant que les lectures ne sont pas connues, une information déjà lue réapparaîtrait un instant.
     notifications: all.filter(({ kind, id }) => kind === 'task' || (!reads.isLoading && !reads.data?.includes(id))),

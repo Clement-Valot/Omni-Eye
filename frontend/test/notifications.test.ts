@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { AgentAction, BankConnection, Chore, Goal, PlannedSession, PortfolioLine, Todo } from '../src/types'
+import type { AgentAction, BankConnection, Chore, PlannedSession, PortfolioLine, Todo } from '../src/types'
+import type { DomainTask } from '../src/types/harada'
 import type { Food, Nutrition, Recipe } from '../src/types/nutrition'
 import { buildNotifications, tasksByDomain } from '../src/utils/notifications'
 
@@ -9,7 +10,6 @@ const chore = (nom: string, aFaire: boolean) => as<Chore>({ id: nom, nom, aFaire
 const session = (titre: string, date: string) => as<PlannedSession>({ titre, date })
 const bank = (changes: object) => as<BankConnection>({ id: 'b', aspspName: 'Banque Test', status: 'ACTIVE', validUntil: '2027-06-01T00:00:00Z', lastSyncedAt: '2027-03-01', ...changes })
 const line = (cours: number | null) => as<PortfolioLine>({ valeur: 'Société Test', cours, seuil: { sens: 'baisse', prix: 10 } })
-const goal = (deadline: string | null) => as<Goal>({ id: 'g', domain: 'SPORT', title: 'Courir', deadline, isCompleted: false })
 const only = (sources: Parameters<typeof buildNotifications>[0], today = TODAY) => buildNotifications(sources, today)
 
 describe('notifications', () => {
@@ -20,6 +20,12 @@ describe('notifications', () => {
     })
     expect(menage).toMatchObject({ kind: 'task', domain: 'APARTMENT', title: '4 tâches ménagères', detail: 'Vitres, Sols, Four et 1 de plus', count: 4 })
     expect(travaux).toMatchObject({ title: '1 action travaux et décoration', count: 1 })
+  })
+
+  it('range les actions de la grille dans leur domaine', () => {
+    const task = (nom: string, domaine: string, aFaire: boolean) => as<DomainTask>({ nom, domaine, aFaire })
+    const all = only({ domainTasks: [task('Lire', 'LEISURE', true), task('Marcher', 'HEALTH', true), task('Dormir', 'HEALTH', false)] })
+    expect(all.map(({ domain, detail, to }) => [domain, detail, to])).toEqual([['HEALTH', 'Marcher', '/health'], ['LEISURE', 'Lire', '/leisure']])
   })
 
   it('ignore les séances à venir, garde les manquées', () => {
@@ -41,12 +47,9 @@ describe('notifications', () => {
     expect(first.id).not.toBe(second.id)
   })
 
-  it('informe des seuils atteints et des échéances proches', () => {
+  it('informe des seuils atteints', () => {
     expect(only({ lines: [line(11), line(null)] })).toEqual([])
     expect(only({ lines: [line(9)] })[0]).toMatchObject({ kind: 'info', title: 'Seuil de vente atteint : Société Test' })
-    expect(only({ goals: [goal(null), goal('2027-03-15')] })).toEqual([])
-    expect(only({ goals: [goal('2027-03-14')] })[0].detail).toBe('Échéance le 14 mars')
-    expect(only({ goals: [goal('2027-03-06')] })[0].detail).toBe('Échéance dépassée depuis le 6 mars')
   })
 
   it('compte les courses comme une seule tâche, et rappelle le batch cooking le dimanche', () => {
