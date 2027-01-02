@@ -26,6 +26,7 @@ describe('notifications', () => {
     const task = (nom: string, domaine: string, aFaire: boolean) => as<DomainTask>({ nom, domaine, aFaire })
     const all = only({ domainTasks: [task('Lire', 'LEISURE', true), task('Marcher', 'HEALTH', true), task('Dormir', 'HEALTH', false)] })
     expect(all.map(({ domain, detail, to }) => [domain, detail, to])).toEqual([['HEALTH', 'Marcher', '/health'], ['LEISURE', 'Lire', '/leisure']])
+    expect(only({ routines: [{ nom: 'Bilan', domaine: 'BUSINESS' }] })).toMatchObject([{ kind: 'task', domain: 'BUSINESS', title: '1 routine à faire', to: '/business' }])
   })
 
   it('ignore les séances à venir, garde les manquées', () => {

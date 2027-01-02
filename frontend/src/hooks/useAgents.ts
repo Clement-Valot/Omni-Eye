@@ -5,7 +5,7 @@ import { agentsApi, type AgentId } from '@/services/agents'
 import type { AgentAction, FinancePublication, FinishActionInput, FinishedAction, PlannedSession } from '@/types'
 import { pendingActions } from '@/utils/agentActions'
 import { addDays, localIsoDate } from '@/utils/date'
-import { adherence, pendingSessions, plannedSessions } from '@/utils/programme'
+import { pendingSessions, plannedSessions } from '@/utils/programme'
 import { useEntries } from './useEntries'
 
 const accessKey = ['claude-access'] as const
@@ -21,8 +21,7 @@ function usePublication(agent: AgentId) {
 }
 
 // Séances du programme encore à faire ; null si Turabdos n'a rien publié.
-// `adherence` : part des séances déjà passées qui ont été faites, null si aucune.
-export function useProgramme(): { sessions: PlannedSession[] | null | undefined; adherence: number | null; isLoading: boolean; isError: boolean } {
+export function useProgramme(): { sessions: PlannedSession[] | null | undefined; isLoading: boolean; isError: boolean } {
   const publication = usePublication('turabdos')
   const planned = publication.data ? plannedSessions(publication.data.publication) : []
   // Une séance peut être faite en avance ou en retard sur sa date.
@@ -31,12 +30,9 @@ export function useProgramme(): { sessions: PlannedSession[] | null | undefined;
     { domain: 'SPORT', from: first && addDays(first, -14), limit: 500 },
     { enabled: first !== undefined },
   )
-  if (publication.data === null) return { sessions: null, adherence: null, isLoading: false, isError: false }
-  const today = localIsoDate()
-  const sessions = entries.data && pendingSessions(planned, entries.data.data, today)
+  if (publication.data === null) return { sessions: null, isLoading: false, isError: false }
   return {
-    sessions,
-    adherence: sessions ? adherence(planned, sessions, today) : null,
+    sessions: entries.data && pendingSessions(planned, entries.data.data, localIsoDate()),
     isLoading: publication.isLoading || entries.isLoading,
     isError: publication.isError || entries.isError,
   }

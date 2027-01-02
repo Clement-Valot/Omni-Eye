@@ -9,6 +9,7 @@ export type Domain =
   | 'LEISURE'
   | 'FINANCE'
   | 'APARTMENT'
+  | 'BUSINESS' // aucune entrée : ses fiches sont à part
 
 // Clé de couleur d'un onglet (attribut data-accent, teintes dans index.css).
 export type Accent = Domain
@@ -22,6 +23,7 @@ export const DOMAIN_LABELS: Record<Domain, string> = {
   LEISURE: 'Loisirs',
   FINANCE: 'Finance',
   APARTMENT: 'Appartement',
+  BUSINESS: 'Business et Projets',
 }
 
 // Ordre d'affichage des domaines (navigation, sélecteurs).
@@ -34,6 +36,7 @@ export const DOMAINS: Domain[] = [
   'LEISURE',
   'FINANCE',
   'APARTMENT',
+  'BUSINESS',
 ]
 
 // Domaines affichés dans la navigation. READING
@@ -51,6 +54,7 @@ export const DOMAIN_PATHS: Record<Domain, string> = {
   LEISURE: '/leisure',
   FINANCE: '/finance',
   APARTMENT: '/apartment',
+  BUSINESS: '/business',
 }
 
 export const DOMAIN_ICONS: Record<Domain, string> = {
@@ -62,6 +66,7 @@ export const DOMAIN_ICONS: Record<Domain, string> = {
   LEISURE: '🎮',
   FINANCE: '💰',
   APARTMENT: '🏠',
+  BUSINESS: '💼',
 }
 
 export interface Entry {

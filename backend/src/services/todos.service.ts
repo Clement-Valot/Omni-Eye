@@ -2,6 +2,7 @@
 //
 // Travaux et décoration de l'appartement, modifiés dans Omni Eye.
 import type { SaveTodoDto } from '../types/todo'
+import { journalService } from './journal.service'
 import { keyedState } from './keyedState'
 
 export const TODOS_PROVIDER = 'apartment_todos'
@@ -29,5 +30,8 @@ export const todosService = {
   update: (userId: string, id: string, todo: SaveTodoDto): Promise<boolean> => store.patch(userId, id, todo),
   setDone: (userId: string, id: string, fait: boolean): Promise<boolean> =>
     store.patch(userId, id, { fait, faitLe: fait ? new Date().toISOString() : null }),
-  remove: (userId: string, id: string): Promise<void> => store.remove(userId, id),
+  async remove(userId: string, id: string): Promise<void> {
+    await store.remove(userId, id)
+    await journalService.removeTargets(userId, [`travaux|${id}`])
+  },
 }

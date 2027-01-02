@@ -20,6 +20,8 @@ import furnishingsRouter from './routes/furnishings'
 import sheetRouter from './routes/sheet'
 import domainTasksRouter from './routes/domainTasks'
 import haradaRouter from './routes/harada'
+import journalRouter from './routes/journal'
+import businessRouter from './routes/business'
 import todosRouter from './routes/todos'
 import nutritionRouter from './routes/nutrition'
 import notificationsRouter from './routes/notifications'
@@ -54,6 +56,8 @@ app.use('/api/apartment-sheet', sheetRouter)
 app.use('/api/todos', todosRouter)
 app.use('/api/domain-tasks', domainTasksRouter)
 app.use('/api/harada', haradaRouter)
+app.use('/api/journal', journalRouter)
+app.use('/api/business', businessRouter)
 app.use('/api/nutrition', nutritionRouter)
 app.use('/api/notifications', notificationsRouter)
 app.use('/api/goals', goalsRouter)

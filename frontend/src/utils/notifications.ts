@@ -40,6 +40,7 @@ export interface NotificationSources {
   lines?: PortfolioLine[]
   nutrition?: Nutrition
   domainTasks?: DomainTask[]
+  routines?: { nom: string; domaine: Domain }[] // de la grille, encore à faire sur la période
   failures?: SourceFailure[]
 }
 
@@ -97,7 +98,7 @@ function nutritionNotifications(data: Nutrition, today: string): AppNotification
 }
 
 export function buildNotifications(sources: NotificationSources, today: string): AppNotification[] {
-  const { chores, todos, sessions, actions, investments, banks, lines, nutrition, domainTasks, failures } = sources
+  const { chores, todos, sessions, actions, investments, banks, lines, nutrition, domainTasks, routines, failures } = sources
   return [
     // Les séances à venir ne sont pas encore à faire.
     ...group('seances', 'SPORT', (sessions ?? []).filter(({ date }) => date <= today).map(({ titre }) => titre), ['séance à faire', 'séances à faire'], '/sport'),
@@ -111,15 +112,22 @@ export function buildNotifications(sources: NotificationSources, today: string):
     ),
     ...group('menage', 'APARTMENT', (chores ?? []).filter(({ aFaire }) => aFaire).map(({ nom }) => nom), ['tâche ménagère', 'tâches ménagères'], '/apartment'),
     ...group('travaux', 'APARTMENT', (todos ?? []).filter(({ fait }) => !fait).map(({ texte }) => texte), ['action travaux et décoration', 'actions travaux et décoration'], '/apartment'),
-    ...NAV_DOMAINS.flatMap((domain) =>
-      group(
+    ...NAV_DOMAINS.flatMap((domain) => [
+      ...group(
+        `routines|${domain}`,
+        domain,
+        (routines ?? []).filter(({ domaine }) => domaine === domain).map(({ nom }) => nom),
+        ['routine à faire', 'routines à faire'],
+        DOMAIN_PATHS[domain],
+      ),
+      ...group(
         `domaine|${domain}`,
         domain,
         (domainTasks ?? []).filter(({ domaine, aFaire }) => domaine === domain && aFaire).map(({ nom }) => nom),
-        ['action de ta grille à faire', 'actions de ta grille à faire'],
+        ['tâche de ta grille à faire', 'tâches de ta grille à faire'],
         DOMAIN_PATHS[domain],
       ),
-    ),
+    ]),
     ...(nutrition ? nutritionNotifications(nutrition, today) : []),
     ...(failures ?? []).map(({ provider, name, domain, lastSyncedAt }) =>
       info(`connexion|${provider}|${lastSyncedAt}`, domain, `${name} ne se synchronise plus`, 'Détail dans Connexions', '/integrations'),

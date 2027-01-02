@@ -4,13 +4,16 @@ import { INTEGRATIONS } from '@/components/domain/integrationCatalog'
 import { notificationsApi } from '@/services/notifications'
 import type { Domain, Integration } from '@/types'
 import { localIsoDate } from '@/utils/date'
+import { dueRoutines, ownTasks } from '@/utils/harada'
 import { buildNotifications, tasksByDomain, type AppNotification, type SourceFailure } from '@/utils/notifications'
 import { useFinancePlan, useProgramme } from './useAgents'
 import { useBankConnections } from './useBankConnections'
 import { useChores } from './useChores'
 import { useDomainTasks } from './useDomainTasks'
+import { useHaradaGrid } from './useHarada'
 import { useIntegrations } from './useIntegrations'
 import { useInvestments } from './useInvestments'
+import { useJournal } from './useJournal'
 import { useNutrition } from './useNutrition'
 import { usePortfolio } from './usePortfolio'
 import { useTodos } from './useTodos'
@@ -37,9 +40,12 @@ export function useNotifications(): {
   const portfolio = usePortfolio(false)
   const nutrition = useNutrition(false)
   const domainTasks = useDomainTasks()
+  const grid = useHaradaGrid()
+  const journal = useJournal()
   const integrations = useIntegrations()
   const reads = useQuery({ queryKey: readsKey, queryFn: notificationsApi.readIds })
 
+  const today = localIsoDate()
   const all = buildNotifications(
     {
       chores: chores.data,
@@ -50,12 +56,13 @@ export function useNotifications(): {
       banks: banks.data,
       lines: portfolio.data?.lignes,
       nutrition: nutrition.data,
-      domainTasks: domainTasks.data,
+      domainTasks: domainTasks.data && ownTasks(grid.data ?? {}, domainTasks.data),
+      routines: grid.data && domainTasks.data && journal.data && dueRoutines(grid.data, { tasks: domainTasks.data, journal: journal.data, today }),
       failures: integrations.data?.filter(({ status }) => status === 'ERROR').map(toFailure),
     },
-    localIsoDate(),
+    today,
   )
-  const sources = [chores, todos, programme, plan, investments, banks, portfolio, nutrition, domainTasks, integrations, reads]
+  const sources = [chores, todos, programme, plan, investments, banks, portfolio, nutrition, domainTasks, grid, journal, integrations, reads]
   return {
     // Tant que les lectures ne sont pas connues, une information déjà lue réapparaîtrait un instant.
     notifications: all.filter(({ kind, id }) => kind === 'task' || (!reads.isLoading && !reads.data?.includes(id))),

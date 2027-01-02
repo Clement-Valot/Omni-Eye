@@ -40,9 +40,9 @@ export function keyedState<T extends object>(provider: string, accountLabel: str
       return updated > 0
     },
 
-    async remove(userId: string, id: string): Promise<void> {
+    async remove(userId: string, ...ids: string[]): Promise<void> {
       await db().$executeRaw`
-        UPDATE integrations SET state = state - ${id}::text
+        UPDATE integrations SET state = state - ${ids}::text[]
         WHERE user_id = ${userId} AND provider = ${provider}`
     },
   }

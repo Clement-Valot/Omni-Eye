@@ -1,13 +1,13 @@
 // frontend/src/components/domain/harada/LinkPicker.tsx
 //
-// Cherche une tâche existante dans tous les domaines, ou en crée une.
+// Cherche une tâche existante du domaine, ou en crée une.
 import { useState } from 'react'
 import { DOMAIN_ICONS, DOMAIN_LABELS, NAV_DOMAINS } from '@/types'
 import type { LinkTarget } from '@/utils/harada'
 import { plain } from '@/utils/nutrition'
 
 interface LinkPickerProps {
-  targets: LinkTarget[] // pas encore reliées
+  targets: LinkTarget[] // pas encore reliées, du domaine du pilier s'il en a un
   onPick: (target: LinkTarget) => void
   onCreate: (name: string) => void
 }
@@ -15,16 +15,14 @@ interface LinkPickerProps {
 export function LinkPicker({ targets, onPick, onCreate }: LinkPickerProps) {
   const [search, setSearch] = useState('')
   const query = plain(search)
-  // Une action unique déjà faite n'est plus à relier.
-  const open = targets.filter(({ mode, progress }) => mode === 'routine' || progress < 1)
-  const results = open.filter(({ nom, domain }) => query === '' || plain(nom).includes(query) || plain(DOMAIN_LABELS[domain]).includes(query))
+  const results = targets.filter(({ nom, domain, done }) => !done && (query === '' || plain(nom).includes(query) || plain(DOMAIN_LABELS[domain]).includes(query)))
 
   return (
     <div>
       <input
         type="search"
         aria-label="Chercher une tâche à relier"
-        placeholder="Chercher une tâche ou un domaine…"
+        placeholder="Chercher une tâche…"
         maxLength={200}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -33,7 +31,7 @@ export function LinkPicker({ targets, onPick, onCreate }: LinkPickerProps) {
       />
       <div className="scrollbar-thin mt-1 max-h-56 overflow-y-auto rounded-lg text-sm ring-1 ring-gray-200">
         <button type="button" onClick={() => onCreate(search.trim())} className="min-h-11 w-full px-3 text-left font-medium text-brand-700 hover:bg-gray-100">
-          {search.trim() ? `Créer l'action « ${search.trim()} »` : 'Créer une nouvelle action'}
+          {search.trim() ? `Créer la tâche « ${search.trim()} »` : 'Créer une tâche'}
         </button>
         {NAV_DOMAINS.map((domain) => {
           const items = results.filter((target) => target.domain === domain)
@@ -52,10 +50,9 @@ export function LinkPicker({ targets, onPick, onCreate }: LinkPickerProps) {
                         onPick(target)
                         setSearch('')
                       }}
-                      className="flex min-h-11 w-full items-center justify-between gap-3 px-3 py-1 text-left text-gray-800 hover:bg-gray-100"
+                      className="min-h-11 w-full break-words px-3 py-1 text-left text-gray-800 hover:bg-gray-100"
                     >
-                      <span className="min-w-0 break-words">{target.nom}</span>
-                      {target.mode === 'routine' && <span className="shrink-0 text-xs text-gray-500">Routine ↻</span>}
+                      {target.nom}
                     </button>
                   </li>
                 ))}

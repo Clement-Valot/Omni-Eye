@@ -4,6 +4,8 @@ Date : 2027-01-02
 
 Remplace la page Objectifs (ADR 003). L'adresse `/goals` mène au Dashboard.
 
+Le score, les liens des routines et l'affichage des actions par domaine sont remplacés par l'[ADR 013](013-sous-objectifs-par-domaine.md).
+
 ## Décisions
 
 - **Grille 9 × 9, 73 contenus** : un objectif, 8 piliers, 64 actions. Chaque pilier apparaît deux fois (autour de l'objectif et au centre de son bloc), pour un seul texte enregistré.

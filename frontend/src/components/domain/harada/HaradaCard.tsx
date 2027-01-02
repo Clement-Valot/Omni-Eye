@@ -4,9 +4,9 @@
 // tous les appareils : seule la partie visible change.
 import { useState, type KeyboardEvent } from 'react'
 import { Modal } from '@/components/ui/Modal'
-import { useHaradaGrid, useLinkTargets } from '@/hooks/useHarada'
+import { useHarada } from '@/hooks/useHarada'
 import { usePanZoom } from '@/hooks/usePanZoom'
-import { cellAt, gridProgress, kindOf, linkKey } from '@/utils/harada'
+import { cellAt, kindOf, pillarDomain, pillarOf } from '@/utils/harada'
 import { HaradaCellButton } from './HaradaCellButton'
 import { HaradaEditor } from './HaradaEditor'
 
@@ -27,14 +27,11 @@ const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: 
 const CONTROL = 'inline-flex h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg bg-surface px-3 text-sm font-semibold text-gray-700 shadow ring-1 ring-gray-200 hover:bg-gray-100 disabled:opacity-50'
 
 export function HaradaCard() {
-  const grid = useHaradaGrid()
-  const { targets, isLoading, isPartial } = useLinkTargets()
+  const { grid, states, targets, tasks, isError, isPartial } = useHarada()
   const { frame, view, animated, isFit, size, handlers, zoomBy, showAll, focusOn } = usePanZoom(WORLD)
   const [active, setActive] = useState<[number, number]>([4, 4])
   const [editing, setEditing] = useState<string | null>(null)
 
-  const byKey = new Map(targets.map((target) => [linkKey(target), target]))
-  const scores = isLoading || !grid.data ? null : gridProgress(grid.data, byKey)
   const blockScale = size ? Math.min(1.3, Math.min(size.width, size.height) / (BLOCK + 2 * MARGIN)) : 1
 
   function select(row: number, column: number, fromKeyboard: boolean): void {
@@ -74,7 +71,7 @@ export function HaradaCard() {
           </button>
         </span>
       </div>
-      {grid.isError && <p className="mb-3 text-sm text-red-600">Impossible de charger ta grille. Recharge la page.</p>}
+      {isError && <p className="mb-3 text-sm text-red-600">Impossible de charger ta grille. Recharge la page.</p>}
       {isPartial && <p className="mb-3 text-sm text-red-600">Une partie des tâches n'a pas pu être chargée : les scores sont incomplets.</p>}
 
       {/* touch-none : les gestes sont gérés ici. overflow-clip : le focus ne fait pas défiler la fenêtre. */}
@@ -84,7 +81,7 @@ export function HaradaCard() {
         onKeyDown={handleKeyDown}
         className={`h-[min(80dvh,110vw)] touch-none overflow-clip rounded-lg bg-gray-100 ${isFit ? '' : 'cursor-grab active:cursor-grabbing'}`}
       >
-        {grid.data ? (
+        {grid ? (
           <div
             data-harada
             className={`relative origin-top-left ${animated ? 'transition-transform duration-300 motion-reduce:transition-none' : ''}`}
@@ -97,8 +94,10 @@ export function HaradaCard() {
                   <div key={`${row}-${column}`} className="absolute" style={{ left: offset(column), top: offset(row) }}>
                     <HaradaCellButton
                       id={id}
-                      cell={grid.data[id]}
-                      score={scores?.get(id)}
+                      cell={grid[id]}
+                      domain={pillarDomain(grid[pillarOf(id)])}
+                      state={states?.cells.get(id)}
+                      score={states?.scores.get(id)}
                       size={CELL}
                       isActive={active[0] === row && active[1] === column}
                       onSelect={(fromKeyboard) => select(row, column, fromKeyboard)}
@@ -113,12 +112,12 @@ export function HaradaCard() {
             )}
           </div>
         ) : (
-          !grid.isError && <div className="h-full animate-pulse" />
+          !isError && <div className="h-full animate-pulse" />
         )}
       </div>
 
       <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === null ? '' : { objectif: 'Objectif principal', pilier: 'Pilier', action: 'Action' }[kindOf(editing)]}>
-        {editing !== null && grid.data && <HaradaEditor key={editing} id={editing} grid={grid.data} targets={targets} onClose={() => setEditing(null)} />}
+        {editing !== null && grid && <HaradaEditor key={editing} id={editing} grid={grid} targets={targets} tasks={tasks} onClose={() => setEditing(null)} />}
       </Modal>
     </section>
   )

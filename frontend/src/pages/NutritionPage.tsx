@@ -4,7 +4,7 @@ import { GtkSection } from '@/components/domain/nutrition/GtkSection'
 import { MenuSection } from '@/components/domain/nutrition/MenuSection'
 import { RecipesSection } from '@/components/domain/nutrition/RecipesSection'
 import { WikiFoodSection } from '@/components/domain/nutrition/WikiFoodSection'
-import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
+import { SubGoalsCard } from '@/components/domain/harada/SubGoalsCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { useNutrition } from '@/hooks/useNutrition'
@@ -15,7 +15,7 @@ export function NutritionPage() {
   return (
     <div data-accent="NUTRITION" className="space-y-4">
       <PageHeader accent="NUTRITION" title="🥗 Nutrition" subtitle="Recettes, menu de la semaine, courses et aliments" />
-      <DomainTasksCard domain="NUTRITION" />
+      <SubGoalsCard domain="NUTRITION" />
       {isError && !data && <p className="text-sm text-red-600">Impossible de charger la page. Réessaie dans un instant.</p>}
       {!isError && !data && <div className="h-96 animate-pulse rounded-xl bg-gray-100" />}
       {data && (

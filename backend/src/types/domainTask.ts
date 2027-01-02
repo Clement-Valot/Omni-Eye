@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { CHORE_UNITS } from '../lib/chores'
 
-export const TASK_DOMAINS = ['SPORT', 'HEALTH', 'NUTRITION', 'PERSONAL_DEVELOPMENT', 'LEISURE', 'FINANCE', 'APARTMENT'] as const
+export const TASK_DOMAINS = ['SPORT', 'HEALTH', 'NUTRITION', 'PERSONAL_DEVELOPMENT', 'LEISURE', 'FINANCE', 'APARTMENT', 'BUSINESS'] as const
 
 const PastDate = z.string().date().refine((date) => date >= '2000-01-01', 'Date trop ancienne')
 

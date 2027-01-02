@@ -1,6 +1,6 @@
 // frontend/src/pages/HealthPage.tsx
 import { Modal } from '@/components/ui/Modal'
-import { DomainTasksCard } from '@/components/domain/DomainTasksCard'
+import { SubGoalsCard } from '@/components/domain/harada/SubGoalsCard'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Tabs } from '@/components/ui/Tabs'
 import { useState } from 'react'
@@ -134,7 +134,7 @@ export function HealthPage() {
         onAction={() => setFormOpen(true)}
       />
 
-      <DomainTasksCard domain="HEALTH" />
+      <SubGoalsCard domain="HEALTH" />
 
       <Tabs
         label="Sections de la page Santé"
